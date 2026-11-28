@@ -1,6 +1,5 @@
-package com.wanderer.journal.ui.pages
+package com.wanderer.journal.ui.pages.main
 
-import android.net.Uri
 import kotlinx.serialization.Serializable
 
 @Serializable

@@ -81,7 +81,7 @@ import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.pages.ScreenRoutes
+import com.wanderer.journal.ui.pages.main.ScreenRoutes
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
