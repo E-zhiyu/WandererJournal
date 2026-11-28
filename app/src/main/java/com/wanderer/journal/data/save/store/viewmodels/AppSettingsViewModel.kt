@@ -32,7 +32,7 @@ class AppSettingsViewModel(
     /**
      * 读取一次 AppSettings
      */
-    suspend fun loadAppSettingsOnce(): AppSettings =
+    suspend fun loadSettingsOnce(): AppSettings =
         dataStore.data
             .catch { if (it is IOException) emit(AppSettings.getDefaultInstance()) else throw it }
             .first()

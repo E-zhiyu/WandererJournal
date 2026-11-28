@@ -9,11 +9,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.wanderer.journal.AppSettings
 import com.wanderer.journal.Update
 import com.wanderer.journal.data.save.store.updateStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -27,6 +29,11 @@ class UpdateViewModel(
             SharingStarted.WhileSubscribed(5_000),
             Update.getDefaultInstance()
         )
+
+    suspend fun loadSettingsOnce(): Update =
+        dataStore.data
+            .catch { if (it is IOException) emit(Update.getDefaultInstance()) else throw it }
+            .first()
 
     fun setSkipVersionCode(code: Int) = viewModelScope.launch {
         dataStore.updateData { it.toBuilder().setSkipVersionCode(code).build() }

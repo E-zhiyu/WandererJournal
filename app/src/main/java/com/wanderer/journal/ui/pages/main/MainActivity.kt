@@ -1,11 +1,11 @@
 package com.wanderer.journal.ui.pages.main
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,10 +42,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
-import com.wanderer.journal.data.save.preference.VersionPreference
+import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
+import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
-import com.wanderer.journal.helpers.UpdateHelper
+import com.wanderer.journal.data.save.store.viewmodels.dsUpdateViewModel
+import com.wanderer.journal.helpers.DownloadResult
+import com.wanderer.journal.helpers.UpdateCheckResult
+import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
@@ -63,16 +67,9 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val disposable = CompositeDisposable()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        if (VersionPreference.getAutoUpdateCheck(this)) {
-            Log.d(LogTags.MAIN_ACTIVITY.n(), "自动检测更新中……")
-            disposable.add(UpdateHelper.checkUpdate(this, false))
-        }
 
         setContent {
             MaterialAppTheme {
@@ -80,25 +77,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        disposable.dispose()
-    }
 }
 
 @Composable
 private fun MainScreen(
-    onSettingsLoaded: (AppSettings) -> Unit = {}
+    onSettingsLoaded: (AppSettings) -> Unit = {},
+    updateViewModel: UpdateViewModel = dsUpdateViewModel(),
+    appSettingsViewModel: AppSettingsViewModel = dsAppSettingsViewModel()
 ) {
-    // 外层导航：承载二级页面（About / Troubleshooting）
-    val navController = rememberNavController()
+    val context = LocalContext.current
 
-    // 读取 DataStore 数据
-    val appSettingsViewModel = dsAppSettingsViewModel()
+    // 更新设置
+    // TODO:显示更新相关的对话框
+    var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
+    var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
+    LaunchedEffect(Unit) {
+        val updateSettings = updateViewModel.loadSettingsOnce()
+        if (updateSettings.autoUpdateCheck) {
+            updateCheckResult = checkUpdate(context, false)
+        }
+    }
+
+    // APP 设置
     var appSettings by remember { mutableStateOf<AppSettings?>(null) }
     LaunchedEffect(Unit) {
-        appSettings = appSettingsViewModel.loadAppSettingsOnce()
+        appSettings = appSettingsViewModel.loadSettingsOnce()
         onSettingsLoaded(appSettings!!)
     }
 
@@ -108,6 +111,7 @@ private fun MainScreen(
     val iconAlpha = remember { Animatable(1f) }
     var splashVisible by remember { mutableStateOf(true) }
 
+    // 开屏遮罩
     LaunchedEffect(appSettings) {
         if (appSettings == null) return@LaunchedEffect
         // 扩张 + 淡出并行
@@ -124,9 +128,28 @@ private fun MainScreen(
         splashVisible = false   // 动画结束，移除遮罩
     }
 
+    // 主屏幕内容
+    MainContent(
+        appSettings = appSettings,
+        splashVisible = splashVisible,
+        iconAlpha = iconAlpha,
+        animatable = animatable
+    )
+}
+
+@Composable
+private fun MainContent(
+    appSettings: AppSettings?,
+    splashVisible: Boolean,
+    iconAlpha: Animatable<Float, AnimationVector1D>,
+    animatable: Animatable<Float, AnimationVector1D>
+) {
+    // 外层导航：承载二级页面（About / Troubleshooting）
+    val navController = rememberNavController()
+
     Box(Modifier.fillMaxSize()) {
         // 真实界面（此时 settings 已就绪）
-        if (appSettings != null) {
+        appSettings?.let {
             NavHost(
                 navController = navController,
                 startDestination = ScreenRoutes.MainTabs,
@@ -134,7 +157,7 @@ private fun MainScreen(
                 // 主界面
                 composable<ScreenRoutes.MainTabs> {
                     MainTabs(
-                        startIndex = appSettings!!.firstScreen,
+                        startIndex = appSettings.firstScreen,
                         navController = navController
                     )
                 }
