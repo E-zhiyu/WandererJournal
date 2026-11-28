@@ -1,15 +1,11 @@
 package com.wanderer.journal.helpers.permission;
 
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.provider.Settings;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.hjq.device.compat.DeviceOs;
 import com.hjq.permissions.OnPermissionDescription;
 import com.hjq.permissions.XXPermissions;
 import com.hjq.permissions.permission.PermissionLists;
@@ -52,47 +48,6 @@ public class PermissionHelper {
          * @param descriptionFun 根据权限生成权限描述的方法
          */
         void requested(List<IPermission> grantedList, List<IPermission> deniedList, @Nullable Function<List<IPermission>, String> descriptionFun);
-    }
-
-    /**
-     * 判断是否定义了自启动权限
-     *
-     * @return 是否定义了自启动权限
-     */
-    public static boolean isAutoStartDefined() {
-        //如果能识别到系统名称但是没有自启动权限，返回false
-        if (DeviceOs.isOneUi() || DeviceOs.isMyOs() || DeviceOs.isZuxOs() || DeviceOs.isZui()) {
-            return false;
-        }
-
-        //判断系统名称是否为空，为空说明为类原生系统，否则为拥有自启动设置的定制安卓
-        return !DeviceOs.getOsName().isEmpty();
-    }
-
-    /**
-     * 申请自启动权限
-     *
-     * @param context 上下文
-     */
-    public static void requestAutoStartPermission(Context context) {
-        if (!isAutoStartDefined()) {
-            Toast.makeText(context, "当前系统无需申请自启动权限", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        Intent intent;
-        if (!DeviceOs.isHyperOs() && !DeviceOs.isMiui()) {
-            Toast.makeText(context, "请手动前往自启动设置界面授权", Toast.LENGTH_SHORT).show();
-            intent = new Intent(Settings.ACTION_SETTINGS);
-        } else {
-            intent = new Intent();
-            intent.setComponent(new ComponentName(
-                    "com.miui.securitycenter",
-                    "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-        }
-
-        WandererJournal.lockLifecycleObserver(true);
-        context.startActivity(intent);
     }
 
     /**
