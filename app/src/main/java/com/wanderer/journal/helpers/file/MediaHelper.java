@@ -4,7 +4,6 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.net.Uri;
 import android.os.Build;
@@ -16,16 +15,10 @@ import android.webkit.WebView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.exifinterface.media.ExifInterface;
 
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter;
-import com.wanderer.journal.auxiliary.classes.file.MediaDetail;
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths;
 import com.wanderer.journal.auxiliary.enums.unique.LogTags;
-import com.wanderer.journal.data.save.db.TypeConverter;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
-
-import org.jetbrains.annotations.Contract;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -33,10 +26,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.time.LocalDateTime;
 
 import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.core.Single;
 
 public class MediaHelper {
     /**
@@ -206,155 +197,4 @@ public class MediaHelper {
         });
     }
 
-    /**
-     * 根据图片的 Uri 判断其是否为 HDR 图片
-     *
-     * @param context  上下文
-     * @param imageUri 图片的 Uri (例如 content://... 或 file://...)
-     * @return true 表示为 HDR 图片（包含 GainMap），false 表示否或系统不支持
-     */
-    public static Single<Boolean> isHdrImage(Context context, Uri imageUri) {
-        return Single.fromCallable(() -> {
-            // GainMap API 是在 Android 14 (API 34) 引入的，低于此版本的系统无法原生解析 Ultra HDR 的增益图
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                return false;
-            }
-
-            if (imageUri == null) {
-                return false;
-            }
-
-            InputStream inputStream = null;
-            Bitmap bitmap = null;
-            try {
-                // 打开 Uri 输入流
-                inputStream = context.getContentResolver().openInputStream(imageUri);
-                if (inputStream == null) {
-                    return false;
-                }
-
-                // 配置解码选项：通过降采样（inSampleSize）减少内存占用
-                BitmapFactory.Options options = new BitmapFactory.Options();
-                options.inSampleSize = 4; // 缩小为原图的 1/4 解码，足够读取 HDR 元数据/GainMap
-
-                // 解码得到 Bitmap
-                bitmap = BitmapFactory.decodeStream(inputStream, null, options);
-
-                // 判断 Bitmap 是否包含 Ultra HDR 的增益图 (Gainmap)
-                if (bitmap != null && bitmap.hasGainmap()) {
-                    return true;
-                }
-            } finally {
-                // 及时释放资源
-                if (bitmap != null) {
-                    bitmap.recycle();
-                }
-                if (inputStream != null) {
-                    inputStream.close();
-                }
-            }
-
-            return false;
-        });
-    }
-
-    /**
-     * 获取媒体文件的详细数据
-     *
-     * @param context 上下文
-     * @param uri     媒体文件的 Uri
-     * @return 媒体文件详细数据
-     */
-    @NonNull
-    @Contract("_, _ -> new")
-    public static MediaDetail getMediaDetail(@NonNull Context context, Uri uri) throws IOException {
-        ContentResolver resolver = context.getContentResolver();
-        int wi = 0, hei = 0, iso = 0;
-        String device = "";
-        double aperture = 0, exp = 0, focalLength = 0;
-        boolean flashFired = false;
-        LocalDateTime time = null;
-
-        //获取文件大小
-        long fileSize = FileHelper.getFileSizeByUri(context, uri);
-
-        //获取文件名
-        String fileName = FileHelper.getFileNameByUri(context, uri);
-
-        //读取 Exif 信息
-        try (InputStream inputStream = resolver.openInputStream(uri)) {
-            if (inputStream != null) {
-                ExifInterface exif = new ExifInterface(inputStream);
-
-                // --- 拍摄时间 / 修改时间 ---
-                String timeStr = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL); // 优先获取原始拍摄时间
-                if (timeStr != null) {
-                    time = LocalDateTime.parse(timeStr, CustomDateTimeFormatter.DateTimeSecond);
-                } else {
-                    long lastModified = FileHelper.getLastModifyTimeByUri(context, uri);
-                    time = TypeConverter.toLocalDateTime(lastModified);
-                }
-
-                // --- 像素尺寸 ---
-                wi = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0);
-                hei = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0);
-
-                // 处理部分机型拍摄旋转后的宽高属性
-                int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-                if (orientation == ExifInterface.ORIENTATION_ROTATE_90 || orientation == ExifInterface.ORIENTATION_ROTATE_270) {
-                    int temp = wi;
-                    wi = hei;
-                    hei = temp;
-                }
-
-                // --- 拍摄设备 (品牌 & 型号) ---
-                String make = exif.getAttribute(ExifInterface.TAG_MAKE);
-                String model = exif.getAttribute(ExifInterface.TAG_MODEL);
-                if (model != null) device += model;
-                if (make != null) device += (", " + make);
-
-                // --- 光圈大小 ---
-                aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0);
-
-                // --- 快门速度 ---
-                String exposureTime = exif.getAttribute(ExifInterface.TAG_EXPOSURE_TIME);
-                if (exposureTime != null) {
-                    try {
-                        exp = Double.parseDouble(exposureTime);
-                    } catch (NumberFormatException e) {
-                        exp = -1;
-                    }
-                } else {
-                    exp = -1;
-                }
-
-                // --- ISO 值 ---
-                iso = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0);
-
-                // --- 焦距 ---
-                focalLength = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0);
-
-                // --- 是否使用闪光灯 ---
-                int flash = exif.getAttributeInt(ExifInterface.TAG_FLASH, -1);
-                if (flash != -1) {
-                    // 比特位 0 表示闪光灯是否触发 (Flash fired)
-                    flashFired = (flash & 0x1) != 0;
-                }
-            }
-        }
-
-        return new MediaDetail(
-                time,
-                fileSize,
-                wi,
-                hei,
-                fileName,
-                device,
-                aperture,
-                exp,
-                iso,
-                focalLength,
-                flashFired
-        );
-    }
 }
