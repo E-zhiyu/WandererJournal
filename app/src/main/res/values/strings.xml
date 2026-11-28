@@ -256,6 +256,11 @@
     <string name="delete_media_message">删除媒体后将不能在段落中查看该媒体，并且该操作不可逆，确定要删除该媒体吗？</string>
     <string name="media_saved_to_gallery">已成功保存至相册。</string>
     <string name="shot_location">拍摄地点：</string>
+    <string name="update_not_detected">当前已是最新版本。</string>
+    <string name="update_check_err">无法获取到最新版本。</string>
+    <string name="apk_download_state_unknow">无法获取安装包下载状态，请手动前往下载（Download）目录安装新版APK文件。</string>
+    <string name="apk_position_unknow">无法获取安装包位置，请前往下载（Download）目录手动安装。</string>
+    <string name="apk_download_failed">安装包下载失败。</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>
