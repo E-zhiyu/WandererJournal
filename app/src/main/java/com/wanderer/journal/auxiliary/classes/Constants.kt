@@ -68,9 +68,8 @@ object CustomDateTimeFormatter {
     @JvmField
     val DateTimeSecond: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
 
-    @JvmField
     val DateTimeMediaDetail: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE\nHH:mm")
+        DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE\tHH:mm")
 }
 
 // 更新日志

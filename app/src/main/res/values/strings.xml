@@ -182,7 +182,7 @@
     <string name="compress_success">压缩成功</string>
     <string name="refresh">刷新</string>
     <string name="media_info">媒体详情</string>
-    <string name="time_with_colon">时间：</string>
+    <string name="shot_time_with_colon">拍摄时间：</string>
     <string name="file_info">文件信息：</string>
     <string name="media_param_info">媒体参数：</string>
     <string name="read_diary">看日记</string>
@@ -255,6 +255,7 @@
     <string name="delete_media">删除媒体</string>
     <string name="delete_media_message">删除媒体后将不能在段落中查看该媒体，并且该操作不可逆，确定要删除该媒体吗？</string>
     <string name="media_saved_to_gallery">已成功保存至相册。</string>
+    <string name="shot_location">拍摄地点：</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

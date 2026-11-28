@@ -132,7 +132,7 @@ fun FullScreenMediaScreen(
     )
 
     var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
-    var mediaDateTime by remember { mutableStateOf<LocalDateTime>(LocalDateTime.now()) }  // 当前标题
+    var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
 
     // 翻页时异步获取文件信息
     LaunchedEffect(pagerState.currentPage) {
@@ -209,13 +209,13 @@ fun FullScreenMediaScreen(
                         }
                     },
                     title = {
-                        val dateStr = mediaDateTime.format(CustomDateTimeFormatter.LocalDate)
-                        val timeStr = mediaDateTime.format(CustomDateTimeFormatter.Time)
+                        val dateStr = mediaDateTime?.format(CustomDateTimeFormatter.LocalDate)
+                        val timeStr = mediaDateTime?.format(CustomDateTimeFormatter.Time)
 
                         Column {
-                            Text(dateStr)
+                            Text(dateStr ?: "")
                             Text(
-                                text = timeStr,
+                                text = timeStr ?: "",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.outline
                             )

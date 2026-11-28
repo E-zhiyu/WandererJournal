@@ -267,26 +267,18 @@ suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
 suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
     withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-        var wi = 0
-        var hei = 0
-        var iso = 0
-        var device = ""
-        var aperture = 0.0
-        var exp = 0.0
-        var focalLength = 0.0
-        var flashFired = false
-        var time: LocalDateTime? = null
 
         val fileSize = getFileSizeByUri(context, uri)
         val fileName = getFileNameByUri(context, uri)
 
+        var detail = MediaDetail()
         try {
             resolver.openInputStream(uri)?.use { inputStream ->
                 val exif = ExifInterface(inputStream)
 
                 // --- 拍摄时间 / 修改时间 ---
                 val timeStr = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-                time = if (timeStr != null) {
+                val time = if (timeStr != null) {
                     LocalDateTime.parse(timeStr, CustomDateTimeFormatter.DateTimeSecond)
                 } else {
                     val lastModified = getLastModifyTimeByUri(context, uri)
@@ -294,8 +286,8 @@ suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
                 }
 
                 // --- 像素尺寸 ---
-                wi = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
-                hei = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
+                var wi = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
+                var hei = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
 
                 val orientation = exif.getAttributeInt(
                     ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
@@ -311,48 +303,65 @@ suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
                 // --- 拍摄设备 ---
                 val make = exif.getAttribute(ExifInterface.TAG_MAKE)
                 val model = exif.getAttribute(ExifInterface.TAG_MODEL)
-                if (model != null) device += model
-                if (make != null) device += ", $make"
+                val device = if (model != null) {
+                    if (make != null) "$model, $make" else model
+                } else {
+                    null
+                }
 
                 // --- 光圈 ---
-                aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0)
+                val aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0)
 
                 // --- 快门速度 ---
                 val exposureTime = exif.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)
-                exp = if (exposureTime != null) {
+                val exp = if (exposureTime != null) {
                     exposureTime.toDoubleOrNull() ?: -1.0
                 } else -1.0
 
                 // --- ISO ---
-                iso = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0)
+                val iso = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0)
 
                 // --- 焦距 ---
-                focalLength = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0)
+                val focalLength = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0)
 
                 // --- 闪光灯 ---
                 val flash = exif.getAttributeInt(ExifInterface.TAG_FLASH, -1)
-                if (flash != -1) {
-                    flashFired = (flash and 0x1) != 0
+                val flashFired = flash != -1 && (flash and 0x1) != 0
+
+                // 地理位置
+                val latitude: Double?
+                val longitude: Double?
+                val latLongArray = exif.latLong
+                if (latLongArray != null) {
+                    latitude = latLongArray[0]
+                    longitude = latLongArray[1]
+                } else {
+                    latitude = null
+                    longitude = null
                 }
+
+                detail = MediaDetail(
+                    dateTime = time,
+                    size = fileSize,
+                    width = wi,
+                    height = hei,
+                    fileName = fileName,
+                    device = device,
+                    aperture = aperture,
+                    shutter = exp,
+                    iso = iso,
+                    focalLength = focalLength,
+                    isFlashUsed = flashFired,
+                    latitude = latitude,
+                    longitude = longitude
+                )
             }
         } catch (e: IOException) {
             // 读取 EXIF 失败时使用已获取的默认值
             Log.w(LogTags.MEDIA_HELPER.n(), "读取 EXIF 失败：${e.message}")
         }
 
-        MediaDetail(
-            time,
-            fileSize,
-            wi,
-            hei,
-            fileName,
-            device,
-            aperture,
-            exp,
-            iso,
-            focalLength,
-            flashFired
-        )
+        detail
     }
 
 // ==================== EXIF 读写 ====================

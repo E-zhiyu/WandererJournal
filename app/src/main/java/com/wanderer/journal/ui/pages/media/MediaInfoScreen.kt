@@ -1,12 +1,11 @@
 package com.wanderer.journal.ui.pages.media
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,11 +20,12 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.file.MediaDetail
+import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.text.TextHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
@@ -96,13 +96,13 @@ private fun MediaInfoContent(
         title = stringResource(R.string.media_info),
         onNavigateBack = onNavigateBack
     ) {
-        // ---- 时间信息 ----
+        // 时间信息
         item {
             Row(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = stringResource(R.string.time_with_colon),
+                    text = stringResource(R.string.shot_time_with_colon),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -114,49 +114,48 @@ private fun MediaInfoContent(
             }
         }
 
-        // ---- 文件信息 ----
+        // 文件信息
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
+            Spacer(modifier = Modifier.height(Interval.DefaultPadding))
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.file_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // 文件名
                     Text(
-                        text = stringResource(R.string.file_info),
+                        text = detail.fileName ?: stringResource(R.string.not_applicable),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 1,
                     )
-                    Spacer(Modifier.width(5.dp))
-                    Column(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // 文件名
-                        Text(
-                            text = detail.fileName ?: "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1
-                        )
 
-                        val sizeDisplay = String.format(
-                            LocalLocale.current.platformLocale,
-                            "%s  %d×%dpx",
-                            TextHelper.shortenFileSize(detail.size),
-                            detail.width,
-                            detail.height
-                        )
-                        // 文件大小和像素尺寸大小
-                        Text(
-                            text = sizeDisplay,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    val sizeDisplay = String.format(
+                        LocalLocale.current.platformLocale,
+                        "%s  %d×%dpx",
+                        TextHelper.shortenFileSize(detail.size),
+                        detail.width,
+                        detail.height
+                    )
+                    // 文件大小和像素尺寸大小
+                    Text(
+                        text = sizeDisplay,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
 
-        // ---- 拍摄参数（设备为空则整块隐藏） ----
+        // 拍摄参数（设备为空则整块隐藏）
         if (!detail.device.isNullOrEmpty()) {
             item {
+                Spacer(modifier = Modifier.height(Interval.DefaultPadding))
                 Row {
                     Text(
                         text = stringResource(R.string.media_param_info),
@@ -192,6 +191,30 @@ private fun MediaInfoContent(
                         Text(param1, style = MaterialTheme.typography.bodyMedium)
                         Text(param2, style = MaterialTheme.typography.bodyMedium)
                     }
+                }
+            }
+        }
+
+        // 拍摄地点
+        if (detail.latitude != null && detail.longitude != null) {
+            item {
+                Spacer(modifier = Modifier.height(Interval.DefaultPadding))
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.shot_location),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Text(
+                        text = LocationHelper.locationToString(
+                            detail.latitude,
+                            detail.longitude,
+                            null,
+                            true
+                        )
+                    )
                 }
             }
         }
