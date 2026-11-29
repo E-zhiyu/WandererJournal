@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.wanderer.journal.AppSettings
+import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
@@ -49,7 +51,10 @@ import com.wanderer.journal.data.save.store.viewmodels.dsUpdateViewModel
 import com.wanderer.journal.helpers.DownloadResult
 import com.wanderer.journal.helpers.UpdateCheckResult
 import com.wanderer.journal.helpers.checkUpdate
+import com.wanderer.journal.helpers.downloadLatestFile
+import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.ExpandingMask
+import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -87,8 +92,17 @@ private fun MainScreen(
 ) {
     val context = LocalContext.current
 
+    // SnackBar显示
+    var snackMessage by remember { mutableStateOf<String?>(null) }
+    val snackHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackMessage) {
+        snackMessage?.let {
+            snackHostState.showSnackbar(it)
+            snackMessage = null
+        }
+    }
+
     // 更新设置
-    // TODO:显示更新相关的对话框
     var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
     LaunchedEffect(Unit) {
@@ -135,6 +149,57 @@ private fun MainScreen(
         iconAlpha = iconAlpha,
         animatable = animatable
     )
+
+    // 更新日志
+    updateCheckResult?.let {
+        when (it) {
+            is UpdateCheckResult.DetectedNew -> {
+                MessageDialog(
+                    onDismiss = { updateCheckResult = null },
+                    confirmTitle = stringResource(R.string.update),
+                    onConfirm = {
+                        downloadLatestFile(
+                            context = context,
+                            versionName = it.info.splitVersionName,
+                            callback = { result -> downloadResult = result }
+                        )
+                    },
+                    cancelTitle = stringResource(R.string.skip_this_version),
+                    onCancel = {
+                        updateViewModel.setSkipVersionCode(it.info.splitVersionCode)
+                    },
+                    title = stringResource(R.string.find_new_version),
+                    message = it.changeLog,
+                    useMarkdown = true
+                )
+            }
+
+            is UpdateCheckResult.NotDetected -> {
+            }
+        }
+    }
+
+    // 下载完成对话框
+    downloadResult?.let {
+        when (it) {
+            is DownloadResult.Success -> {
+                MessageDialog(
+                    onDismiss = {downloadResult = null},
+                    confirmTitle = stringResource(R.string.install_now),
+                    onConfirm = {
+                        installLatestApk(context,it.uri)
+                        updateViewModel.setApkUri(it.uri.toString())
+                    },
+                    title = stringResource(R.string.install_new_version),
+                    message = stringResource(R.string.new_version_downloaded_message),
+                )
+            }
+
+            is DownloadResult.Failure -> {
+                snackMessage = it.message
+            }
+        }
+    }
 }
 
 @Composable

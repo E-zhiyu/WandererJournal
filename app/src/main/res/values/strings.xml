@@ -261,6 +261,12 @@
     <string name="apk_download_state_unknow">无法获取安装包下载状态，请手动前往下载（Download）目录安装新版APK文件。</string>
     <string name="apk_position_unknow">无法获取安装包位置，请前往下载（Download）目录手动安装。</string>
     <string name="apk_download_failed">安装包下载失败。</string>
+    <string name="update">更新</string>
+    <string name="skip_this_version">跳过该版本</string>
+    <string name="find_new_version">发现新版本</string>
+    <string name="install_now">立刻安装</string>
+    <string name="new_version_downloaded_message">新版本的安装包下载完成，是否进行安装？</string>
+    <string name="install_new_version">安装新版本</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

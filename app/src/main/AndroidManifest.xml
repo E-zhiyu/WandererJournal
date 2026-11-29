@@ -101,10 +101,6 @@
             android:parentActivityName=".ui.pages.life_note.LifeNoteListActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ui.pages.media.MediaInfoActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".ui.pages.main.MainActivity"
             android:exported="true">
             <intent-filter>

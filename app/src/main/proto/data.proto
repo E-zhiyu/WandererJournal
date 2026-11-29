@@ -53,7 +53,7 @@ message DiaryShare {
 
 // 版本检测相关
 message Update {
-  int32 skip_version_code = 1;    // 跳过更新检测的版本代码
+  int64 skip_version_code = 1;    // 跳过更新检测的版本代码
   string apk_uri = 2;             // 更新包的 Uri 路径
   bool auto_update_check = 3;     // 是否自动进行更新检测
 }

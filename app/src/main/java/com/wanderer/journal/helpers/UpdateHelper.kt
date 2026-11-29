@@ -192,7 +192,7 @@ private suspend fun readChangeLogFromRemote(
  * @param versionName 需要下载的版本名称
  * @param callback    下载完成/失败后的回调，形参为结果对象
  */
-private fun downloadLatestFile(
+fun downloadLatestFile(
     context: Context,
     versionName: String,
     callback: (result: DownloadResult) -> Unit,

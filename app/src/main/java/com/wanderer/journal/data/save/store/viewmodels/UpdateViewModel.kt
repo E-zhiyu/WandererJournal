@@ -35,7 +35,7 @@ class UpdateViewModel(
             .catch { if (it is IOException) emit(Update.getDefaultInstance()) else throw it }
             .first()
 
-    fun setSkipVersionCode(code: Int) = viewModelScope.launch {
+    fun setSkipVersionCode(code: Long) = viewModelScope.launch {
         dataStore.updateData { it.toBuilder().setSkipVersionCode(code).build() }
     }
 
