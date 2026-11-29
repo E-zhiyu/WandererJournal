@@ -295,8 +295,8 @@ val Context.updateStore: DataStore<Update> by dataStore(
                 val builder = current.toBuilder()
 
                 // 跳过的版本代码
-                if (current.skipVersionCode == 0) {
-                    builder.setSkipVersionCode(prefs.getInt("skip_version_code", 0))
+                if (current.skipVersionCode == 0L) {
+                    builder.setSkipVersionCode(prefs.getLong("skip_version_code", 0L))
                 }
 
                 // 更新包路径
