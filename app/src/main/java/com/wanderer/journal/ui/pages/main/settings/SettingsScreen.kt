@@ -470,6 +470,7 @@ private fun SettingsContent(
         // ==================== 5. 关于软件 ====================
         item { SettingCategoryTitle(stringResource(id = R.string.about_software)) }
 
+        // 关于软件界面跳转
         item {
             SettingClickableItem(
                 title = stringResource(id = R.string.about_software),
@@ -478,6 +479,8 @@ private fun SettingsContent(
                 onClick = onSkipToAbout
             )
         }
+
+        // 更新日志查看
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
@@ -487,6 +490,8 @@ private fun SettingsContent(
                 onClick = showChangeLog
             )
         }
+
+        // 手动检测更新
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
