@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -106,10 +108,8 @@ fun MediaListScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }          // 错误提示信息
 
     // 界面创建时刷新
-    DisposableEffect(Unit) {
+    LifecycleEventEffect(Lifecycle.Event.ON_CREATE) {
         viewModel.refresh()
-        onDispose {
-        }
     }
 
     // ViewModel 加载失败时显示错误对话框
