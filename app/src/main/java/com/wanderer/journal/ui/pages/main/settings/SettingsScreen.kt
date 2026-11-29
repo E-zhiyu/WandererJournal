@@ -70,7 +70,6 @@ fun SettingsScreen(
     securityVm: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
-    val activity = context as? androidx.fragment.app.FragmentActivity
     val scope = rememberCoroutineScope()
 
     // SnackBar显示
@@ -87,6 +86,110 @@ fun SettingsScreen(
     var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
 
+    // 对话框显示状态
+    var changeLogDialogShown by remember { mutableStateOf(false) }
+
+    // 设置项内容
+    SettingsContent(
+        onSkipToPermission = onSkipToPermission,
+        onSkipToShare = onSkipToShare,
+        onSkipToAbout = onSkipToAbout,
+        onSkipToMediaList = onSkipToMediaList,
+        onSkipToDiaryAlarm = onSkipToDiaryAlarm,
+        onSkipToDataManage = onSkipToDataManage,
+        checkUpdate = { scope.launch { updateCheckResult = checkUpdate(context, true) } },
+        showChangeLog = { changeLogDialogShown = true },
+        snackHostState = snackHostState,
+        appVm = appVm,
+        updateVm = updateVm,
+        securityVm = securityVm
+    )
+
+    // 更新日志对话框
+    if (changeLogDialogShown) {
+        ChangeLogDialog(
+            onDismiss = { changeLogDialogShown = false }
+        )
+    }
+
+    // 更新日志
+    updateCheckResult?.let {
+        when (it) {
+            is UpdateCheckResult.DetectedNew -> {
+                MessageDialog(
+                    onDismiss = { updateCheckResult = null },
+                    confirmTitle = stringResource(R.string.update),
+                    onConfirm = {
+                        downloadLatestFile(
+                            context = context,
+                            versionName = it.info.splitVersionName,
+                            callback = { result -> downloadResult = result }
+                        )
+                    },
+                    cancelTitle = stringResource(R.string.skip_this_version),
+                    onCancel = {
+                        updateVm.setSkipVersionCode(it.info.splitVersionCode)
+                    },
+                    title = stringResource(R.string.find_new_version),
+                    message = it.changeLog,
+                    useMarkdown = true
+                )
+            }
+
+            is UpdateCheckResult.NotDetected -> {
+                snackMessage = it.message
+                updateCheckResult = null
+            }
+        }
+    }
+
+    // 下载完成对话框
+    downloadResult?.let {
+        when (it) {
+            is DownloadResult.Success -> {
+                MessageDialog(
+                    onDismiss = { downloadResult = null },
+                    confirmTitle = stringResource(R.string.install_now),
+                    onConfirm = {
+                        installLatestApk(context, it.contentUri)
+                        updateVm.setApkUri(it.fileUri.toString())
+                    },
+                    title = stringResource(R.string.install_new_version),
+                    message = stringResource(R.string.new_version_downloaded_message),
+                )
+            }
+
+            is DownloadResult.Failure -> {
+                snackMessage = it.message
+                downloadResult = null
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsContent(
+    onSkipToPermission: () -> Unit,
+    onSkipToAbout: () -> Unit,
+    onSkipToShare: () -> Unit,
+    onSkipToDiaryAlarm: () -> Unit,
+    onSkipToDataManage: () -> Unit,
+    onSkipToMediaList: () -> Unit,
+    showChangeLog: () -> Unit,
+    checkUpdate: () -> Unit,
+    snackHostState: SnackbarHostState,
+    appVm: AppSettingsViewModel,
+    updateVm: UpdateViewModel,
+    securityVm: SecurityViewModel,
+) {
+    val context = LocalContext.current
+    val activity = context as? androidx.fragment.app.FragmentActivity
+
+    // 下拉框当前选中的文字描述
+    val themeModes = ThemeMode.entries
+    val firstScreens = FirstScreen.entries
+    val opportunities = AuthOpportunity.entries
+
     // 各项设置状态
     val appSettings by appVm.appSettings.collectAsStateWithLifecycle()
     val updateSettings by updateVm.update.collectAsStateWithLifecycle()
@@ -96,14 +199,6 @@ fun SettingsScreen(
     var firstScreenExpanded by remember { mutableStateOf(false) }
     var authOpportunityExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
-
-    // 对话框显示状态
-    var changeLogDialogShown by remember { mutableStateOf(false) }
-
-    // 下拉框当前选中的文字描述
-    val themeModes = ThemeMode.entries
-    val firstScreens = FirstScreen.entries
-    val opportunities = AuthOpportunity.entries
 
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.settings),
@@ -389,7 +484,7 @@ fun SettingsScreen(
                 title = stringResource(id = R.string.changelog),
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_lab_profile_24),
-                onClick = { changeLogDialogShown = true }
+                onClick = showChangeLog
             )
         }
         item {
@@ -398,69 +493,8 @@ fun SettingsScreen(
                 title = stringResource(id = R.string.update_check),
                 icon = painterResource(id = R.drawable.outline_update_24),
                 normalRadius = Radius.BottomArray,
-                onClick = { scope.launch { updateCheckResult = checkUpdate(context, true) } }
+                onClick = checkUpdate
             )
-        }
-    }
-
-    // 更新日志对话框
-    if (changeLogDialogShown) {
-        ChangeLogDialog(
-            onDismiss = { changeLogDialogShown = false }
-        )
-    }
-
-    // 更新日志
-    updateCheckResult?.let {
-        when (it) {
-            is UpdateCheckResult.DetectedNew -> {
-                MessageDialog(
-                    onDismiss = { updateCheckResult = null },
-                    confirmTitle = stringResource(R.string.update),
-                    onConfirm = {
-                        downloadLatestFile(
-                            context = context,
-                            versionName = it.info.splitVersionName,
-                            callback = { result -> downloadResult = result }
-                        )
-                    },
-                    cancelTitle = stringResource(R.string.skip_this_version),
-                    onCancel = {
-                        updateVm.setSkipVersionCode(it.info.splitVersionCode)
-                    },
-                    title = stringResource(R.string.find_new_version),
-                    message = it.changeLog,
-                    useMarkdown = true
-                )
-            }
-
-            is UpdateCheckResult.NotDetected -> {
-                snackMessage = it.message
-                updateCheckResult = null
-            }
-        }
-    }
-
-    // 下载完成对话框
-    downloadResult?.let {
-        when (it) {
-            is DownloadResult.Success -> {
-                MessageDialog(
-                    onDismiss = { downloadResult = null },
-                    confirmTitle = stringResource(R.string.install_now),
-                    onConfirm = {
-                        installLatestApk(context, it.contentUri)
-                        updateVm.setApkUri(it.fileUri.toString())
-                    },
-                    title = stringResource(R.string.install_new_version),
-                    message = stringResource(R.string.new_version_downloaded_message),
-                )
-            }
-
-            is DownloadResult.Failure -> {
-                snackMessage = it.message
-                downloadResult = null
-            }
         }
     }
 }
@@ -469,7 +503,7 @@ fun SettingsScreen(
  * 更新日志对话框
  */
 @Composable
-fun ChangeLogDialog(
+private fun ChangeLogDialog(
     onDismiss: () -> Unit
 ) {
     val scrollState = rememberScrollState()
