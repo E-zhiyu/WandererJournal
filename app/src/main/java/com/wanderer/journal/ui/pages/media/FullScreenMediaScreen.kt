@@ -59,7 +59,6 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
-import com.wanderer.journal.data.save.preference.MediaPreference
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
 import com.wanderer.journal.helpers.file.getMediaDetail
@@ -134,11 +133,14 @@ fun FullScreenMediaScreen(
     var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
     var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
 
+    // 设置项
+    val appSettings by vm.appSettings.collectAsStateWithLifecycle()
+
     // 翻页时异步获取文件信息
     LaunchedEffect(pagerState.currentPage) {
         val pos = pagerState.currentPage
         val uriStr = uris.getOrNull(pos) ?: return@LaunchedEffect
-        if (!MediaPreference.getHdrDisplay(context)) return@LaunchedEffect
+        if (!appSettings.showHdr) return@LaunchedEffect
         try {
             val uri = uriStr.toUri()
             isHdr = isHdrImage(context, uri)
@@ -151,7 +153,6 @@ fun FullScreenMediaScreen(
     }
 
     // 应用 HDR 色彩模式
-    val appSettings by vm.appSettings.collectAsStateWithLifecycle()
     LaunchedEffect(isHdr, appSettings.showHdr) {
         val colorMode = if (isHdr && appSettings.showHdr)
             ActivityInfo.COLOR_MODE_HDR
