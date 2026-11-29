@@ -37,9 +37,9 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.BackupFrequency
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
+import com.wanderer.journal.auxiliary.enums.unique.TagStrings
 import com.wanderer.journal.data.save.store.viewmodels.AutoBackupViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAutoBackupViewModel
-import com.wanderer.journal.helpers.file.FileHelper
 import com.wanderer.journal.helpers.file.generateBackupFileName
 import com.wanderer.journal.helpers.file.getReadablePathFromSafUri
 import com.wanderer.journal.helpers.file.rememberCreateDocumentLauncherManual
@@ -281,16 +281,25 @@ private fun DataManageContent(
                 subtitle = stringResource(R.string.auto_backup_switch_subtitle),
                 icon = painterResource(R.drawable.outline_settings_backup_restore_24),
                 onCheckedChange = { checked ->
-                    vm.setSwitchOpen(checked)
+                    if (!checked || backupSettings.backupDirectory.isNotEmpty()) {
+                        vm.setSwitchOpen(checked)
+                        if (checked) {
+                            val frequency = backupSettings.backupFrequency
+                            WorkerScheduler.schedulePeriodicTask(
+                                context,
+                                backupFrequencies[frequency].intervalMillis,
+                                TagStrings.BACKUP_WORKER.t(),
+                                BackupWorker::class.java
+                            )
+                        } else {
+                            WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER.t())
+                        }
+                    } else {
+                        scope.launch { snackMessageChannel.send("请先设置备份目录再启用自动备份") }
+                    }
                 },
                 normalRadius = Radius.TopArray,
                 checked = backupSettings.switchStat,
-                shouldCheckedChange = { checked ->
-                    !checked || backupSettings.backupDirectory.isNotEmpty()
-                },
-                onCheckedChangeIntercepted = {
-                    scope.launch { snackMessageChannel.send("请先设置备份目录再启用自动备份") }
-                }
             )
         }
 
