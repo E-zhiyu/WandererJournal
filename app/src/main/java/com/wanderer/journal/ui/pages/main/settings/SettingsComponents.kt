@@ -121,13 +121,12 @@ fun SettingSwitchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    var switchState = checked   // 保存开关状态
-
+    // 开关状态完全由外部的 checked 决定（单一样板数据源），组件内部不再缓存副本。
+    // 若在内部缓存，外部拒绝本次变更时（如身份验证未通过、未设置备份目录、写入失败），
+    // 缓存值会与真实状态错位，导致下一次点击算出错误的目标状态。
     PressableCard(
         onClick = { _ ->
-            val newState = !switchState
-            onCheckedChange(newState)
-            switchState = newState
+            onCheckedChange(!checked)
         },
         modifier = modifier,
         normalRadius = normalRadius,
@@ -159,10 +158,7 @@ fun SettingSwitchItem(
             Spacer(modifier = Modifier.width(16.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = { checked ->
-                    onCheckedChange(checked)
-                    switchState = checked
-                }
+                onCheckedChange = onCheckedChange
             )
         }
     }

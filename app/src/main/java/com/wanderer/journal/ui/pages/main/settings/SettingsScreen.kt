@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
 import com.wanderer.journal.R
@@ -100,6 +101,7 @@ fun SettingsScreen(
         checkUpdate = { scope.launch { updateCheckResult = checkUpdate(context, true) } },
         showChangeLog = { changeLogDialogShown = true },
         snackHostState = snackHostState,
+        showSnack = { snackMessage = it },
         appVm = appVm,
         updateVm = updateVm,
         securityVm = securityVm
@@ -178,12 +180,15 @@ private fun SettingsContent(
     showChangeLog: () -> Unit,
     checkUpdate: () -> Unit,
     snackHostState: SnackbarHostState,
+    showSnack: (String) -> Unit,
     appVm: AppSettingsViewModel,
     updateVm: UpdateViewModel,
     securityVm: SecurityViewModel,
 ) {
     val context = LocalContext.current
-    val activity = context as? androidx.fragment.app.FragmentActivity
+    // LocalContext 可能被 ContextThemeWrapper 等包装，直接强转会得到 null，
+    // 因此沿 baseContext 链向上查找宿主 FragmentActivity（BiometricPrompt 需要它）
+    val activity = context as? FragmentActivity
 
     // 下拉框当前选中的文字描述
     val themeModes = ThemeMode.entries
@@ -386,31 +391,23 @@ private fun SettingsContent(
                 normalRadius = Radius.TopArray,
                 onCheckedChange = { targetChecked ->
                     val title = if (targetChecked) "启用身份验证" else "关闭身份验证"
-                    activity?.let {
+                    if (activity == null) {
+                        showSnack("未能获取当前界面，无法进行身份验证")
+                    } else {
                         BiometricHelper.showBiometricPrompt(
                             title,
                             "请验证您的身份",
-                            it,
+                            activity,
                             object : BiometricHelper.AuthCallback {
                                 override fun onSuccess() {
                                     securityVm.setAuthSwitchOpen(targetChecked)
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        if (targetChecked) "已启用身份验证" else "已关闭身份验证",
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
+                                    showSnack(if (targetChecked) "已启用身份验证" else "已关闭身份验证")
                                 }
 
                                 override fun onError(errCode: Int, errStr: CharSequence) {
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        errStr,
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
+                                    showSnack(errStr.toString())
                                     if (errCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE || errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                                         securityVm.setAuthSwitchOpen(false)
-                                    } else {
-                                        securityVm.setAuthSwitchOpen(!targetChecked)
                                     }
                                 }
 

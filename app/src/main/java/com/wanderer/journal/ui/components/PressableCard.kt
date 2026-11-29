@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +44,12 @@ fun PressableCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+
+    // pointerInput(Unit) 的手势检测只在首次组合时启动，其闭包会一直持有最初传入的 lambda。
+    // 若点击逻辑依赖外部状态（如开关的 checked），重组后仍会读到过期值，
+    // 因此用 rememberUpdatedState 保证始终调用最新的回调。
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
 
     // 马达震动
     LaunchedEffect(isPressed) {
@@ -105,9 +112,9 @@ fun PressableCard(
                         tryAwaitRelease()
                         interactionSource.emit(PressInteraction.Release(press))
                     },
-                    onTap = { offset -> onClick(offset) },
+                    onTap = { offset -> currentOnClick(offset) },
                     onLongPress = { offset ->
-                        if (onLongClick != null) {
+                        currentOnLongClick?.let { onLongClick ->
                             onLongClick(offset)
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
