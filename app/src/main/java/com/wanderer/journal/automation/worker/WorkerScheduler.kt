@@ -24,7 +24,6 @@ object WorkerScheduler {
      * @param tag            Worker 的标签
      * @param workerClass    Worker 的类型
      */
-    @JvmStatic
     fun schedulePeriodicTask(
         context: Context,
         intervalMillis: Long,
@@ -75,7 +74,6 @@ object WorkerScheduler {
      * @param context   上下文
      * @param workerTag Worker 对应的标签
      */
-    @JvmStatic
     fun cancelUniqueWork(context: Context, workerTag: String) {
         WorkManager.getInstance(context).cancelUniqueWork(workerTag)
     }
@@ -88,7 +86,6 @@ object WorkerScheduler {
      * @param data        需要传递给 Worker 的参数
      * @return Worker 请求的唯一标识符，可用于监听其运行状态
      */
-    @JvmStatic
     fun executeWorkOnceNow(
         context: Context,
         workerClass: Class<out ListenableWorker>,

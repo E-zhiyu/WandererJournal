@@ -64,7 +64,6 @@ object ZipHelper {
      * @param context 上下文
      * @param includeMedia 是否打包临时文件目录
      */
-    @JvmStatic
     suspend fun createBackupFile(
         targetUri: Uri,
         context: Context,
@@ -105,7 +104,6 @@ object ZipHelper {
      * @param zipUri 指向备份文件的 Uri
      * @return 备份数据信息，无法读取时返回 `null`
      */
-    @JvmStatic
     fun getDataInfoFromBackupFile(context: Context, zipUri: Uri): DataInfoMap? {
         val jsonBuffer = ByteArray(1024 * 8)
         val inputStream = context.contentResolver.openInputStream(zipUri) ?: return null
@@ -149,7 +147,6 @@ object ZipHelper {
      * @param includeMedia 是否解压媒体文件
      * @return 已解压好的 JSON 文件列表，用于后续读取并导入数据
      */
-    @JvmStatic
     suspend fun unpackBackupFileWithFilter(
         context: Context,
         zipUri: Uri,

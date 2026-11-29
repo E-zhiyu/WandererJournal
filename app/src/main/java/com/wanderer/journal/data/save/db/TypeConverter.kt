@@ -16,7 +16,6 @@ object TypeConverter {
      * @return 由 [Uri] 对象转换得到的字符串；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun fromUri(uri: Uri?): String? = uri?.toString()
 
     /**
@@ -26,7 +25,6 @@ object TypeConverter {
      * @return 转换得到的 [Uri] 对象；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun toUri(uriStr: String?): Uri? = uriStr?.toUri()
 
     /**
