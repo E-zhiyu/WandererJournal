@@ -70,7 +70,6 @@ import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
-import io.reactivex.rxjava3.disposables.CompositeDisposable
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -183,6 +182,7 @@ private fun MainScreen(
             }
 
             is UpdateCheckResult.NotDetected -> {
+                updateCheckResult = null
             }
         }
     }
@@ -205,6 +205,7 @@ private fun MainScreen(
 
             is DownloadResult.Failure -> {
                 snackMessage = it.message
+                downloadResult = null
             }
         }
     }
@@ -373,7 +374,6 @@ private fun MainTabs(
                 MainDestination.DIARY -> DiaryScreen()
                 MainDestination.HOME -> HomeScreen()
                 MainDestination.SETTINGS -> SettingsScreen(
-                    disposable = CompositeDisposable(),
                     onSkipToPermission = { navController.navigate(ScreenRoutes.PermissionSettings) },
                     onSkipToAbout = { navController.navigate(ScreenRoutes.About) },
                     onSkipToShare = { navController.navigate(ScreenRoutes.ShareSettings) },

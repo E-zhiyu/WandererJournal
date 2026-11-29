@@ -12,12 +12,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,15 +46,19 @@ import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsUpdateViewModel
 import com.wanderer.journal.helpers.BiometricHelper
-import com.wanderer.journal.helpers.UpdateHelper
+import com.wanderer.journal.helpers.DownloadResult
+import com.wanderer.journal.helpers.UpdateCheckResult
 import com.wanderer.journal.helpers.appearance.ThemeHelper
+import com.wanderer.journal.helpers.checkUpdate
+import com.wanderer.journal.helpers.downloadLatestFile
+import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
-import io.reactivex.rxjava3.disposables.CompositeDisposable
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
-    disposable: CompositeDisposable,
     onSkipToPermission: () -> Unit,
     onSkipToAbout: () -> Unit,
     onSkipToShare: () -> Unit,
@@ -63,6 +71,21 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? androidx.fragment.app.FragmentActivity
+    val scope = rememberCoroutineScope()
+
+    // SnackBar显示
+    var snackMessage by remember { mutableStateOf<String?>(null) }
+    val snackHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackMessage) {
+        snackMessage?.let {
+            snackHostState.showSnackbar(it)
+            snackMessage = null
+        }
+    }
+
+    // 更新检测相关状态
+    var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
+    var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
 
     // 各项设置状态
     val appSettings by appVm.appSettings.collectAsStateWithLifecycle()
@@ -84,7 +107,8 @@ fun SettingsScreen(
 
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.settings),
-        useDefaultTopPadding = false
+        useDefaultTopPadding = false,
+        snackHostState = { SnackbarHost(snackHostState) }
     ) {
         // ==================== 1. App 设置 ====================
         item { SettingCategoryTitle(stringResource(id = R.string.app_settings)) }
@@ -374,14 +398,7 @@ fun SettingsScreen(
                 title = stringResource(id = R.string.update_check),
                 icon = painterResource(id = R.drawable.outline_update_24),
                 normalRadius = Radius.BottomArray,
-                onClick = {
-                    android.widget.Toast.makeText(
-                        context,
-                        "正在检查更新……",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                    disposable.add(UpdateHelper.checkUpdate(context, true))
-                }
+                onClick = { scope.launch { updateCheckResult = checkUpdate(context, true) } }
             )
         }
     }
@@ -391,6 +408,60 @@ fun SettingsScreen(
         ChangeLogDialog(
             onDismiss = { changeLogDialogShown = false }
         )
+    }
+
+    // 更新日志
+    updateCheckResult?.let {
+        when (it) {
+            is UpdateCheckResult.DetectedNew -> {
+                MessageDialog(
+                    onDismiss = { updateCheckResult = null },
+                    confirmTitle = stringResource(R.string.update),
+                    onConfirm = {
+                        downloadLatestFile(
+                            context = context,
+                            versionName = it.info.splitVersionName,
+                            callback = { result -> downloadResult = result }
+                        )
+                    },
+                    cancelTitle = stringResource(R.string.skip_this_version),
+                    onCancel = {
+                        updateVm.setSkipVersionCode(it.info.splitVersionCode)
+                    },
+                    title = stringResource(R.string.find_new_version),
+                    message = it.changeLog,
+                    useMarkdown = true
+                )
+            }
+
+            is UpdateCheckResult.NotDetected -> {
+                snackMessage = it.message
+                updateCheckResult = null
+            }
+        }
+    }
+
+    // 下载完成对话框
+    downloadResult?.let {
+        when (it) {
+            is DownloadResult.Success -> {
+                MessageDialog(
+                    onDismiss = { downloadResult = null },
+                    confirmTitle = stringResource(R.string.install_now),
+                    onConfirm = {
+                        installLatestApk(context, it.contentUri)
+                        updateVm.setApkUri(it.fileUri.toString())
+                    },
+                    title = stringResource(R.string.install_new_version),
+                    message = stringResource(R.string.new_version_downloaded_message),
+                )
+            }
+
+            is DownloadResult.Failure -> {
+                snackMessage = it.message
+                downloadResult = null
+            }
+        }
     }
 }
 
@@ -438,7 +509,6 @@ fun ChangeLogDialog(
 fun Preview() {
     MaterialAppTheme {
         SettingsScreen(
-            CompositeDisposable(),
             {},
             {},
             {},
