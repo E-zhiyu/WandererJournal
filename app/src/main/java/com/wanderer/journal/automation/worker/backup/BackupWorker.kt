@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
-import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.ChannelInfo
@@ -17,19 +17,18 @@ import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
 import com.wanderer.journal.data.backup.maps.DataInfoMap
-import com.wanderer.journal.data.save.preference.AutoBackupPreference
+import com.wanderer.journal.data.save.store.autoBackupStore
 import com.wanderer.journal.helpers.NotificationHelper
-import com.wanderer.journal.helpers.file.FileHelper
 import com.wanderer.journal.helpers.file.ZipHelper
+import com.wanderer.journal.helpers.file.generateBackupFileName
+import com.wanderer.journal.helpers.file.writeContentToTempDataFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import androidx.core.net.toUri
-import com.wanderer.journal.helpers.file.generateBackupFileName
-import com.wanderer.journal.helpers.file.writeContentToTempDataFile
 
 /**
  * 数据导出 Worker。
@@ -40,7 +39,6 @@ class BackupWorker(
     appContext: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
-
     override suspend fun doWork(): Result {
         // 获取传入的参数
         val context = applicationContext
@@ -63,7 +61,7 @@ class BackupWorker(
         if (inputUriStr != null) {
             finalBackupFileUri = inputUriStr.toUri()
         } else {
-            val savedBackupTarget = AutoBackupPreference.getBackupDirectoryUri(context)
+            val savedBackupTarget = context.autoBackupStore.data.first().backupDirectory
             if (savedBackupTarget.isEmpty()) {
                 Log.e(LogTags.BACKUP_WORKER.n(), "无法获取备份目标位置")
                 return Result.failure()
@@ -76,8 +74,8 @@ class BackupWorker(
                 Log.e(LogTags.BACKUP_WORKER.n(), "无法将目标位置 Uri 转换为 DocumentFile")
                 return Result.failure()
             }
-            val backupFile = backupDir.createFile("application/zip", fileName)
-            if (backupFile == null) return Result.failure()
+            val backupFile =
+                backupDir.createFile("application/zip", fileName) ?: return Result.failure()
             Log.d(LogTags.BACKUP_WORKER.n(), "备份文件成功创建")
 
             finalBackupFileUri = backupFile.uri
