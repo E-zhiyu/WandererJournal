@@ -1,21 +1,19 @@
 package com.wanderer.journal.data.backup.helpers
 
 import android.content.Context
-import android.content.pm.PackageManager
 import androidx.room.RoomDatabase
 import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.types.ImportDataVersionType
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.maps.DataInfoMap
-import com.wanderer.journal.helpers.AboutHelper
-import com.wanderer.journal.helpers.file.FileHelper
 import com.wanderer.journal.helpers.file.readContent
 import com.wanderer.journal.helpers.file.writeContentToTempDataFile
-import java.io.File
+import com.wanderer.journal.helpers.getVersionCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import java.io.File
 
 /**
  * 数据备份帮助器基类。
@@ -101,10 +99,8 @@ abstract class BackupHelperBase<D : RoomDatabase, M : Any>(
          * @param choice 备份数据选择情况
          * @return 备份数据信息集合
          */
-        @JvmStatic
-        @Throws(PackageManager.NameNotFoundException::class)
         fun generateDataInfo(context: Context, choice: BooleanArray?): DataInfoMap {
-            val versionCode = AboutHelper.getVersionCode(context)
+            val versionCode = getVersionCode(context)
             val fileNameList = BackupDataType.entries.map { type ->
                 if (choice == null || choice.getOrNull(type.ordinal) == true) {
                     type.latestVersionFileName
