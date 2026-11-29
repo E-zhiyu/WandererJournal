@@ -231,7 +231,7 @@ private fun SettingsContent(
                         onClick = {
                             themeModeExpanded = false
                             appVm.setThemeMode(themeMode.ordinal)
-                            ThemeHelper.switchNightModeWithAnimation(themeMode.ordinal)
+                            ThemeHelper.switchNightModeWithAnimation(activity, themeMode.ordinal)
                         },
                         shapes = MenuDefaults.itemShape(
                             themeMode.ordinal,
@@ -254,12 +254,7 @@ private fun SettingsContent(
                     checked = appSettings.dynamicColor,
                     onCheckedChange = { checked ->
                         appVm.setDynamicColor(checked)
-                        activity?.let {
-                            ThemeHelper.switchDynamicColorWithAnimation(
-                                it,
-                                checked
-                            )
-                        }
+                        ThemeHelper.switchDynamicColorWithAnimation(activity, checked)
                     }
                 )
             }

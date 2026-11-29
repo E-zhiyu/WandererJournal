@@ -12,8 +12,6 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.WorkManager
-import com.google.android.material.color.DynamicColors
-import com.google.android.material.color.DynamicColorsOptions
 import com.wanderer.journal.automation.worker.WorkerScheduler
 import com.wanderer.journal.automation.worker.backup.BackupWorker
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
@@ -36,7 +34,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -57,20 +54,20 @@ class WandererJournal : Application() {
         // 因此在启动阶段同步读取一次（仅在主进程 onCreate 中执行，且读取的是体积很小的 proto 文件）
         val startupConfig = runBlocking { loadStartupConfig() }
 
-        // 初始化动态配色
-        if (startupConfig.dynamicColor) {
-            val options = DynamicColorsOptions.Builder()
-                .setThemeOverlay(R.style.Theme_WandererJournal_Dynamic)
-                .build()
-            DynamicColors.applyToActivitiesIfAvailable(this, options)
-        }
+        // 供主题首帧使用的设置快照（Compose 侧订阅 DataStore 前先用它渲染，避免冷启动闪烁）
+        appSettingsSnapshot = startupConfig.appSettings
 
-        // 初始化主题模式
-        ThemeHelper.applyTheme(startupConfig.themeMode)
+        // 初始化动态配色（XML 界面）
+        ThemeHelper.applyDynamicColor(this, startupConfig.appSettings.dynamicColor)
+
+        // 初始化主题模式（XML 界面；Compose 界面由 MaterialAppTheme 直接订阅 DataStore）
+        ThemeHelper.applyTheme(startupConfig.appSettings.themeMode)
 
         // 安排自动备份任务
-        if (startupConfig.autoBackupEnabled) {
-            val frequency = BackupFrequency.entries.getOrElse(startupConfig.backupFrequency) {
+        if (startupConfig.autoBackup.switchStat) {
+            val frequency = BackupFrequency.entries.getOrElse(
+                startupConfig.autoBackup.backupFrequency
+            ) {
                 BackupFrequency.DAY
             }
             WorkerScheduler.schedulePeriodicTask(
@@ -107,35 +104,37 @@ class WandererJournal : Application() {
                 // onStart() 是同步回调，而 DataStore 读取是挂起操作，
                 // 因此放到应用级作用域中执行，避免阻塞主线程
                 applicationScope.launch {
-                    val security = context.securityStore.data.lastOrNull()
+                    // 注意：DataStore 的 data 是无限 Flow，不能用 lastOrNull()（永远不会返回），
+                    // 读取一次应当用 first()
+                    val security = context.securityStore.firstOrDefault(
+                        SecuritySettings.getDefaultInstance()
+                    )
 
                     // 读取完成后回到主线程处理界面相关逻辑
-                    security?.let {
-                        withContext(Dispatchers.Main) {
-                            // 隐藏最近任务
-                            hideTaskFromRecents(context, it.excludeRecentTask)
+                    withContext(Dispatchers.Main) {
+                        // 隐藏最近任务
+                        hideTaskFromRecents(context, security.excludeRecentTask)
 
-                            Log.d(LogTags.APPLICATION.n(), "触发全局生命周期观察者的onStart()")
-                            if (isLifecycleObserverLocked) {
-                                Log.d(LogTags.APPLICATION.n(), "消费掉生命周期观察者的锁")
-                                isLifecycleObserverLocked = false // 重新启动时消费掉锁定
-                                return@withContext
-                            }
+                        Log.d(LogTags.APPLICATION.n(), "触发全局生命周期观察者的onStart()")
+                        if (isLifecycleObserverLocked) {
+                            Log.d(LogTags.APPLICATION.n(), "消费掉生命周期观察者的锁")
+                            isLifecycleObserverLocked = false // 重新启动时消费掉锁定
+                            return@withContext
+                        }
 
-                            // 应用进入前台，检查是否需要解锁
-                            val currentTimeMillis = System.currentTimeMillis()
-                            val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
-                            val minDifference = AuthOpportunity.entries[
-                                it.authOpportunity
-                            ].timeMilli
-                            if (it.authSwitch &&
-                                currentTimeMillis - lastSuccessTimeMillis >= minDifference
-                            ) {
-                                val intent = Intent(context, AuthActivity::class.java).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                startActivity(intent)
+                        // 应用进入前台，检查是否需要解锁
+                        val currentTimeMillis = System.currentTimeMillis()
+                        val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
+                        val minDifference = AuthOpportunity.entries[
+                            security.authOpportunity
+                        ].timeMilli
+                        if (security.authSwitch &&
+                            currentTimeMillis - lastSuccessTimeMillis >= minDifference
+                        ) {
+                            val intent = Intent(context, AuthActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
+                            startActivity(intent)
                         }
                     }
                 }
@@ -163,16 +162,12 @@ class WandererJournal : Application() {
     /**
      * 启动阶段需要的设置项快照
      *
-     * @property dynamicColor      是否启用动态配色
-     * @property themeMode         {@link com.wanderer.journal.auxiliary.enums.settings.ThemeMode} 的枚举序数
-     * @property autoBackupEnabled 是否启用自动备份
-     * @property backupFrequency   {@link BackupFrequency} 的枚举序数
+     * @property appSettings 应用外观等设置（主题模式、动态配色）
+     * @property autoBackup  自动备份设置
      */
     private data class StartupConfig(
-        val dynamicColor: Boolean,
-        val themeMode: Int,
-        val autoBackupEnabled: Boolean,
-        val backupFrequency: Int
+        val appSettings: AppSettings,
+        val autoBackup: AutoBackup
     )
 
     /**
@@ -186,19 +181,24 @@ class WandererJournal : Application() {
             autoBackupStore.firstOrDefault(AutoBackup.getDefaultInstance())
         }
 
-        val settings = appSettings.await()
-        val backup = autoBackup.await()
-
         StartupConfig(
-            dynamicColor = settings.dynamicColor,
-            themeMode = settings.themeMode,
-            autoBackupEnabled = backup.switchStat,
-            backupFrequency = backup.backupFrequency
+            appSettings = appSettings.await(),
+            autoBackup = autoBackup.await()
         )
     }
 
     companion object {
         private var isLifecycleObserverLocked = false // 生命周期观察者是否被锁定
+
+        /**
+         * 启动阶段从 DataStore 读到的应用设置快照
+         *
+         * 仅用于 Compose 主题的首帧渲染：DataStore 是异步 Flow，首帧拿不到真实值会导致主题闪烁，
+         * 因此用启动时的快照作为初始值，后续仍以 DataStore 为准。
+         */
+        @Volatile
+        var appSettingsSnapshot: AppSettings = AppSettings.getDefaultInstance()
+            private set
 
         // 应用级协程作用域，用于 Application 生命周期内的异步任务
         private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
