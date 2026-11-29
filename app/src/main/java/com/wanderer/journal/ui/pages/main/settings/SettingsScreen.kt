@@ -230,8 +230,10 @@ private fun SettingsContent(
                         text = { Text(themeMode.title) },
                         onClick = {
                             themeModeExpanded = false
-                            appVm.setThemeMode(themeMode.ordinal)
-                            ThemeHelper.switchNightModeWithAnimation(activity, themeMode.ordinal)
+                            // 设置项在截图完成后才写入，保证遮罩截到的是切换前的界面
+                            ThemeHelper.switchNightModeWithAnimation(activity, themeMode.ordinal) {
+                                appVm.setThemeMode(themeMode.ordinal)
+                            }
                         },
                         shapes = MenuDefaults.itemShape(
                             themeMode.ordinal,
@@ -253,8 +255,10 @@ private fun SettingsContent(
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.dynamicColor,
                     onCheckedChange = { checked ->
-                        appVm.setDynamicColor(checked)
-                        ThemeHelper.switchDynamicColorWithAnimation(activity, checked)
+                        // 设置项在截图完成后才写入，保证遮罩截到的是切换前的界面
+                        ThemeHelper.switchDynamicColorWithAnimation(activity, checked) {
+                            appVm.setDynamicColor(checked)
+                        }
                     }
                 )
             }
