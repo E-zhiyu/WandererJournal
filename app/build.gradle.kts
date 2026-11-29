@@ -84,7 +84,6 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
-    implementation(libs.viewpager2)
     implementation(libs.glide)                       //图片显示
     implementation(libs.photoview)
     implementation(libs.flexbox)                     // Web上的Flex布局

@@ -29,12 +29,11 @@ roomRuntime = "2.8.5"
 roomCompiler = "2.8.5"
 rxjava = "3.1.12"
 rxandroid = "3.0.2"
-viewpager2 = "1.1.0"
 glide = "5.0.9"
 photoview = "2.3.0"
 activityKtx = "1.13.0"
 constraintlayout = "2.2.1"
-biometric = "1.1.0"
+biometric = "1.4.0-alpha07"
 flexbox = "3.0.0"
 jacksonDatabind = "2.22.2"
 core = "4.6.2"
@@ -86,7 +85,6 @@ ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "viewpager2" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 photoview = { module = "com.github.chrisbanes:PhotoView", version.ref = "photoview" }
 activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }
