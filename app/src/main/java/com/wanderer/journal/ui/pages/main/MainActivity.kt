@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.main
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
@@ -37,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -72,7 +72,14 @@ import com.wanderer.journal.ui.pages.media.MediaInfoScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+/**
+ * 主界面
+ *
+ * 继承 [FragmentActivity] 而非 [androidx.activity.ComponentActivity]，
+ * 因为 androidx.biometric 的 BiometricPrompt 需要以 FragmentActivity 作为宿主，
+ * 设置页中的身份验证开关依赖这一点。
+ */
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
