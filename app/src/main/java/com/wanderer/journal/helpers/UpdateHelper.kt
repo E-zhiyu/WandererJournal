@@ -2,12 +2,14 @@ package com.wanderer.journal.helpers
 
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.hjq.permissions.permission.PermissionLists
@@ -36,7 +38,7 @@ data class VersionInfo(
     private val _splitVersionName: String = "", //版本名称
 ) {
     val splitVersionName: String
-        get() = if (_splitVersionName.startsWith("v", ignoreCase = true) ?: true) {
+        get() = if (_splitVersionName.startsWith("v", ignoreCase = true)) {
             _splitVersionName
         } else {
             "v$_splitVersionName"
@@ -55,7 +57,7 @@ sealed class UpdateCheckResult {
  * 安装包下载结果
  */
 sealed class DownloadResult {
-    class Success(val uri: Uri) : DownloadResult()
+    class Success(val fileUri: Uri, val contentUri: Uri) : DownloadResult()
     class Failure(val message: String) : DownloadResult()
 }
 
@@ -260,7 +262,8 @@ fun downloadLatestFile(
                                     callback(DownloadResult.Failure(context.getString(R.string.apk_position_unknow)))
                                 }
                                 val fileUriStr = cursor.getString(uriColumn)
-                                callback(DownloadResult.Success(fileUriStr.toUri()))
+                                val contentUri = downloadManager.getUriForDownloadedFile(downloadId)
+                                callback(DownloadResult.Success(fileUriStr.toUri(), contentUri))
                             } else {
                                 callback(DownloadResult.Failure(context.getString(R.string.apk_download_failed)))
                             }
@@ -294,9 +297,15 @@ fun downloadLatestFile(
  * 安装下载好的 APK 安装包
  *
  * @param context 上下文
- * @param fileUri 安装包的 content 类型 Uri
+ * @param contentUri 安装包的 content 类型 Uri
  */
-fun installLatestApk(context: Context, fileUri: Uri) {
+fun installLatestApk(context: Context, contentUri: Uri) {
+    // 判断是否为 content 类型
+    if (contentUri.scheme != ContentResolver.SCHEME_CONTENT) {
+        Toast.makeText(context, "Not content uri", Toast.LENGTH_SHORT).show()
+        return
+    }
+
     fun install(context: Context, fileUri: Uri) {
         // 启动安装逻辑
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -307,18 +316,22 @@ fun installLatestApk(context: Context, fileUri: Uri) {
         context.startActivity(intent)
     }
 
-    // 申请权限
-    requestPermission(
-        context = context,
-        activity = null,
-        onAllGranted = { install(context, fileUri) },
-        onRequested = { granted, _ ->
-            if (granted.isNotEmpty()) {
-                install(context, fileUri)
-            }
-        },
-        permissions = listOf(PermissionLists.getRequestInstallPackagesPermission())
-    )
+    try {
+        install(context, contentUri)
+    } catch (_: Exception) {
+        // 申请权限
+        requestPermission(
+            context = context,
+            activity = null,
+            onAllGranted = { install(context, contentUri) },
+            onRequested = { granted, _ ->
+                if (granted.isNotEmpty()) {
+                    install(context, contentUri)
+                }
+            },
+            permissions = listOf(PermissionLists.getRequestInstallPackagesPermission())
+        )
+    }
 }
 
 /**

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -52,6 +53,7 @@ import com.wanderer.journal.helpers.DownloadResult
 import com.wanderer.journal.helpers.UpdateCheckResult
 import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
+import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -106,9 +108,15 @@ private fun MainScreen(
     var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
     LaunchedEffect(Unit) {
+        // 检查更新
         val updateSettings = updateViewModel.loadSettingsOnce()
         if (updateSettings.autoUpdateCheck) {
             updateCheckResult = checkUpdate(context, false)
+        }
+
+        // 删除安装包
+        if (updateSettings.apkUri.isNotEmpty()) {
+            deleteFile(updateSettings.apkUri.toUri(), context)
         }
     }
 
@@ -184,11 +192,11 @@ private fun MainScreen(
         when (it) {
             is DownloadResult.Success -> {
                 MessageDialog(
-                    onDismiss = {downloadResult = null},
+                    onDismiss = { downloadResult = null },
                     confirmTitle = stringResource(R.string.install_now),
                     onConfirm = {
-                        installLatestApk(context,it.uri)
-                        updateViewModel.setApkUri(it.uri.toString())
+                        installLatestApk(context, it.contentUri)
+                        updateViewModel.setApkUri(it.fileUri.toString())
                     },
                     title = stringResource(R.string.install_new_version),
                     message = stringResource(R.string.new_version_downloaded_message),
