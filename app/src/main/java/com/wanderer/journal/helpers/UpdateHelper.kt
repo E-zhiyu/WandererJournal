@@ -10,9 +10,10 @@ import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
-import com.wanderer.journal.data.save.preference.VersionPreference
 import com.wanderer.journal.data.save.store.updateStore
+import com.wanderer.journal.helpers.permission.requestPermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -296,13 +297,28 @@ fun downloadLatestFile(
  * @param fileUri 安装包的 content 类型 Uri
  */
 fun installLatestApk(context: Context, fileUri: Uri) {
-    // 启动安装逻辑
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        setDataAndType(fileUri, "application/vnd.android.package-archive")
+    fun install(context: Context, fileUri: Uri) {
+        // 启动安装逻辑
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setDataAndType(fileUri, "application/vnd.android.package-archive")
+        }
+        context.startActivity(intent)
     }
-    context.startActivity(intent)
+
+    // 申请权限
+    requestPermission(
+        context = context,
+        activity = null,
+        onAllGranted = { install(context, fileUri) },
+        onRequested = { granted, _ ->
+            if (granted.isNotEmpty()) {
+                install(context, fileUri)
+            }
+        },
+        permissions = listOf(PermissionLists.getRequestInstallPackagesPermission())
+    )
 }
 
 /**
