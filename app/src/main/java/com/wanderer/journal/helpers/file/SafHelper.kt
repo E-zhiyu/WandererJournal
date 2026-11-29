@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
@@ -89,13 +90,23 @@ fun rememberCreateDocumentLauncherManual(
 fun rememberDocumentTreeLauncher(
     onResult: (Uri?) -> Unit
 ): (String?) -> Unit {
+    val context = LocalContext.current
     val currentOnResult by rememberUpdatedState(onResult)
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        // 锁定/解锁生命周期逻辑放这里，或放到外层调用处
         WandererJournal.lockLifecycleObserver(false)
+        uri?.let {
+            // 申请持久化访问权限
+            try {
+                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(it, takeFlags)
+            } catch (_: SecurityException) {
+                Log.e(LogTags.SAF_HELPER.n(), "无法获取持久的 Tree Uri")
+            }
+        }
         currentOnResult(uri)
     }
 
