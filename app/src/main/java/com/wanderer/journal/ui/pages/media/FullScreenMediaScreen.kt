@@ -54,6 +54,8 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
@@ -130,11 +132,19 @@ fun FullScreenMediaScreen(
         pageCount = { uris.size }
     )
 
-    var isHdr by remember { mutableStateOf(false) }                          // 当前页的 HDR 状态
+    var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
     var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
 
     // 设置项
     val appSettings by vm.appSettings.collectAsStateWithLifecycle()
+
+    // 界面加载时判断一次 HDR
+    LifecycleEventEffect(Lifecycle.Event.ON_CREATE) {
+        val pos = pagerState.currentPage
+        val uriStr = uris.getOrNull(pos) ?: return@LifecycleEventEffect
+        val uri = uriStr.toUri()
+        scope.launch { isHdr = isHdrImage(context, uri) }
+    }
 
     // 翻页时异步获取文件信息
     LaunchedEffect(pagerState.currentPage) {
