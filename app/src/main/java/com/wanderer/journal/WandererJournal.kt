@@ -36,6 +36,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -106,35 +107,35 @@ class WandererJournal : Application() {
                 // onStart() 是同步回调，而 DataStore 读取是挂起操作，
                 // 因此放到应用级作用域中执行，避免阻塞主线程
                 applicationScope.launch {
-                    val security = context.securityStore.firstOrDefault(
-                        SecuritySettings.getDefaultInstance()
-                    )
+                    val security = context.securityStore.data.lastOrNull()
 
                     // 读取完成后回到主线程处理界面相关逻辑
-                    withContext(Dispatchers.Main) {
-                        // 隐藏最近任务
-                        hideTaskFromRecents(context, security.excludeRecentTask)
+                    security?.let {
+                        withContext(Dispatchers.Main) {
+                            // 隐藏最近任务
+                            hideTaskFromRecents(context, it.excludeRecentTask)
 
-                        Log.d(LogTags.APPLICATION.n(), "触发全局生命周期观察者的onStart()")
-                        if (isLifecycleObserverLocked) {
-                            Log.d(LogTags.APPLICATION.n(), "消费掉生命周期观察者的锁")
-                            isLifecycleObserverLocked = false // 重新启动时消费掉锁定
-                            return@withContext
-                        }
-
-                        // 应用进入前台，检查是否需要解锁
-                        val currentTimeMillis = System.currentTimeMillis()
-                        val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
-                        val minDifference = AuthOpportunity.entries[
-                            security.authOpportunity
-                        ].timeMilli
-                        if (security.authSwitch &&
-                            currentTimeMillis - lastSuccessTimeMillis >= minDifference
-                        ) {
-                            val intent = Intent(context, AuthActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            Log.d(LogTags.APPLICATION.n(), "触发全局生命周期观察者的onStart()")
+                            if (isLifecycleObserverLocked) {
+                                Log.d(LogTags.APPLICATION.n(), "消费掉生命周期观察者的锁")
+                                isLifecycleObserverLocked = false // 重新启动时消费掉锁定
+                                return@withContext
                             }
-                            startActivity(intent)
+
+                            // 应用进入前台，检查是否需要解锁
+                            val currentTimeMillis = System.currentTimeMillis()
+                            val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
+                            val minDifference = AuthOpportunity.entries[
+                                it.authOpportunity
+                            ].timeMilli
+                            if (it.authSwitch &&
+                                currentTimeMillis - lastSuccessTimeMillis >= minDifference
+                            ) {
+                                val intent = Intent(context, AuthActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(intent)
+                            }
                         }
                     }
                 }
