@@ -130,7 +130,7 @@ fun FullScreenMediaScreen(
         pageCount = { uris.size }
     )
 
-    var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
+    var isHdr by remember { mutableStateOf(false) }                          // 当前页的 HDR 状态
     var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
 
     // 设置项
