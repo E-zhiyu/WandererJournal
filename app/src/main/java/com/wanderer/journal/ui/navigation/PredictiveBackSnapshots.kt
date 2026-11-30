@@ -15,14 +15,15 @@ import androidx.core.graphics.scale
 /**
  * 预测性返回动画所需的「上一级界面」快照缓存。
  *
- * Navigation Compose 同一时刻只会组合当前目的地，返回手势开始时上一级界面并不在屏幕上，
+ * NavDisplay 同一时刻只绘制返回栈最上面那一层，返回手势开始时上一级界面并不在屏幕上，
  * 因此与系统自身的预测性返回动画一样，用一张快照作为背景。
  *
- * 快照在离开某个目的地时抓取，并以目的地（[androidx.navigation.NavBackStackEntry]）的 id 为键，
- * 这样「当前界面」永远可以取到它下面那一层界面的快照。
+ * 快照在**离开某个界面（前进导航）**的瞬间抓取，并以该界面（Navigation 3 的路由对象，
+ * 即 `NavKey`）为键，这样「当前界面」永远可以取到它下面那一层界面的快照：
+ * 返回栈里倒数第二个元素就是它。
  *
- * 内部使用 Compose 的快照状态，快照在异步抓取完成后写入会触发重组，
- * 从而让容器及时启用动画能力。
+ * 内部使用 Compose 的快照状态：快照是异步抓取的，写入后会触发重组，
+ * 让动画容器及时获得动画能力。
  */
 internal object PredictiveBackSnapshots {
 
@@ -37,14 +38,14 @@ internal object PredictiveBackSnapshots {
      */
     private const val DOWNSCALE = 0.7f
 
-    private val snapshots = mutableStateMapOf<String, Bitmap>()
+    private val snapshots = mutableStateMapOf<Any, Bitmap>()
 
-    fun get(entryId: String): Bitmap? = snapshots[entryId]
+    fun get(key: Any): Bitmap? = snapshots[key]
 
-    fun contains(entryId: String): Boolean = snapshots.containsKey(entryId)
+    fun contains(key: Any): Boolean = snapshots.containsKey(key)
 
-    fun put(entryId: String, bitmap: Bitmap) {
-        snapshots[entryId] = bitmap
+    fun put(key: Any, bitmap: Bitmap) {
+        snapshots[key] = bitmap
         // 超出上限时丢弃最早写入的一张（返回栈本身也会做一次 retain 清理）
         while (snapshots.size > MAX_SIZE) {
             val oldest = snapshots.keys.firstOrNull() ?: return
@@ -52,17 +53,28 @@ internal object PredictiveBackSnapshots {
         }
     }
 
-    /** 只保留仍存在于返回栈中的目的地快照 */
-    fun retain(entryIds: Set<String>) {
-        snapshots.keys.retainAll(entryIds)
+    /** 只保留仍存在于返回栈中的界面快照 */
+    fun retain(keys: Set<Any>) {
+        snapshots.keys.retainAll(keys)
+    }
+
+    /**
+     * 丢弃全部快照。
+     *
+     * 屏幕尺寸变了（旋转、分屏、折叠屏展开）之后，旧快照的宽高比和当前窗口对不上，
+     * 铺满屏幕显示会被拉伸，所以整份丢掉，宁可少一次返回动画也不要一张变形的背景。
+     * 这里只清引用、不 recycle：上一帧可能还在用这张图绘制。
+     */
+    fun clear() {
+        snapshots.clear()
     }
 
     /**
      * 抓取窗口当前画面的快照。
      *
-     * 调用时机是导航发生的瞬间：此时新界面还没有组合、绘制，窗口缓冲里仍是即将离开的那一层界面。
+     * 调用时机是前进导航的瞬间：此时新界面还没有组合、绘制，窗口缓冲里仍是即将离开的那一层界面，
+     * 因此这张图正好是「当前界面下面那一层」应有的样子。
      */
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun capture(window: Window, onCaptured: (Bitmap) -> Unit) {
         val decor = window.decorView
         val width = decor.width

@@ -132,7 +132,6 @@ dependencies {
     implementation(libs.material3)              // Material 3 设计系统
     implementation(libs.material.icons.core)    // Material 3 图标系统
     implementation(libs.activity.compose)       // Activity 集成 Compose
-    implementation(libs.navigation.compose)     // TODO:Navigation 2（仅保留给暂时禁用的 PredictiveBackHost 用，迁移完成后再移除）
     implementation(libs.navigation3.runtime)    // Navigation 3：返回栈与 Entry 提供器
     implementation(libs.navigation3.ui)         // Navigation 3：NavDisplay 容器
     implementation(libs.lifecycle.viewmodel.navigation3) // Navigation 3：每个 Entry 独立的 ViewModelStore

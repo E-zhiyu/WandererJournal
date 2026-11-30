@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -38,25 +39,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavController
-import androidx.navigation.NavGraph
-import androidx.navigation.NavHostController
 import com.wanderer.journal.auxiliary.classes.Radius
 import kotlinx.coroutines.launch
 
 /** 手势进行到底时，当前界面最多缩小到多少 */
 private const val MIN_SCALE = 0.85f
 
-/** 松手后平移飞出的时长 */
-private const val EXIT_DURATION = 100
+/** 松手后向手势对侧飞出的时长 */
+private const val EXIT_DURATION = 160
 
-/** 取消手势时回弹的时长 */
+/** 手势取消时回弹的时长 */
 private const val CANCEL_DURATION = 220
 
 /**
- * 上一级界面遮罩的初始不透明度（手势刚开始时最深）。
+ * 上一级界面遮罩的初始不透明度（手势刚开始时最暗）。
  *
  * 遮罩由两段组成（见 [scrimAt] 与 [PredictiveBackHost] 里的飞出动画）：
  * 手势阶段从 [BACKGROUND_SCRIM_ALPHA] 缓降到一半，松手飞出阶段再平滑淡到完全透明。
@@ -85,23 +81,16 @@ private fun scrimAt(progress: Float) = BACKGROUND_SCRIM_ALPHA * (1f - progress *
 private const val FALLBACK_EDGE = BackEventCompat.EDGE_LEFT
 
 /**
- * 飞出动画结束后，等 NavHost 把上一级界面真正画出来的帧数。
+ * 飞出动画结束后，等 NavDisplay 把上一级界面真正画出来的帧数。
  *
- * [NavController.popBackStack] 会立刻更新返回栈，但 NavHost 要到下一帧才重组并绘制新界面。
+ * 出栈会立刻更新返回栈，但 NavDisplay 要到下一帧才重组并绘制新界面。
  * 这段时间里必须让旧界面继续停在屏幕外、底层继续显示上一级快照，
  * 否则会有一帧（甚至一整个卡顿窗口）把旧界面按原始尺寸画出来，也就是闪帧。
  */
 private const val SETTLE_FRAMES = 3
 
 /**
- * 全局的 Compose 预测性返回动画容器。
- *
- * **当前状态：已临时禁用（未接入导航）。**
- * 应用已迁移到 Navigation 3，返回栈不再由 `NavHostController` 驱动，
- * 本容器读 `navController.currentBackStack` 的写法与 Navigation 3 不兼容，
- * 因此 [MainActivity] 里不再包裹它，系统返回键/手势直接交给 `NavDisplay` 处理。
- * 之后要恢复动画，需要改成订阅 `NavBackStack`（`List<NavKey>`）并用
- * `NavDisplay` 的 `predictivePopTransitionSpec` / `NavigationEventState` 重做手势驱动。
+ * 全局的 Compose 预测性返回动画容器（Navigation 3）。
  *
  * 效果：
  * 1. 从一侧边缘触发返回手势时，当前界面以**对侧边缘 + 手指所在 Y 坐标**为锚点线性缩小、
@@ -121,15 +110,25 @@ private const val SETTLE_FRAMES = 3
  * 实现要点：
  * - 手势必须自己接管（[OnBackPressedCallback]）才能拿到 `touchY`，
  *   `PredictiveBackHandler` 只暴露 progress，无法实现锚点跟随；
- * - 回调注册在 `content()`（即 NavHost 与各目的地）**之后**：返回回调按照注册顺序后进先出，
- *   我们的回调注册得最晚，因此会先于 NavHost 自带的手势处理收到事件，终于能自己驱动动画；
- * - 缩放作用在包含 NavHost 的图层上，锚点由 `TransformOrigin` 提供，
+ * - Navigation 3 的 `NavDisplay` 内部用 `NavigationBackHandler` 注册返回处理，
+ *   两者在 `OnBackPressedDispatcher`（activity 1.13 起它本身就是一个
+ *   `NavigationEventDispatcher`）里是同一个调度队列，按注册顺序**后进先出**。
+ *   本容器的回调注册在 [content] **之后**，所以会先于 NavDisplay 收到事件、
+ *   自己驱动动画；NavDisplay 那边收不到手势，也就不会再播一遍它自己的预测性返回；
+ * - 缩放作用在包含 NavDisplay 的图层上，锚点由 `TransformOrigin` 提供，
  *   圆角必须用 `clip` 加在缩放图层**内部**，才能跟着界面一起缩放；
  * - 上一级界面用快照绘制在底层（见 [PredictiveBackSnapshots]），
- *   遮罩的透明度用 `graphicsLayer` 的 alpha 驱动，每帧只重绘、不触发重组。
+ *   遮罩的透明度用 `graphicsLayer` 的 alpha 驱动，每帧只重绘、不触发重组；
+ * - 出栈用 [onPop] 完成，同时通过 `popWithoutAnimation` 告诉 NavDisplay
+ *   「这次出栈不要播自己的滑动」，避免和这里的飞出动画打架。
  *
- * 只有当「存在上一层界面」且「拿到了它的快照」时才会接管手势，
- * 否则交给 Navigation / 系统自己处理（栈底时即系统的「缩回桌面」动画）。
+ * 只有当「返回栈里还有上一层」且「拿到了它的快照」时才会接管手势，
+ * 否则交给 `NavDisplay` / 系统自己处理（栈底时即系统的「缩回桌面」动画）。
+ *
+ * @param backStack 当前返回栈（与 `NavDisplay` 用的是同一份）
+ * @param onPop 出栈一步（不带任何动画）
+ * @param content 应用内容；参数 `popWithoutAnimation` 为 true 表示这次出栈的
+ *   过渡动画已经由本容器播完，`NavDisplay` 的 `popTransitionSpec` 必须瞬时完成。
  *
  * 注意：因为本容器在返回回调栈中优先级最高，若以后某个界面需要用 `BackHandler`
  * 拦截返回（例如退出多选），该拦截会被本容器抢先处理，届时需要把这部分界面
@@ -137,10 +136,11 @@ private const val SETTLE_FRAMES = 3
  */
 @SuppressLint("RestrictedApi")
 @Composable
-fun PredictiveBackHost(
-    navController: NavHostController,
+fun <T : Any> PredictiveBackHost(
+    backStack: List<T>,
+    onPop: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (popWithoutAnimation: Boolean) -> Unit,
 ) {
     val view = LocalView.current
     val dispatcherOwner = LocalOnBackPressedDispatcherOwner.current
@@ -149,7 +149,10 @@ fun PredictiveBackHost(
     /** 是否手势导航；三键导航下没有可靠的手势方向，飞出方向一律走 [FALLBACK_EDGE] */
     val gestureNav = remember(view) { view.context.usesGestureNavigation() }
 
-    /** 缩小进度，0 = 原样，1 = 缩小到 [MIN_SCALE]，圆角大小同样跟随该进度 */
+    /** 回调会被 remember 住，onPop 必须走这个「最新值」，否则拿到的是首次组合时的旧闭包 */
+    val currentOnPop by rememberUpdatedState(onPop)
+
+    /** 缩小进度，0 = 原样，1 = 缩小到 [MIN_SCALE] */
     var progress by remember { mutableFloatStateOf(0f) }
 
     /** 飞出进度，0 = 原位，1 = 完全移出屏幕 */
@@ -177,37 +180,21 @@ fun PredictiveBackHost(
     /** 是否正在播放飞出动画，避免连点返回时重复触发 */
     var exiting by remember { mutableStateOf(false) }
 
-    // 注意：previousBackStackEntry 不是 Compose 状态，必须从 currentBackStack 这个 StateFlow 读，
-    // 否则导航后不会重组，回调会一直处于禁用状态
-    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
-    val previousEntryId = remember(backStack) { backStack.previousDestinationId() }
-    val canAnimate = previousEntryId != null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            PredictiveBackSnapshots.contains(previousEntryId)
+    /** 给 `NavDisplay` 的开关：出栈时不要再播它自己的滑动（见 [content] 的参数说明） */
+    var popWithoutAnimation by remember { mutableStateOf(false) }
 
-    // 离开某个目的地时抓取它的快照，键为该目的地的 id
-    DisposableEffect(navController, view) {
-        val window = view.context.findActivity()?.window
-        var visibleEntryId = navController.currentBackStackEntry?.id
-        val listener = NavController.OnDestinationChangedListener { controller, _, _ ->
-            val currentId = controller.currentBackStackEntry?.id
-            val leavingId = visibleEntryId
-            visibleEntryId = currentId
+    // 快照记在「它自己所属的界面」名下，所以当前界面下面那一层就是返回栈的倒数第二个
+    val previousKey = if (backStack.size > 1) backStack[backStack.size - 2] else null
+    val previousSnapshot = previousKey?.let { PredictiveBackSnapshots.get(it) }
+    val canAnimate = previousSnapshot != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
-            val stackIds = controller.currentBackStack.value.mapTo(mutableSetOf()) { it.id }
-            PredictiveBackSnapshots.retain(stackIds)
+    // 清掉已经不在返回栈里的快照，避免白白占内存
+    SideEffect { PredictiveBackSnapshots.retain(backStack.toSet()) }
 
-            // 只在「前进」时抓取：离开的界面仍在返回栈里，之后才会作为上一层被露出
-            if (window != null && leavingId != null && leavingId != currentId &&
-                leavingId in stackIds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            ) {
-                PredictiveBackSnapshots.capture(window) { bitmap ->
-                    PredictiveBackSnapshots.put(leavingId, bitmap)
-                }
-            }
-        }
-        navController.addOnDestinationChangedListener(listener)
-        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    // 窗口尺寸变了（旋转 / 分屏 / 折叠屏展开）后旧快照会对不上，整份丢弃
+    DisposableEffect(Unit) {
+        onDispose { PredictiveBackSnapshots.clear() }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -220,7 +207,7 @@ fun PredictiveBackHost(
                 modifier = Modifier.fillMaxSize(),
             )
             // 遮罩透明度在绘制阶段读取，每帧只重绘、不触发重组。
-            // 手势阶段由 progress 驱动（0.5 → 0.25），飞出阶段由飞出进度平滑淡到 0，
+            // 手势阶段由 progress 驱动（0.8 → 0.4），飞出阶段由飞出进度平滑淡到 0，
             // 这样上一级界面是「慢慢变亮」，而不是飞出结束时一下子跳亮
             Box(
                 modifier = Modifier
@@ -249,35 +236,34 @@ fun PredictiveBackHost(
                         pivotYFraction,
                     )
                 }
-                // 圆角半径随进度从 0 长到 Radius.XLarge：静止时仍是直角（不会裁掉屏幕四角），
-                // 缩小后才出现圆角，并且和界面一起缩放
+                // 圆角半径在开始返回后才出现：静止时仍是直角（不会裁掉屏幕四角），
+                // 缩小后才是 [Radius.XLarge]，并且和界面一起缩放
                 .clip(
                     RoundedCornerShape(
-                        Radius.XLarge * if (progress > 0) 1 else 0
+                        Radius.XLarge * if (progress > 0f) 1 else 0
                     )
                 )
         ) {
-            content()
+            content(popWithoutAnimation)
         }
     }
 
-    // 注意：以下回调必须在 content() 之后注册，才能晚于 NavHost 的返回回调
+    // 注意：以下回调必须在 content() 之后注册，才能晚于 NavDisplay 的返回回调
     if (dispatcherOwner != null) {
-        val callback = remember(dispatcherOwner, navController, view, gestureNav) {
+        val callback = remember(dispatcherOwner, view, gestureNav) {
             object : OnBackPressedCallback(false) {
 
                 override fun handleOnBackStarted(backEvent: BackEventCompat) {
                     if (exiting) return
-                    val snapshot = navController.currentBackStack.value
-                        .previousDestinationId()
-                        ?.let { PredictiveBackSnapshots.get(it) }
+                    val snapshot = snapshotOfPrevious()
                     if (snapshot == null) {
-                        // 拿不到快照（例如返回栈被恢复成二级页），退化为无动画返回
+                        // 拿不到快照（例如返回栈被恢复成二级页）：退化为 NavDisplay 自己的返回
                         background = null
                         return
                     }
                     background = snapshot
                     exitFraction = 0f
+                    popWithoutAnimation = false
                     updateAnchor(backEvent)
                     progress = backEvent.progress
                     scrimAlpha = scrimAt(progress)
@@ -312,12 +298,11 @@ fun PredictiveBackHost(
                     if (exiting) return
 
                     if (background == null) {
-                        // 不是手势触发的（例如点击顶栏返回箭头）：现取一份上一级快照自己播动画
-                        val snapshot = navController.currentBackStack.value
-                            .previousDestinationId()
-                            ?.let { PredictiveBackSnapshots.get(it) }
+                        // 不是手势触发的（例如点击顶栏返回箭头、三键导航的返回键）：
+                        // 现取一份上一级快照自己播动画
+                        val snapshot = snapshotOfPrevious()
                         if (snapshot == null) {
-                            // 没有快照就没法播放动画，交还给 NavHost / 系统
+                            // 没有快照就没法播放动画，交还给 NavDisplay / 系统
                             dispatchToNextCallback()
                             return
                         }
@@ -343,11 +328,11 @@ fun PredictiveBackHost(
                 }
 
                 /**
-                 * 播放飞出动画，并把返回栈切到上一级。
+                 * 播放飞出动画，并把返回栈退一步。
                  *
-                 * 顺序很关键：**先飞出 → 再 pop → 等新界面画出来 → 最后复位**。
-                 * 若先复位再 pop，复位当帧旧界面已经回到原始尺寸、而 NavHost 还没重组，
-                 * 屏幕上就会闪一下旧界面；pop 后新界面的重组越慢，这一帧停留得越久，闪得越明显。
+                 * 顺序很关键：**先飞出 → 再出栈 → 等新界面画出来 → 最后复位**。
+                 * 若先复位再出栈，复位当帧旧界面已经回到原始尺寸、而 NavDisplay 还没重组，
+                 * 屏幕上就会闪一下旧界面；出栈后新界面的重组越慢，这一帧停留得越久，闪得越明显。
                  *
                  * 遮罩也在这段动画里从当前值平滑淡到 0：手势松手后 progress 不再变化，
                  * 只靠 progress 驱动的遮罩会一直挂在那里，直到快照换成真实界面时突然跳亮。
@@ -368,14 +353,12 @@ fun PredictiveBackHost(
                     }
                     scrimAlpha = 0f
 
-                    // 此刻旧界面已经完全移出屏幕、底层是上一级快照，切返回栈看不到任何变化
-                    val popped = navController.popBackStack()
-                    if (!popped) {
-                        resetNow()
-                        return
-                    }
+                    // 此刻旧界面已经完全移出屏幕、底层是上一级快照，出栈看不到任何变化。
+                    // 用「无动画」出栈：NavDisplay 自己的滑动会和已经播完的飞出动画打架
+                    popWithoutAnimation = true
+                    currentOnPop()
 
-                    // 等 NavHost 组合并绘制出上一级界面：这几帧里旧界面一直停在屏幕外，
+                    // 等 NavDisplay 组合并绘制出上一级界面：这几帧里旧界面一直停在屏幕外，
                     // 屏幕上只有上一级快照，所以不会出现「旧界面按原始尺寸闪一下」
                     repeat(SETTLE_FRAMES) { withFrameNanos { } }
                     resetNow()
@@ -387,9 +370,10 @@ fun PredictiveBackHost(
                     progress = 0f
                     scrimAlpha = 0f
                     background = null
+                    popWithoutAnimation = false
                 }
 
-                /** 临时禁用自己的回调，把这次返回交给 NavHost / 系统处理 */
+                /** 临时禁用自己的回调，把这次返回交给 NavDisplay / 系统处理 */
                 private fun dispatchToNextCallback() {
                     val dispatcher = dispatcherOwner.onBackPressedDispatcher
                     isEnabled = false
@@ -398,11 +382,24 @@ fun PredictiveBackHost(
                     isEnabled = true
                 }
 
+                private fun snapshotOfPrevious(): Bitmap? {
+                    if (backStack.size < 2) return null
+                    return PredictiveBackSnapshots.get(backStack[backStack.size - 2])
+                }
+
                 private fun updateAnchor(backEvent: BackEventCompat) {
-                    // 三键导航下系统给不出可靠的手势方向，统一按默认边缘（向右飞出）处理
-                    swipeEdge = if (gestureNav) backEvent.swipeEdge else FALLBACK_EDGE
+                    // 只认「右缘起手」这一个明确信号，其余（左缘、以及三键导航 / 返回键给出的
+                    // EDGE_NONE）一律按默认边缘处理（向右飞出）：
+                    // 三键导航下系统给不出可靠的手势方向，宁可统一向右，也不要沿用上一次手势残留的方向。
+                    swipeEdge = if (gestureNav && backEvent.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+                        BackEventCompat.EDGE_RIGHT
+                    } else {
+                        FALLBACK_EDGE
+                    }
+                    // touchY 只在真实手势里有意义：返回键 / 三键导航给的是 0，
+                    // 直接拿来当锚点会让界面朝屏幕最上方收缩，这里跳过、保留原值
                     val height = view.height
-                    if (height > 0) {
+                    if (height > 0 && backEvent.touchY > 0f) {
                         pivotYFraction = (backEvent.touchY / height).coerceIn(0f, 1f)
                     }
                 }
@@ -421,7 +418,7 @@ fun PredictiveBackHost(
 /**
  * 顶栏返回箭头应该走的返回方式。
  *
- * 直接调用 `navController.popBackStack()` 会绕过返回分发器，
+ * 直接改返回栈（`backStack.removeLast()`）会绕过返回分发器，
  * [PredictiveBackHost] 完全没有机会播放动画，界面就会「瞬间切换」。
  */
 @Composable
@@ -433,14 +430,22 @@ fun rememberAnimatedNavigateBack(): () -> Unit {
 }
 
 /**
- * 返回栈中「当前界面下面那一层」目的地的 id。
+ * 前进导航前调用一次：把当前画面抓成快照，记在 [key]（即将离开的那个界面）名下。
  *
- * [NavController.currentBackStack] 里还包含 NavGraph 自身的条目，必须过滤掉，
- * 否则栈底界面也会被当成有上一层。
+ * 之后从下一个界面返回时，[PredictiveBackHost] 就用这张快照铺在底下当背景。
+ * 抓图是异步的，回调在主线程执行；抓不到时静默失败，返回动画会退化成 NavDisplay 自己的过渡。
  */
-private fun List<NavBackStackEntry>.previousDestinationId(): String? {
-    val destinations = filter { it.destination !is NavGraph }
-    return if (destinations.size >= 2) destinations[destinations.size - 2].id else null
+@Composable
+fun rememberScreenSnapshotter(): (key: Any) -> Unit {
+    val view = LocalView.current
+    val window = remember(view) { view.context.findActivity()?.window }
+    return remember(window) {
+        { key: Any ->
+            window?.let { w ->
+                PredictiveBackSnapshots.capture(w) { bitmap -> PredictiveBackSnapshots.put(key, bitmap) }
+            }
+        }
+    }
 }
 
 /**
