@@ -3,6 +3,8 @@ package com.wanderer.journal.ui.pages.main
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -69,6 +72,7 @@ import com.wanderer.journal.ui.pages.main.settings.sub.TroubleshootingScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
+import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
@@ -231,86 +235,8 @@ private fun MainContent(
     Box(Modifier.fillMaxSize()) {
         // 真实界面（此时 settings 已就绪）
         appSettings?.let {
-            NavHost(
-                navController = navController,
-                startDestination = ScreenRoutes.MainTabs,
-            ) {
-                // 主界面
-                composable<ScreenRoutes.MainTabs> {
-                    MainTabs(
-                        startIndex = appSettings.firstScreen,
-                        navController = navController
-                    )
-                }
-
-                // 权限设置
-                composable<ScreenRoutes.PermissionSettings> {
-                    PermissionScreen { navController.popBackStack() }
-                }
-
-                // 关于软件
-                composable<ScreenRoutes.About> {
-                    AboutScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onNavigateToTroubleshooting = {
-                            navController.navigate(ScreenRoutes.Troubleshooting)
-                        }
-                    )
-                }
-
-                // 疑难解答
-                composable<ScreenRoutes.Troubleshooting> {
-                    TroubleshootingScreen { navController.popBackStack() }
-                }
-
-                // 分享设置
-                composable<ScreenRoutes.ShareSettings> {
-                    ShareSettingsScreen(
-                        onNavigateBack = { navController.popBackStack() }
-                    )
-                }
-
-                // 日记提醒设置
-                composable<ScreenRoutes.DiaryAlarmSettings> {
-                    DiaryAlarmScreen(
-                        onNavigateBack = { navController.popBackStack() }
-                    )
-                }
-
-                // 数据管理界面
-                composable<ScreenRoutes.DataManage> {
-                    DataManageScreen(
-                        onNavigateBack = { navController.popBackStack() }
-                    )
-                }
-
-                // 媒体列表界面
-                composable<ScreenRoutes.MediaList> {
-                    MediaListScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onSkipToFullScreenMedia = { route -> navController.navigate(route) }
-                    )
-                }
-
-                // 全屏媒体界面
-                composable<ScreenRoutes.FullScreenMedia> { backStackEntry ->
-                    val route: ScreenRoutes.FullScreenMedia = backStackEntry.toRoute()
-                    FullScreenMediaScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onNavigateInfo = { route -> navController.navigate(route) },
-                        uris = route.uris,
-                        initialPos = route.initialPos
-                    )
-                }
-
-                // 媒体详情界面
-                composable<ScreenRoutes.MediaInfo> { backStackEntry ->
-                    val route: ScreenRoutes.MediaInfo = backStackEntry.toRoute()
-                    MediaInfoScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        uri = route.uri
-                    )
-                }
+            PredictiveBackHost(navController = navController) {
+                AppNavHost(navController, it)
             }
         }
 
@@ -322,6 +248,99 @@ private fun MainContent(
                 maskColor = MaterialTheme.colorScheme.background, // 与系统闪屏背景一致
                 iconSize = 120.dp,
                 iconCornerRadius = Radius.XLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(
+    navController: NavHostController,
+    appSettings: AppSettings
+) {
+    NavHost(
+        navController = navController,
+        startDestination = ScreenRoutes.MainTabs,
+        modifier = Modifier.fillMaxSize(),
+        // 返回动画由 PredictiveBackHost 自己播放：这里关掉 NavHost 的 pop 过渡，
+        // 否则松手后会再叠一层淡入淡出，出现重影
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None },
+    ) {
+        // 主界面
+        composable<ScreenRoutes.MainTabs> {
+            MainTabs(
+                startIndex = appSettings.firstScreen,
+                navController = navController
+            )
+        }
+
+        // 权限设置
+        composable<ScreenRoutes.PermissionSettings> {
+            PermissionScreen { navController.popBackStack() }
+        }
+
+        // 关于软件
+        composable<ScreenRoutes.About> {
+            AboutScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToTroubleshooting = {
+                    navController.navigate(ScreenRoutes.Troubleshooting)
+                }
+            )
+        }
+
+        // 疑难解答
+        composable<ScreenRoutes.Troubleshooting> {
+            TroubleshootingScreen { navController.popBackStack() }
+        }
+
+        // 分享设置
+        composable<ScreenRoutes.ShareSettings> {
+            ShareSettingsScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // 日记提醒设置
+        composable<ScreenRoutes.DiaryAlarmSettings> {
+            DiaryAlarmScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // 数据管理界面
+        composable<ScreenRoutes.DataManage> {
+            DataManageScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // 媒体列表界面
+        composable<ScreenRoutes.MediaList> {
+            MediaListScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onSkipToFullScreenMedia = { route -> navController.navigate(route) }
+            )
+        }
+
+        // 全屏媒体界面
+        composable<ScreenRoutes.FullScreenMedia> { backStackEntry ->
+            val route: ScreenRoutes.FullScreenMedia = backStackEntry.toRoute()
+            FullScreenMediaScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateInfo = { route -> navController.navigate(route) },
+                uris = route.uris,
+                initialPos = route.initialPos
+            )
+        }
+
+        // 媒体详情界面
+        composable<ScreenRoutes.MediaInfo> { backStackEntry ->
+            val route: ScreenRoutes.MediaInfo = backStackEntry.toRoute()
+            MediaInfoScreen(
+                onNavigateBack = { navController.popBackStack() },
+                uri = route.uri
             )
         }
     }
