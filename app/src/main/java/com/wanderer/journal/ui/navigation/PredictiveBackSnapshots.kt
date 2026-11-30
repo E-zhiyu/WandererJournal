@@ -24,6 +24,8 @@ import androidx.core.graphics.scale
  * 内部使用 Compose 的快照状态，快照在异步抓取完成后写入会触发重组，
  * 从而让容器及时启用动画能力。
  */
+// TODO:上一级界面可以添加淡淡的黑色遮罩，透明度随着返回进度增加
+// TODO:返回手势方向未知（如经典系统导航栏时）的时候应该默认向右飞出，当前是默认向左飞出
 internal object PredictiveBackSnapshots {
 
     /** 最多缓存多少张快照，正常同时只会用到 1~2 张 */
