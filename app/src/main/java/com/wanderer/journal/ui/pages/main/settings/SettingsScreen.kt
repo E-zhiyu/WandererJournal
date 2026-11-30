@@ -383,7 +383,7 @@ private fun SettingsContent(
         item {
             SettingSwitchItem(
                 title = stringResource(id = R.string.authentication),
-                subtitle = "进入APP时需要进行身份验证",
+                subtitle = "进入APP时是否需要身份验证",
                 icon = painterResource(id = R.drawable.outline_security_24),
                 checked = securitySettings.authSwitch,
                 normalRadius = Radius.TopArray,
