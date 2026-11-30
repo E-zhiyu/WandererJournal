@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.navigation
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -134,7 +133,6 @@ private const val SETTLE_FRAMES = 3
  * 拦截返回（例如退出多选），该拦截会被本容器抢先处理，届时需要把这部分界面
  * 排除在接管范围之外（例如让它自己再注册一个更晚的回调，或给本容器加开关）。
  */
-@SuppressLint("RestrictedApi")
 @Composable
 fun <T : Any> PredictiveBackHost(
     backStack: List<T>,
@@ -391,11 +389,12 @@ fun <T : Any> PredictiveBackHost(
                     // 只认「右缘起手」这一个明确信号，其余（左缘、以及三键导航 / 返回键给出的
                     // EDGE_NONE）一律按默认边缘处理（向右飞出）：
                     // 三键导航下系统给不出可靠的手势方向，宁可统一向右，也不要沿用上一次手势残留的方向。
-                    swipeEdge = if (gestureNav && backEvent.swipeEdge == BackEventCompat.EDGE_RIGHT) {
-                        BackEventCompat.EDGE_RIGHT
-                    } else {
-                        FALLBACK_EDGE
-                    }
+                    swipeEdge =
+                        if (gestureNav && backEvent.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+                            BackEventCompat.EDGE_RIGHT
+                        } else {
+                            FALLBACK_EDGE
+                        }
                     // touchY 只在真实手势里有意义：返回键 / 三键导航给的是 0，
                     // 直接拿来当锚点会让界面朝屏幕最上方收缩，这里跳过、保留原值
                     val height = view.height
@@ -442,7 +441,12 @@ fun rememberScreenSnapshotter(): (key: Any) -> Unit {
     return remember(window) {
         { key: Any ->
             window?.let { w ->
-                PredictiveBackSnapshots.capture(w) { bitmap -> PredictiveBackSnapshots.put(key, bitmap) }
+                PredictiveBackSnapshots.capture(w) { bitmap ->
+                    PredictiveBackSnapshots.put(
+                        key,
+                        bitmap
+                    )
+                }
             }
         }
     }
