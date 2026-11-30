@@ -193,7 +193,7 @@ private fun MainScreen(
                         updateViewModel.setSkipVersionCode(it.info.splitVersionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = it.changeLog,
+                    message = it.changeLog.replace("# ", "#### "),
                     useMarkdown = true
                 )
             }

@@ -133,7 +133,7 @@ fun SettingsScreen(
                         updateVm.setSkipVersionCode(it.info.splitVersionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = it.changeLog,
+                    message = it.changeLog.replace("# ", "#### "),
                     useMarkdown = true
                 )
             }
@@ -517,7 +517,7 @@ private fun ChangeLogDialog(
             Column(
                 modifier = Modifier.verticalScroll(scrollState)
             ) {
-                Markdown(CHANGELOG)
+                Markdown(CHANGELOG.replace("# ", "#### "))
             }
         },
         confirmButton = {},
