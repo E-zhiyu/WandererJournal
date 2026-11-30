@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 private const val MIN_SCALE = 0.85f
 
 /** 松手后平移飞出的时长 */
-private const val EXIT_DURATION = 200
+private const val EXIT_DURATION = 100
 
 /** 取消手势时回弹的时长 */
 private const val CANCEL_DURATION = 220
@@ -181,7 +181,11 @@ fun PredictiveBackHost(
                 }
                 // 圆角半径随进度从 0 长到 Radius.XLarge：静止时仍是直角（不会裁掉屏幕四角），
                 // 缩小后才出现圆角，并且和界面一起缩放
-                .clip(RoundedCornerShape(Radius.XLarge * progress.coerceIn(0f, 1f)))
+                .clip(
+                    RoundedCornerShape(
+                        Radius.XLarge * if (progress > 0) 1 else 0
+                    )
+                )
         ) {
             content()
         }
