@@ -96,6 +96,13 @@ private const val SETTLE_FRAMES = 3
 /**
  * 全局的 Compose 预测性返回动画容器。
  *
+ * **当前状态：已临时禁用（未接入导航）。**
+ * 应用已迁移到 Navigation 3，返回栈不再由 `NavHostController` 驱动，
+ * 本容器读 `navController.currentBackStack` 的写法与 Navigation 3 不兼容，
+ * 因此 [MainActivity] 里不再包裹它，系统返回键/手势直接交给 `NavDisplay` 处理。
+ * 之后要恢复动画，需要改成订阅 `NavBackStack`（`List<NavKey>`）并用
+ * `NavDisplay` 的 `predictivePopTransitionSpec` / `NavigationEventState` 重做手势驱动。
+ *
  * 效果：
  * 1. 从一侧边缘触发返回手势时，当前界面以**对侧边缘 + 手指所在 Y 坐标**为锚点线性缩小、
  *    带上 [Radius.XLarge] 的圆角，露出下一层的界面；

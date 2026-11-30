@@ -3,8 +3,6 @@ package com.wanderer.journal.ui.pages.main
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,6 +10,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -41,12 +40,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
-import androidx.navigation.NavController
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Radius
@@ -74,8 +72,6 @@ import com.wanderer.journal.ui.pages.main.settings.sub.TroubleshootingScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
-import com.wanderer.journal.ui.navigation.PredictiveBackHost
-import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
@@ -232,15 +228,13 @@ private fun MainContent(
     iconAlpha: Animatable<Float, AnimationVector1D>,
     animatable: Animatable<Float, AnimationVector1D>
 ) {
-    // 外层导航：承载二级页面（About / Troubleshooting）
-    val navController = rememberNavController()
-
     Box(Modifier.fillMaxSize()) {
         // 真实界面（此时 settings 已就绪）
         appSettings?.let {
-            PredictiveBackHost(navController = navController) {
-                AppNavHost(navController, it)
-            }
+            // TODO: 预测性返回动画暂时禁用。
+            //  原来的 PredictiveBackHost 依赖 Navigation 2 的 NavHostController，
+            //  迁移到 Navigation 3 后需要基于 NavDisplay 重新实现，完成后再在这里包一层动画容器。
+            AppNavHost(appSettings = it)
         }
 
         // 开屏遮罩
@@ -256,119 +250,140 @@ private fun MainContent(
     }
 }
 
+/** 页面切换动画时长（毫秒），与原先 Navigation Compose 的过渡保持一致 */
+private const val NAV_TRANSITION_DURATION = 250
+
+/**
+ * 应用级导航容器（Navigation 3）。
+ *
+ * 与 Navigation 2 的核心差别：
+ * - 返回栈就是一份「路由对象列表」backStack，前进 = `add`，返回 = 移除最后一个元素，
+ *   不再有 `NavController.navigate(route)` / `popBackStack()`；
+ * - 界面由 [NavDisplay] 根据返回栈渲染，路由与界面的映射写在 [entryProvider] DSL 里；
+ * - 系统返回键/手势由 [NavDisplay] 内部的返回处理器接管：栈里还有上一层时回调 NavDisplay.onBack，
+ *   只剩根页面时交还系统（退出应用）。
+ */
 @Composable
-private fun AppNavHost(
-    navController: NavHostController,
-    appSettings: AppSettings
-) {
-    // 顶栏返回箭头不能直接 popBackStack()，否则会绕过返回分发器，
-    // PredictiveBackHost 收不到事件，界面会瞬间切换而没有飞出动画
-    val onNavigateBack = rememberAnimatedNavigateBack()
+private fun AppNavHost(appSettings: AppSettings) {
+    // 返回栈。rememberNavBackStack 会把栈内容写进 SavedState，
+    // 进程被回收后重建时能原样恢复（依赖路由上的 @Serializable）。
+    val backStack = rememberNavBackStack(ScreenRoutes.MainTabs)
 
-    NavHost(
-        navController = navController,
-        startDestination = ScreenRoutes.MainTabs,
-        modifier = Modifier.fillMaxSize(),
-        enterTransition = {
-            slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = tween(250)
-            )
-        },
-        exitTransition = {
-            slideOutHorizontally(
-                targetOffsetX = { -it / 3 },
-                animationSpec = tween(250)
-            )
-        },
-        // 返回动画由 PredictiveBackHost 自己播放：这里关掉 NavHost 的 pop 过渡，
-        // 否则松手后会再叠一层淡入淡出，出现重影
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { ExitTransition.None },
-    ) {
-        // 主界面
-        composable<ScreenRoutes.MainTabs> {
-            MainTabs(
-                startIndex = appSettings.firstScreen,
-                navController = navController
-            )
-        }
-
-        // 权限设置
-        composable<ScreenRoutes.PermissionSettings> {
-            PermissionScreen { onNavigateBack() }
-        }
-
-        // 关于软件
-        composable<ScreenRoutes.About> {
-            AboutScreen(
-                onNavigateBack = onNavigateBack,
-                onNavigateToTroubleshooting = {
-                    navController.navigate(ScreenRoutes.Troubleshooting)
-                }
-            )
-        }
-
-        // 疑难解答
-        composable<ScreenRoutes.Troubleshooting> {
-            TroubleshootingScreen { onNavigateBack() }
-        }
-
-        // 分享设置
-        composable<ScreenRoutes.ShareSettings> {
-            ShareSettingsScreen(
-                onNavigateBack = onNavigateBack
-            )
-        }
-
-        // 日记提醒设置
-        composable<ScreenRoutes.DiaryAlarmSettings> {
-            DiaryAlarmScreen(
-                onNavigateBack = onNavigateBack
-            )
-        }
-
-        // 数据管理界面
-        composable<ScreenRoutes.DataManage> {
-            DataManageScreen(
-                onNavigateBack = onNavigateBack
-            )
-        }
-
-        // 媒体列表界面
-        composable<ScreenRoutes.MediaList> {
-            MediaListScreen(
-                onNavigateBack = onNavigateBack,
-                onSkipToFullScreenMedia = { route -> navController.navigate(route) }
-            )
-        }
-
-        // 全屏媒体界面
-        composable<ScreenRoutes.FullScreenMedia> { backStackEntry ->
-            val route: ScreenRoutes.FullScreenMedia = backStackEntry.toRoute()
-            FullScreenMediaScreen(
-                onNavigateBack = onNavigateBack,
-                onNavigateInfo = { route -> navController.navigate(route) },
-                uris = route.uris,
-                initialPos = route.initialPos
-            )
-        }
-
-        // 媒体详情界面
-        composable<ScreenRoutes.MediaInfo> { backStackEntry ->
-            val route: ScreenRoutes.MediaInfo = backStackEntry.toRoute()
-            MediaInfoScreen(
-                onNavigateBack = onNavigateBack,
-                uri = route.uri
-            )
+    /** 返回上一级；栈里只剩根页面时不做任何事，交给系统退出应用 */
+    val navigateBack: () -> Unit = {
+        if (backStack.size > 1) {
+            backStack.removeLastOrNull()
         }
     }
+
+    /** 打开新页面 */
+    val navigate: (ScreenRoutes) -> Unit = { route -> backStack.add(route) }
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize(),
+        onBack = navigateBack,
+        // SaveableStateHolder 装饰器：让各页面里的 rememberSaveable 在切走后仍能恢复；
+        // ViewModelStore 装饰器：每个页面拥有独立的 ViewModelStore，出栈时随之销毁，
+        // 与 Navigation 2 中「每个 NavBackStackEntry 一个 ViewModelStore」的语义一致。
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        transitionSpec = {
+            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { it } togetherWith
+                slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
+        },
+        popTransitionSpec = {
+            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
+                slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+        },
+        predictivePopTransitionSpec = {
+            // 手势跟随阶段复用与 pop 相同的滑动，保证松手前后视觉连续
+            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
+                slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+        },
+        entryProvider = entryProvider {
+            // 主界面
+            entry<ScreenRoutes.MainTabs> {
+                MainTabs(
+                    startIndex = appSettings.firstScreen,
+                    onNavigate = navigate
+                )
+            }
+
+            // 权限设置
+            entry<ScreenRoutes.PermissionSettings> {
+                PermissionScreen { navigateBack() }
+            }
+
+            // 关于软件
+            entry<ScreenRoutes.About> {
+                AboutScreen(
+                    onNavigateBack = navigateBack,
+                    onNavigateToTroubleshooting = { navigate(ScreenRoutes.Troubleshooting) }
+                )
+            }
+
+            // 疑难解答
+            entry<ScreenRoutes.Troubleshooting> {
+                TroubleshootingScreen { navigateBack() }
+            }
+
+            // 分享设置
+            entry<ScreenRoutes.ShareSettings> {
+                ShareSettingsScreen(
+                    onNavigateBack = navigateBack
+                )
+            }
+
+            // 日记提醒设置
+            entry<ScreenRoutes.DiaryAlarmSettings> {
+                DiaryAlarmScreen(
+                    onNavigateBack = navigateBack
+                )
+            }
+
+            // 数据管理界面
+            entry<ScreenRoutes.DataManage> {
+                DataManageScreen(
+                    onNavigateBack = navigateBack
+                )
+            }
+
+            // 媒体列表界面
+            entry<ScreenRoutes.MediaList> {
+                MediaListScreen(
+                    onNavigateBack = navigateBack,
+                    onSkipToFullScreenMedia = { route -> navigate(route) }
+                )
+            }
+
+            // 全屏媒体界面
+            entry<ScreenRoutes.FullScreenMedia> { route ->
+                FullScreenMediaScreen(
+                    onNavigateBack = navigateBack,
+                    onNavigateInfo = { info -> navigate(info) },
+                    uris = route.uris,
+                    initialPos = route.initialPos
+                )
+            }
+
+            // 媒体详情界面
+            entry<ScreenRoutes.MediaInfo> { route ->
+                MediaInfoScreen(
+                    onNavigateBack = navigateBack,
+                    uri = route.uri
+                )
+            }
+        }
+    )
 }
 
 @Composable
 private fun MainTabs(
     startIndex: Int,
-    navController: NavController
+    onNavigate: (ScreenRoutes) -> Unit
 ) {
     val pagerState = rememberPagerState(
         initialPage = startIndex,
@@ -419,12 +434,12 @@ private fun MainTabs(
                 MainDestination.DIARY -> DiaryScreen()
                 MainDestination.HOME -> HomeScreen()
                 MainDestination.SETTINGS -> SettingsScreen(
-                    onSkipToPermission = { navController.navigate(ScreenRoutes.PermissionSettings) },
-                    onSkipToAbout = { navController.navigate(ScreenRoutes.About) },
-                    onSkipToShare = { navController.navigate(ScreenRoutes.ShareSettings) },
-                    onSkipToDiaryAlarm = { navController.navigate(ScreenRoutes.DiaryAlarmSettings) },
-                    onSkipToDataManage = { navController.navigate(ScreenRoutes.DataManage) },
-                    onSkipToMediaList = { navController.navigate(ScreenRoutes.MediaList) }
+                    onSkipToPermission = { onNavigate(ScreenRoutes.PermissionSettings) },
+                    onSkipToAbout = { onNavigate(ScreenRoutes.About) },
+                    onSkipToShare = { onNavigate(ScreenRoutes.ShareSettings) },
+                    onSkipToDiaryAlarm = { onNavigate(ScreenRoutes.DiaryAlarmSettings) },
+                    onSkipToDataManage = { onNavigate(ScreenRoutes.DataManage) },
+                    onSkipToMediaList = { onNavigate(ScreenRoutes.MediaList) }
                 )
             }
         }

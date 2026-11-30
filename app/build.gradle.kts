@@ -102,7 +102,7 @@ dependencies {
     implementation(libs.room.paging)                 // Room 的Paging 3支持
     ksp(libs.room.compiler)                          // Room 的 KSP 注解处理器
     implementation(libs.room.rxjava3)                // Room的 RxJava 支持
-    implementation(libs.androidx.room.room.ktx)     // Room 的 Kotlin 支持
+    implementation(libs.androidx.room.room.ktx)      // Room 的 Kotlin 支持
     implementation(libs.paging.rxjava3)              // Paging 3的 RxJava支持
     implementation(libs.paging.runtime)              // RecyclerView 局部加载
     implementation(libs.jackson.databind)            // JSON 解析
@@ -132,7 +132,10 @@ dependencies {
     implementation(libs.material3)              // Material 3 设计系统
     implementation(libs.material.icons.core)    // Material 3 图标系统
     implementation(libs.activity.compose)       // Activity 集成 Compose
-    implementation(libs.navigation.compose)     // Navigation 导航（用于页面跳转）
+    implementation(libs.navigation.compose)     // TODO:Navigation 2（仅保留给暂时禁用的 PredictiveBackHost 用，迁移完成后再移除）
+    implementation(libs.navigation3.runtime)    // Navigation 3：返回栈与 Entry 提供器
+    implementation(libs.navigation3.ui)         // Navigation 3：NavDisplay 容器
+    implementation(libs.lifecycle.viewmodel.navigation3) // Navigation 3：每个 Entry 独立的 ViewModelStore
     implementation(libs.coil.compose)           // Compose 专用的图片加载库（替代 Glide）
     implementation(libs.me.saket.telephoto.zoomable.image.coil3) // 可缩放的 Coil 图片显示辅助库
     implementation(libs.datastore.preferences4) // 取代 SharedPreference 的简单数据存储API
