@@ -339,3 +339,6 @@ fun installLatestApk(context: Context, contentUri: Uri) {
  */
 val primaryCpuAbi: String
     get() = Build.SUPPORTED_ABIS?.firstOrNull() ?: "arm64-v8a"
+
+// TODO:断网检测更新会崩溃
+// TODO:当前的 MarkDown 方案显示更新日志时，标题显示的大小比旧版本的大太多

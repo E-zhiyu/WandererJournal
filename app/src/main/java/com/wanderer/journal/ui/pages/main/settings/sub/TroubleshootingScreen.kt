@@ -16,6 +16,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
+// TODO:该界面的问题和上一个回答要间隔更大一点
 @Composable
 fun TroubleshootingScreen(
     onNavigateBack: () -> Unit = {}

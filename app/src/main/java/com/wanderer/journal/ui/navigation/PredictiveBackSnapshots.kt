@@ -27,10 +27,15 @@ import androidx.core.graphics.scale
 internal object PredictiveBackSnapshots {
 
     /** 最多缓存多少张快照，正常同时只会用到 1~2 张 */
-    private const val MAX_SIZE = 4
+    private const val MAX_SIZE = 3
 
-    /** 快照相对屏幕的缩放比例，兼顾清晰度与内存占用 */
-    private const val DOWNSCALE = 0.5f
+    /**
+     * 快照相对屏幕的缩放比例。
+     *
+     * 快照会被铺满屏幕显示，比例过低会明显发虚（返回动画结束后切回真实界面时能看出清晰度跳变），
+     * 0.7 在清晰度与内存占用之间比较平衡：1440x3168 的屏幕约 9MB/张。
+     */
+    private const val DOWNSCALE = 0.7f
 
     private val snapshots = mutableStateMapOf<String, Bitmap>()
 

@@ -73,6 +73,7 @@ import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
+import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
@@ -258,6 +259,10 @@ private fun AppNavHost(
     navController: NavHostController,
     appSettings: AppSettings
 ) {
+    // 顶栏返回箭头不能直接 popBackStack()，否则会绕过返回分发器，
+    // PredictiveBackHost 收不到事件，界面会瞬间切换而没有飞出动画
+    val onNavigateBack = rememberAnimatedNavigateBack()
+
     NavHost(
         navController = navController,
         startDestination = ScreenRoutes.MainTabs,
@@ -277,13 +282,13 @@ private fun AppNavHost(
 
         // 权限设置
         composable<ScreenRoutes.PermissionSettings> {
-            PermissionScreen { navController.popBackStack() }
+            PermissionScreen { onNavigateBack() }
         }
 
         // 关于软件
         composable<ScreenRoutes.About> {
             AboutScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = onNavigateBack,
                 onNavigateToTroubleshooting = {
                     navController.navigate(ScreenRoutes.Troubleshooting)
                 }
@@ -292,34 +297,34 @@ private fun AppNavHost(
 
         // 疑难解答
         composable<ScreenRoutes.Troubleshooting> {
-            TroubleshootingScreen { navController.popBackStack() }
+            TroubleshootingScreen { onNavigateBack() }
         }
 
         // 分享设置
         composable<ScreenRoutes.ShareSettings> {
             ShareSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = onNavigateBack
             )
         }
 
         // 日记提醒设置
         composable<ScreenRoutes.DiaryAlarmSettings> {
             DiaryAlarmScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = onNavigateBack
             )
         }
 
         // 数据管理界面
         composable<ScreenRoutes.DataManage> {
             DataManageScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = onNavigateBack
             )
         }
 
         // 媒体列表界面
         composable<ScreenRoutes.MediaList> {
             MediaListScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = onNavigateBack,
                 onSkipToFullScreenMedia = { route -> navController.navigate(route) }
             )
         }
@@ -328,7 +333,7 @@ private fun AppNavHost(
         composable<ScreenRoutes.FullScreenMedia> { backStackEntry ->
             val route: ScreenRoutes.FullScreenMedia = backStackEntry.toRoute()
             FullScreenMediaScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = onNavigateBack,
                 onNavigateInfo = { route -> navController.navigate(route) },
                 uris = route.uris,
                 initialPos = route.initialPos
@@ -339,7 +344,7 @@ private fun AppNavHost(
         composable<ScreenRoutes.MediaInfo> { backStackEntry ->
             val route: ScreenRoutes.MediaInfo = backStackEntry.toRoute()
             MediaInfoScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = onNavigateBack,
                 uri = route.uri
             )
         }
