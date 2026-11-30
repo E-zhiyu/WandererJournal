@@ -49,7 +49,7 @@ data class VersionInfo(
  * 更新检测结果
  */
 sealed class UpdateCheckResult {
-    class DetectedNew(val info: VersionInfo, val changeLog: String) : UpdateCheckResult()
+    class DetectedNew(val info: VersionInfo, val changelog: String) : UpdateCheckResult()
     class NotDetected(val message: String) : UpdateCheckResult()
 }
 

@@ -49,6 +49,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Radius
@@ -63,6 +64,7 @@ import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.ExpandingMask
+import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
@@ -178,7 +180,8 @@ private fun MainScreen(
     updateCheckResult?.let {
         when (it) {
             is UpdateCheckResult.DetectedNew -> {
-                MessageDialog(
+                val changelog = rememberMarkdownState(it.changelog.replace("# ", "#### "))
+                MarkdownDialog(
                     onDismiss = { updateCheckResult = null },
                     confirmTitle = stringResource(R.string.update),
                     onConfirm = {
@@ -193,8 +196,7 @@ private fun MainScreen(
                         updateViewModel.setSkipVersionCode(it.info.splitVersionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = it.changeLog.replace("# ", "#### "),
-                    useMarkdown = true
+                    message = changelog,
                 )
             }
 

@@ -3,19 +3,13 @@ package com.wanderer.journal.ui.pages.main.settings
 import android.content.res.Configuration
 import android.os.Build
 import androidx.biometric.BiometricManager
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +22,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.CHANGELOG
@@ -54,6 +47,7 @@ import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -88,7 +82,7 @@ fun SettingsScreen(
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
 
     // 对话框显示状态
-    var changeLogDialogShown by remember { mutableStateOf(false) }
+    var showchangelog by remember { mutableStateOf(false) }
 
     // 设置项内容
     SettingsContent(
@@ -99,7 +93,7 @@ fun SettingsScreen(
         onSkipToDiaryAlarm = onSkipToDiaryAlarm,
         onSkipToDataManage = onSkipToDataManage,
         checkUpdate = { scope.launch { updateCheckResult = checkUpdate(context, true) } },
-        showChangeLog = { changeLogDialogShown = true },
+        showchangelog = { showchangelog = true },
         snackHostState = snackHostState,
         showSnack = { snackMessage = it },
         appVm = appVm,
@@ -108,9 +102,14 @@ fun SettingsScreen(
     )
 
     // 更新日志对话框
-    if (changeLogDialogShown) {
-        ChangeLogDialog(
-            onDismiss = { changeLogDialogShown = false }
+    if (showchangelog) {
+        val changelog = rememberMarkdownState(CHANGELOG.replace("# ", "#### "))
+        MarkdownDialog(
+            onDismiss = {showchangelog = false},
+            onConfirm = null,
+            cancelTitle = stringResource(R.string.close),
+            message = changelog,
+            title = stringResource(R.string.changelog)
         )
     }
 
@@ -118,7 +117,8 @@ fun SettingsScreen(
     updateCheckResult?.let {
         when (it) {
             is UpdateCheckResult.DetectedNew -> {
-                MessageDialog(
+                val changelog = rememberMarkdownState(it.changelog.replace("# ", "#### "))
+                MarkdownDialog(
                     onDismiss = { updateCheckResult = null },
                     confirmTitle = stringResource(R.string.update),
                     onConfirm = {
@@ -133,8 +133,7 @@ fun SettingsScreen(
                         updateVm.setSkipVersionCode(it.info.splitVersionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = it.changeLog.replace("# ", "#### "),
-                    useMarkdown = true
+                    message = changelog,
                 )
             }
 
@@ -177,7 +176,7 @@ private fun SettingsContent(
     onSkipToDiaryAlarm: () -> Unit,
     onSkipToDataManage: () -> Unit,
     onSkipToMediaList: () -> Unit,
-    showChangeLog: () -> Unit,
+    showchangelog: () -> Unit,
     checkUpdate: () -> Unit,
     snackHostState: SnackbarHostState,
     showSnack: (String) -> Unit,
@@ -483,7 +482,7 @@ private fun SettingsContent(
                 title = stringResource(id = R.string.changelog),
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_lab_profile_24),
-                onClick = showChangeLog
+                onClick = showchangelog
             )
         }
 
@@ -498,35 +497,6 @@ private fun SettingsContent(
             )
         }
     }
-}
-
-/**
- * 更新日志对话框
- */
-@Composable
-private fun ChangeLogDialog(
-    onDismiss: () -> Unit
-) {
-    val scrollState = rememberScrollState()
-
-    AlertDialog(
-        modifier = Modifier.padding(top = 40.dp, bottom = 40.dp),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.changelog)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(scrollState)
-            ) {
-                Markdown(CHANGELOG.replace("# ", "#### "))
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("关闭")
-            }
-        }
-    )
 }
 
 @Preview(
