@@ -56,6 +56,7 @@ android {
         viewBinding = true    //TODO:完全 Compose 重构后删除 viewBinding 支持
         compose = true
     }
+    compileSdkMinor = 2
 }
 
 // 告诉 Room 将数据库架构导出到指定的 JSON 文件中
@@ -140,6 +141,6 @@ dependencies {
     implementation(libs.datastore.preferences4) // 取代 SharedPreference 的简单数据存储API
     implementation(libs.protobuf.javalite)      // proto 依赖(搭配 datastore)
     implementation(libs.kotlinx.serialization.json) // Kotlin Json 反序列化
-    implementation(libs.com.mikepenz.multiplatform.markdown.renderer.m3)    // Markdown 渲染
+    implementation(libs.github.markdown.renderer)   // Markdown 渲染
     implementation(libs.constraintlayout.compose)   // ConstraintLayout 布局管理器
 }
