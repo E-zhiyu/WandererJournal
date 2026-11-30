@@ -10,6 +10,8 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -267,6 +269,18 @@ private fun AppNavHost(
         navController = navController,
         startDestination = ScreenRoutes.MainTabs,
         modifier = Modifier.fillMaxSize(),
+        enterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { it },
+                animationSpec = tween(250)
+            )
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { -it / 3 },
+                animationSpec = tween(250)
+            )
+        },
         // 返回动画由 PredictiveBackHost 自己播放：这里关掉 NavHost 的 pop 过渡，
         // 否则松手后会再叠一层淡入淡出，出现重影
         popEnterTransition = { EnterTransition.None },
