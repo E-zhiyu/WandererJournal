@@ -77,9 +77,9 @@ suspend fun checkUpdate(
     context: Context,
     isManual: Boolean
 ): UpdateCheckResult {
-    val versionInfo = readVersionInfoFromRemote()
-
     return try {
+        val versionInfo = readVersionInfoFromRemote()
+
         // 与跳过的版本比较
         val notDetectedMessage = context.getString(R.string.update_not_detected)
         if (!isManual && versionInfo.splitVersionCode <= context.updateStore.data.first().skipVersionCode) {
