@@ -68,7 +68,7 @@ import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.pages.main.ScreenRoutes
+import com.wanderer.journal.ui.pages.main.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
@@ -103,7 +103,7 @@ fun FullScreenMediaScreen(
     uris: List<String>,
     initialPos: Int,
     onNavigateBack: () -> Unit,
-    onNavigateInfo: (ScreenRoutes.MediaInfo) -> Unit,
+    onNavigateInfo: (ScreenNavKey.MediaInfo) -> Unit,
     vm: AppSettingsViewModel = dsAppSettingsViewModel()
 ) {
     val context = LocalContext.current
@@ -367,7 +367,7 @@ fun FullScreenMediaScreen(
                         onClick = {
                             val uriStr = uris.getOrNull(pagerState.currentPage)
                                 ?: return@IconButton
-                            val route = ScreenRoutes.MediaInfo(uri = uriStr)
+                            val route = ScreenNavKey.MediaInfo(uri = uriStr)
                             onNavigateInfo(route)
                         },
                         modifier = Modifier

@@ -14,43 +14,43 @@ import kotlinx.serialization.Serializable
  * 否则它们只是 `ScreenRoutes` 的嵌套类、并不是它的子类型，无法放进返回栈。
  */
 @Serializable
-sealed interface ScreenRoutes : NavKey {
+sealed interface ScreenNavKey : NavKey {
     // 主界面三个子界面
-    @Serializable data object MainTabs : ScreenRoutes
+    @Serializable data object MainTabs : ScreenNavKey
 
     // 关于软件
     @Serializable
-    data object About : ScreenRoutes
+    data object About : ScreenNavKey
 
     // 疑难解答
     @Serializable
-    data object Troubleshooting : ScreenRoutes
+    data object Troubleshooting : ScreenNavKey
 
     // 权限设置界面
     @Serializable
-    data object PermissionSettings: ScreenRoutes
+    data object PermissionSettings: ScreenNavKey
 
     // 分享设置界面
     @Serializable
-    data object ShareSettings: ScreenRoutes
+    data object ShareSettings: ScreenNavKey
 
     // 日记提醒设置界面
     @Serializable
-    data object DiaryAlarmSettings: ScreenRoutes
+    data object DiaryAlarmSettings: ScreenNavKey
 
     // 数据管理界面
     @Serializable
-    data object DataManage: ScreenRoutes
+    data object DataManage: ScreenNavKey
 
     // 媒体列表界面
     @Serializable
-    data object MediaList: ScreenRoutes
+    data object MediaList: ScreenNavKey
 
     // 全屏大图界面
     @Serializable
-    data class FullScreenMedia(val uris: List<String>, val initialPos: Int = 0) : ScreenRoutes
+    data class FullScreenMedia(val uris: List<String>, val initialPos: Int = 0) : ScreenNavKey
 
     // 媒体详情界面
     @Serializable
-    data class MediaInfo(val uri: String) : ScreenRoutes
+    data class MediaInfo(val uri: String) : ScreenNavKey
 }

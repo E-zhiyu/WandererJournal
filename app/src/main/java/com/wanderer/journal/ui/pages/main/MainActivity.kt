@@ -275,7 +275,7 @@ private const val NAV_TRANSITION_DURATION = 250
 private fun AppNavHost(appSettings: AppSettings) {
     // 返回栈。rememberNavBackStack 会把栈内容写进 SavedState，
     // 进程被回收后重建时能原样恢复（依赖路由上的 @Serializable）。
-    val backStack = rememberNavBackStack(ScreenRoutes.MainTabs)
+    val backStack = rememberNavBackStack(ScreenNavKey.MainTabs)
 
     /**
      * 直接出栈一步，不带任何动画。
@@ -301,7 +301,7 @@ private fun AppNavHost(appSettings: AppSettings) {
     val captureScreen = rememberScreenSnapshotter()
 
     /** 打开新页面 */
-    val navigate: (ScreenRoutes) -> Unit = { route ->
+    val navigate: (ScreenNavKey) -> Unit = { route ->
         backStack.lastOrNull()?.let { leavingKey -> captureScreen(leavingKey) }
         backStack.add(route)
     }
@@ -334,7 +334,7 @@ private fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
     popWithoutAnimation: Boolean,
     onPop: () -> Unit,
-    onNavigate: (ScreenRoutes) -> Unit,
+    onNavigate: (ScreenNavKey) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     NavDisplay(
@@ -371,7 +371,7 @@ private fun AppNavDisplay(
         },
         entryProvider = entryProvider {
             // 主界面
-            entry<ScreenRoutes.MainTabs> {
+            entry<ScreenNavKey.MainTabs> {
                 MainTabs(
                     startIndex = appSettings.firstScreen,
                     onNavigate = onNavigate
@@ -379,46 +379,46 @@ private fun AppNavDisplay(
             }
 
             // 权限设置
-            entry<ScreenRoutes.PermissionSettings> {
+            entry<ScreenNavKey.PermissionSettings> {
                 PermissionScreen { onNavigateBack() }
             }
 
             // 关于软件
-            entry<ScreenRoutes.About> {
+            entry<ScreenNavKey.About> {
                 AboutScreen(
                     onNavigateBack = onNavigateBack,
-                    onNavigateToTroubleshooting = { onNavigate(ScreenRoutes.Troubleshooting) }
+                    onNavigateToTroubleshooting = { onNavigate(ScreenNavKey.Troubleshooting) }
                 )
             }
 
             // 疑难解答
-            entry<ScreenRoutes.Troubleshooting> {
+            entry<ScreenNavKey.Troubleshooting> {
                 TroubleshootingScreen { onNavigateBack() }
             }
 
             // 分享设置
-            entry<ScreenRoutes.ShareSettings> {
+            entry<ScreenNavKey.ShareSettings> {
                 ShareSettingsScreen(
                     onNavigateBack = onNavigateBack
                 )
             }
 
             // 日记提醒设置
-            entry<ScreenRoutes.DiaryAlarmSettings> {
+            entry<ScreenNavKey.DiaryAlarmSettings> {
                 DiaryAlarmScreen(
                     onNavigateBack = onNavigateBack
                 )
             }
 
             // 数据管理界面
-            entry<ScreenRoutes.DataManage> {
+            entry<ScreenNavKey.DataManage> {
                 DataManageScreen(
                     onNavigateBack = onNavigateBack
                 )
             }
 
             // 媒体列表界面
-            entry<ScreenRoutes.MediaList> {
+            entry<ScreenNavKey.MediaList> {
                 MediaListScreen(
                     onNavigateBack = onNavigateBack,
                     onSkipToFullScreenMedia = { route -> onNavigate(route) }
@@ -426,7 +426,7 @@ private fun AppNavDisplay(
             }
 
             // 全屏媒体界面
-            entry<ScreenRoutes.FullScreenMedia> { route ->
+            entry<ScreenNavKey.FullScreenMedia> { route ->
                 FullScreenMediaScreen(
                     onNavigateBack = onNavigateBack,
                     onNavigateInfo = { info -> onNavigate(info) },
@@ -436,7 +436,7 @@ private fun AppNavDisplay(
             }
 
             // 媒体详情界面
-            entry<ScreenRoutes.MediaInfo> { route ->
+            entry<ScreenNavKey.MediaInfo> { route ->
                 MediaInfoScreen(
                     onNavigateBack = onNavigateBack,
                     uri = route.uri
@@ -449,7 +449,7 @@ private fun AppNavDisplay(
 @Composable
 private fun MainTabs(
     startIndex: Int,
-    onNavigate: (ScreenRoutes) -> Unit
+    onNavigate: (ScreenNavKey) -> Unit
 ) {
     val pagerState = rememberPagerState(
         initialPage = startIndex,
@@ -500,12 +500,12 @@ private fun MainTabs(
                 MainDestination.DIARY -> DiaryScreen()
                 MainDestination.HOME -> HomeScreen()
                 MainDestination.SETTINGS -> SettingsScreen(
-                    onSkipToPermission = { onNavigate(ScreenRoutes.PermissionSettings) },
-                    onSkipToAbout = { onNavigate(ScreenRoutes.About) },
-                    onSkipToShare = { onNavigate(ScreenRoutes.ShareSettings) },
-                    onSkipToDiaryAlarm = { onNavigate(ScreenRoutes.DiaryAlarmSettings) },
-                    onSkipToDataManage = { onNavigate(ScreenRoutes.DataManage) },
-                    onSkipToMediaList = { onNavigate(ScreenRoutes.MediaList) }
+                    onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
+                    onSkipToAbout = { onNavigate(ScreenNavKey.About) },
+                    onSkipToShare = { onNavigate(ScreenNavKey.ShareSettings) },
+                    onSkipToDiaryAlarm = { onNavigate(ScreenNavKey.DiaryAlarmSettings) },
+                    onSkipToDataManage = { onNavigate(ScreenNavKey.DataManage) },
+                    onSkipToMediaList = { onNavigate(ScreenNavKey.MediaList) }
                 )
             }
         }

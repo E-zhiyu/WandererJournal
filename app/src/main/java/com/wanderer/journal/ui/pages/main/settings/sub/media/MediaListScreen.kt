@@ -82,7 +82,7 @@ import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.pages.main.ScreenRoutes
+import com.wanderer.journal.ui.pages.main.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MediaListScreen(
     onNavigateBack: () -> Unit,
-    onSkipToFullScreenMedia: (ScreenRoutes.FullScreenMedia) -> Unit,
+    onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia) -> Unit,
     viewModel: MediaListViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -170,7 +170,7 @@ fun MediaListScreen(
      */
     val openMedia: (Int, List<MediaListItem>) -> Unit = { index, itemList ->
         val uriStrings = itemList.map { it.info.uri.toString() }
-        val route = ScreenRoutes.FullScreenMedia(uriStrings, index)
+        val route = ScreenNavKey.FullScreenMedia(uriStrings, index)
         onSkipToFullScreenMedia(route)
     }
 
