@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -14,6 +15,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,6 +56,35 @@ private const val EXIT_DURATION = 100
 private const val CANCEL_DURATION = 220
 
 /**
+ * 上一级界面遮罩的初始不透明度（手势刚开始时最深）。
+ *
+ * 遮罩由两段组成（见 [scrimAt] 与 [PredictiveBackHost] 里的飞出动画）：
+ * 手势阶段从 [BACKGROUND_SCRIM_ALPHA] 缓降到一半，松手飞出阶段再平滑淡到完全透明。
+ * 觉得太深/太浅就调这里。
+ */
+private const val BACKGROUND_SCRIM_ALPHA = 0.8f
+
+/**
+ * 手势阶段（progress 0 → 1）遮罩应有的不透明度：从 [BACKGROUND_SCRIM_ALPHA] 缓降到它的一半。
+ *
+ * 只降一半是有意为之：手指抬起后 progress 就不动了，剩下的那一半交给飞出动画淡掉，
+ * 才不会出现「飞出结束时遮罩还挂着、快照换成真实界面的瞬间跳亮」。
+ */
+private fun scrimAt(progress: Float) = BACKGROUND_SCRIM_ALPHA * (1f - progress * 0.5f)
+
+/**
+ * 没有手势方向信息时使用的边缘。
+ *
+ * 取 [BackEventCompat.EDGE_LEFT]，即以**右边缘**为锚点缩小、向**右**飞出，
+ * 这样锚点、露出侧与飞出方向自洽（露出在左、向右退场），
+ * 也符合系统「返回 = 界面向右退场」的默认约定。
+ *
+ * 会走到这里的情况：点击顶栏返回箭头、**三键导航的返回键**、
+ * 以及上一次手势被取消后残留的方向。
+ */
+private const val FALLBACK_EDGE = BackEventCompat.EDGE_LEFT
+
+/**
  * 飞出动画结束后，等 NavHost 把上一级界面真正画出来的帧数。
  *
  * [NavController.popBackStack] 会立刻更新返回栈，但 NavHost 要到下一帧才重组并绘制新界面。
@@ -68,8 +100,16 @@ private const val SETTLE_FRAMES = 3
  * 1. 从一侧边缘触发返回手势时，当前界面以**对侧边缘 + 手指所在 Y 坐标**为锚点线性缩小、
  *    带上 [Radius.XLarge] 的圆角，露出下一层的界面；
  * 2. 手指上下移动时锚点跟随手指，缩小的界面呈现出跟随手指 Y 轴的观感；
- * 3. 松手返回时，缩小的界面从手指的对侧快速平移飞出，随后完成返回；
- * 4. 点击顶栏返回箭头同样会播放飞出动画（顶栏回调应使用 [rememberAnimatedNavigateBack]）。
+ * 3. 松手返回时，缩小的界面向手势的另一侧快速平移飞出，随后完成返回；
+ * 4. 露出的上一级界面盖着一层黑色遮罩：手势阶段随返回进度变淡，
+ *    松手飞出时继续平滑淡到完全透明，上一级界面是「慢慢变亮」的；
+ * 5. 点击顶栏返回箭头同样会播放飞出动画（顶栏回调应使用 [rememberAnimatedNavigateBack]）。
+ *
+ * 飞出方向：
+ * - 有真实手势时跟随手势边缘：左缘起手向右飞出，右缘起手向左飞出；
+ * - 没有手势方向信息时（返回箭头、**三键导航的返回键**）统一按 [FALLBACK_EDGE] 处理，即向右飞出。
+ *   三键导航下系统给不出可靠的边缘值，必须显式指定，否则会沿用上一次手势残留的方向，
+ *   出现「三键返回向左飞」的突兀效果。
  *
  * 实现要点：
  * - 手势必须自己接管（[OnBackPressedCallback]）才能拿到 `touchY`，
@@ -78,7 +118,8 @@ private const val SETTLE_FRAMES = 3
  *   我们的回调注册得最晚，因此会先于 NavHost 自带的手势处理收到事件，终于能自己驱动动画；
  * - 缩放作用在包含 NavHost 的图层上，锚点由 `TransformOrigin` 提供，
  *   圆角必须用 `clip` 加在缩放图层**内部**，才能跟着界面一起缩放；
- * - 上一级界面用快照绘制在底层（见 [PredictiveBackSnapshots]）。
+ * - 上一级界面用快照绘制在底层（见 [PredictiveBackSnapshots]），
+ *   遮罩的透明度用 `graphicsLayer` 的 alpha 驱动，每帧只重绘、不触发重组。
  *
  * 只有当「存在上一层界面」且「拿到了它的快照」时才会接管手势，
  * 否则交给 Navigation / 系统自己处理（栈底时即系统的「缩回桌面」动画）。
@@ -98,6 +139,9 @@ fun PredictiveBackHost(
     val dispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val scope = rememberCoroutineScope()
 
+    /** 是否手势导航；三键导航下没有可靠的手势方向，飞出方向一律走 [FALLBACK_EDGE] */
+    val gestureNav = remember(view) { view.context.usesGestureNavigation() }
+
     /** 缩小进度，0 = 原样，1 = 缩小到 [MIN_SCALE]，圆角大小同样跟随该进度 */
     var progress by remember { mutableFloatStateOf(0f) }
 
@@ -108,10 +152,20 @@ fun PredictiveBackHost(
     var pivotYFraction by remember { mutableFloatStateOf(0.5f) }
 
     /** 手势起始边缘，决定锚点与飞出方向 */
-    var swipeEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    var swipeEdge by remember { mutableIntStateOf(FALLBACK_EDGE) }
 
     /** 底层要显示的上一级界面快照 */
     var background by remember { mutableStateOf<Bitmap?>(null) }
+
+    /**
+     * 上一级界面黑色遮罩的不透明度。
+     *
+     * 不能直接用 `BACKGROUND_SCRIM_ALPHA * (1 - progress)` 现算：progress 只反映「手势进度」，
+     * 而手指松手后 progress 可能停在 0.2~0.8 的中间值不再变化，此时若再按 progress 取值，
+     * 遮罩就会一直停在半透明，直到飞出结束、快照被真实界面替换的瞬间**突兀地亮一下**。
+     * 所以这里用独立状态：手势阶段跟随 progress，飞出阶段与 [exitFraction] 一起渐变到 0。
+     */
+    var scrimAlpha by remember { mutableFloatStateOf(0f) }
 
     /** 是否正在播放飞出动画，避免连点返回时重复触发 */
     var exiting by remember { mutableStateOf(false) }
@@ -150,13 +204,22 @@ fun PredictiveBackHost(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 底层：上一级界面
-        background?.let {
+        // 底层：上一级界面快照 + 随返回进度褪去的黑色遮罩
+        background?.let { snapshot ->
             Image(
-                bitmap = it.asImageBitmap(),
+                bitmap = snapshot.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize(),
+            )
+            // 遮罩透明度在绘制阶段读取，每帧只重绘、不触发重组。
+            // 手势阶段由 progress 驱动（0.5 → 0.25），飞出阶段由飞出进度平滑淡到 0，
+            // 这样上一级界面是「慢慢变亮」，而不是飞出结束时一下子跳亮
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = scrimAlpha }
+                    .background(Color.Black)
             )
         }
 
@@ -193,7 +256,7 @@ fun PredictiveBackHost(
 
     // 注意：以下回调必须在 content() 之后注册，才能晚于 NavHost 的返回回调
     if (dispatcherOwner != null) {
-        val callback = remember(dispatcherOwner, navController, view) {
+        val callback = remember(dispatcherOwner, navController, view, gestureNav) {
             object : OnBackPressedCallback(false) {
 
                 override fun handleOnBackStarted(backEvent: BackEventCompat) {
@@ -210,12 +273,14 @@ fun PredictiveBackHost(
                     exitFraction = 0f
                     updateAnchor(backEvent)
                     progress = backEvent.progress
+                    scrimAlpha = scrimAt(progress)
                 }
 
                 override fun handleOnBackProgressed(backEvent: BackEventCompat) {
                     if (exiting || background == null) return
                     updateAnchor(backEvent)
                     progress = backEvent.progress
+                    scrimAlpha = scrimAt(progress)
                 }
 
                 override fun handleOnBackCancelled() {
@@ -226,8 +291,13 @@ fun PredictiveBackHost(
                             initialValue = from,
                             targetValue = 0f,
                             animationSpec = tween(CANCEL_DURATION, easing = FastOutSlowInEasing),
-                        ) { value, _ -> progress = value }
+                        ) { value, _ ->
+                            progress = value
+                            // 回弹时遮罩跟着回到起手的深度，与手势方向严格对应
+                            scrimAlpha = scrimAt(value)
+                        }
                         background = null
+                        scrimAlpha = 0f
                     }
                 }
 
@@ -245,10 +315,17 @@ fun PredictiveBackHost(
                             return
                         }
                         background = snapshot
-                        swipeEdge = BackEventCompat.EDGE_LEFT
+                    }
+
+                    if (progress < 0.05f) {
+                        // 没有进行中的手势（返回箭头 / 三键导航的返回键）：方向与锚点回到默认值。
+                        // 必须显式重置，否则会沿用上一次手势残留的边缘，飞出方向会乱跳；
+                        // 三键导航下这就是「向右飞出」的唯一来源。
+                        swipeEdge = FALLBACK_EDGE
                         pivotYFraction = 0.5f
                         progress = 0f
                         exitFraction = 0f
+                        scrimAlpha = scrimAt(0f)
                     }
 
                     exiting = true
@@ -264,18 +341,25 @@ fun PredictiveBackHost(
                  * 顺序很关键：**先飞出 → 再 pop → 等新界面画出来 → 最后复位**。
                  * 若先复位再 pop，复位当帧旧界面已经回到原始尺寸、而 NavHost 还没重组，
                  * 屏幕上就会闪一下旧界面；pop 后新界面的重组越慢，这一帧停留得越久，闪得越明显。
+                 *
+                 * 遮罩也在这段动画里从当前值平滑淡到 0：手势松手后 progress 不再变化，
+                 * 只靠 progress 驱动的遮罩会一直挂在那里，直到快照换成真实界面时突然跳亮。
                  */
                 private suspend fun playExitAndPop() {
                     val startedFromRest = progress < 0.05f
+                    val scrimFrom = scrimAlpha
                     animate(
                         initialValue = 0f,
                         targetValue = 1f,
                         animationSpec = tween(EXIT_DURATION, easing = FastOutLinearInEasing),
                     ) { value, _ ->
                         exitFraction = value
+                        // 与飞出同步线性淡出，界面完全移出屏幕时遮罩刚好为 0
+                        scrimAlpha = scrimFrom * (1f - value)
                         // 点返回箭头时没有手势进度，这里补上缩放，动作与手势松手一致
                         if (startedFromRest) progress = value
                     }
+                    scrimAlpha = 0f
 
                     // 此刻旧界面已经完全移出屏幕、底层是上一级快照，切返回栈看不到任何变化
                     val popped = navController.popBackStack()
@@ -294,6 +378,7 @@ fun PredictiveBackHost(
                 private fun resetNow() {
                     exitFraction = 0f
                     progress = 0f
+                    scrimAlpha = 0f
                     background = null
                 }
 
@@ -307,7 +392,8 @@ fun PredictiveBackHost(
                 }
 
                 private fun updateAnchor(backEvent: BackEventCompat) {
-                    swipeEdge = backEvent.swipeEdge
+                    // 三键导航下系统给不出可靠的手势方向，统一按默认边缘（向右飞出）处理
+                    swipeEdge = if (gestureNav) backEvent.swipeEdge else FALLBACK_EDGE
                     val height = view.height
                     if (height > 0) {
                         pivotYFraction = (backEvent.touchY / height).coerceIn(0f, 1f)
@@ -348,6 +434,21 @@ fun rememberAnimatedNavigateBack(): () -> Unit {
 private fun List<NavBackStackEntry>.previousDestinationId(): String? {
     val destinations = filter { it.destination !is NavGraph }
     return if (destinations.size >= 2) destinations[destinations.size - 2].id else null
+}
+
+/**
+ * 是否处于手势导航模式。
+ *
+ * `navigation_mode` 是系统级的导航方式配置：0 = 三键、1 = 双键、2 = 手势。
+ * 读不到（定制 ROM 抹掉了这个键）时按手势导航处理，保持跟随手势方向的原有行为。
+ */
+private fun Context.usesGestureNavigation(): Boolean {
+    val mode = try {
+        Settings.Secure.getInt(contentResolver, "navigation_mode")
+    } catch (_: Settings.SettingNotFoundException) {
+        return true
+    }
+    return mode >= 2
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
