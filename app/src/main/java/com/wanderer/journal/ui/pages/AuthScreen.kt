@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 private const val MAX_FAIL_COUNT = 7
 
@@ -101,6 +100,8 @@ fun AuthScreen(
     }
 
     // 弹出 Biometric 对话框
+    val authAutoClosedTip = stringResource(R.string.auth_auto_closed)
+    val leftRetryCountTip = stringResource(R.string.auth_left_retry_count)
     fun showBiometric() {
         if (activity == null || isPrompting) return
         isPrompting = true
@@ -122,7 +123,7 @@ fun AuthScreen(
                         errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
                     ) {
                         // 设备无锁屏/不支持生物验证时关闭身份验证，否则用户可能无法进入 APP
-                        showSnack("$errStr，已自动关闭身份验证")
+                        showSnack("$errStr，$authAutoClosedTip")
                         securityViewModel.setAuthSwitchOpen(false)
                         onAuthSuccess() // 关闭验证后视为通过，直接进入
                     } else {
@@ -133,13 +134,9 @@ fun AuthScreen(
                 override fun onFailed() {
                     failCount++
 
-                    if (MAX_FAIL_COUNT - failCount <= 3) {
-                        val message = String.format(
-                            Locale.getDefault(),
-                            "您还有%d次重试机会",
-                            MAX_FAIL_COUNT - failCount
-                        )
-                        showSnack(message)
+                    val leftRetryCount = MAX_FAIL_COUNT - failCount
+                    if (leftRetryCount <= 3) {
+                        showSnack("${leftRetryCountTip}${leftRetryCount}")
                     }
 
                     if (failCount >= MAX_FAIL_COUNT) {

@@ -268,6 +268,8 @@
     <string name="new_version_downloaded_message">新版本的安装包下载完成，是否进行安装？</string>
     <string name="install_new_version">安装新版本</string>
     <string name="close">关闭</string>
+    <string name="auth_auto_closed">已自动关闭身份验证。</string>
+    <string name="auth_left_retry_count">剩余重试次数：</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>
