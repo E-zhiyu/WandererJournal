@@ -41,14 +41,24 @@ import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.preference.SecurityPreference
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 private const val MAX_FAIL_COUNT = 7
 
-private object AuthState {
+object AuthState {
     @Volatile
     var lastSuccessTimeMillis: Long = 0L
+
+    // 是否需要弹出认证（由 Application 写入，Compose 读取）
+    private val _needAuth = MutableStateFlow(false)
+    val needAuth: StateFlow<Boolean> = _needAuth.asStateFlow()
+
+    fun requestAuth() { _needAuth.value = true }
+    fun consumeAuthRequest() { _needAuth.value = false }
 }
 
 @Composable
@@ -94,7 +104,6 @@ fun AuthScreen(
                 override fun onSuccess() {
                     isPrompting = false
                     AuthState.lastSuccessTimeMillis = System.currentTimeMillis()
-                    showSnack("身份验证成功")
                     onAuthSuccess()
                 }
 

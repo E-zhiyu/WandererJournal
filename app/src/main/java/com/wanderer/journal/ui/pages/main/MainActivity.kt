@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -73,6 +74,7 @@ import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.navigation.rememberScreenSnapshotter
 import com.wanderer.journal.ui.pages.AuthScreen
+import com.wanderer.journal.ui.pages.AuthState
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -290,6 +292,19 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
         rememberNavBackStack(ScreenNavKey.MainTabs, ScreenNavKey.Auth)
     } else {
         rememberNavBackStack(ScreenNavKey.MainTabs)
+    }
+
+    /**
+     * 监听 [com.wanderer.journal.ui.pages.AuthState] 中是否需要进行身份验证的逻辑
+     */
+    val needAuth by AuthState.needAuth.collectAsStateWithLifecycle()
+    LaunchedEffect(needAuth) {
+        if (needAuth) {
+            if (backStack.lastOrNull() !is ScreenNavKey.Auth) {
+                backStack.add(ScreenNavKey.Auth)
+            }
+            AuthState.consumeAuthRequest()
+        }
     }
 
     /**
