@@ -45,10 +45,13 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
@@ -72,7 +75,6 @@ import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
-import com.wanderer.journal.ui.navigation.rememberScreenSnapshotter
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
@@ -281,8 +283,9 @@ private const val NAV_TRANSITION_DURATION = 250
  *   只剩根页面时交还系统（退出应用）。
  *
  * 预测性返回动画由外层的 [PredictiveBackHost] 统一提供：它会在 NavDisplay 之前抢到返回手势，
- * 自己驱动「缩小 + 锚点跟随 + 飞出」，因此这里只需要把 `popWithoutAnimation` 透给
- * `popTransitionSpec`——动画已经播完时，NavDisplay 的滑动必须瞬时完成。
+ * 自己驱动「缩小 + 锚点跟随 + 飞出」，并把一份场景策略交给 [NavDisplay]——
+ * 手势期间由那个场景把「上一层 + 当前层」一起渲染出来。因此这里只需要把
+ * `popWithoutAnimation` 透给 `popTransitionSpec`：动画已经播完时，NavDisplay 的滑动必须瞬时完成。
  */
 @Composable
 private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
@@ -327,78 +330,54 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
      */
     val navigateBack: () -> Unit = rememberAnimatedNavigateBack()
 
-    /** 前进导航前先把当前界面抓成快照，之后返回时它要铺在下一层的下面 */
-    val captureScreen = rememberScreenSnapshotter()
-
     /** 打开新页面 */
-    val navigate: (ScreenNavKey) -> Unit = { route ->
-        backStack.lastOrNull()?.let { leavingKey -> captureScreen(leavingKey) }
-        backStack.add(route)
-    }
+    val navigate: (ScreenNavKey) -> Unit = remember(backStack) { { route -> backStack.add(route) } }
+
+    // 返回栈 → 界面的映射。套好装饰器的 NavEntry 列表交给 NavDisplay；
+    // 预测性返回要露出的「上一层」也在这份列表里，由 PredictiveBackHost 提供的场景策略
+    // 让 NavDisplay 自己把它和当前层放进同一个场景一起渲染。
+    val entries = rememberScreenEntries(
+        backStack = backStack,
+        appSettings = appSettings,
+        onNavigate = navigate,
+        onNavigateBack = navigateBack,
+    )
 
     PredictiveBackHost(
-        backStack = backStack,
+        hasPreviousScreen = entries.size > 1,
         onPop = popBackStack,
-    ) { popWithoutAnimation ->
+    ) { sceneStrategy, popWithoutAnimation ->
         AppNavDisplay(
-            appSettings = appSettings,
-            backStack = backStack,
+            entries = entries,
+            sceneStrategy = sceneStrategy,
             popWithoutAnimation = popWithoutAnimation,
-            onPop = popBackStack,
-            onNavigate = navigate,
-            onNavigateBack = navigateBack,
+            onBack = popBackStack,
         )
     }
 }
 
 /**
- * 返回栈 → 界面的映射。
+ * 返回栈 → 界面。
  *
- * @param popWithoutAnimation 预测性返回动画已经播完：出栈时不要再播 NavDisplay 自己的滑动
- * @param onPop 直接出栈一步（不带过渡动画），只在兜底返回时使用
- * @param onNavigateBack UI 里的返回（顶栏箭头），走返回分发器以便播放飞出动画
+ * 每个路由对应的界面只在这里定义一次，产出的 [NavEntry] 已经套好装饰器：
+ * - SaveableStateHolder 装饰器：让各页面里的 `rememberSaveable` 在切走后仍能恢复；
+ * - ViewModelStore 装饰器：每个页面拥有独立的 ViewModelStore，出栈时随之销毁，
+ *   与 Navigation 2 中「每个 NavBackStackEntry 一个 ViewModelStore」的语义一致。
+ *
+ * 之所以把这份列表提到 [NavDisplay] 外面，是因为列表本身要按返回栈增量计算：
+ * `rememberDecoratedNavEntries` 会根据栈内容复用已有 entry、只给新入栈的界面套装饰器，
+ * 装饰器状态（滚动位置、ViewModel……）因此只有一份，预测性返回露出来的界面和真实界面完全一致。
  */
 @Composable
-private fun AppNavDisplay(
-    appSettings: AppSettings,
+private fun rememberScreenEntries(
     backStack: NavBackStack<NavKey>,
-    popWithoutAnimation: Boolean,
-    onPop: () -> Unit,
+    appSettings: AppSettings,
     onNavigate: (ScreenNavKey) -> Unit,
     onNavigateBack: () -> Unit,
-) {
-    NavDisplay(
-        backStack = backStack,
-        modifier = Modifier.fillMaxSize(),
-        // 兜底返回：PredictiveBackHost 没能接管时（例如拿不到上一级快照）
-        onBack = onPop,
-        // SaveableStateHolder 装饰器：让各页面里的 rememberSaveable 在切走后仍能恢复；
-        // ViewModelStore 装饰器：每个页面拥有独立的 ViewModelStore，出栈时随之销毁，
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        transitionSpec = {
-            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { it } togetherWith
-                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
-        },
-        popTransitionSpec = {
-            if (popWithoutAnimation) {
-                // 飞出 + 遮罩淡出已经在 PredictiveBackHost 里播完了，
-                // 这里必须瞬时切过去，否则会在复位那一帧看到半截滑动
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
-                        slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
-            }
-        },
-        predictivePopTransitionSpec = {
-            // 正常不会走到：手势由 PredictiveBackHost 接管，NavDisplay 收不到预测性返回事件。
-            // 保留一份与 pop 相同的滑动，作为极端情况下的兜底。
-            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
-                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
-        },
-        entryProvider = entryProvider {
+): List<NavEntry<NavKey>> {
+    val provider: (NavKey) -> NavEntry<NavKey> = remember(appSettings, onNavigate, onNavigateBack) {
+        entryProvider {
+
             // 主界面
             entry<ScreenNavKey.MainTabs> {
                 MainTabs(
@@ -479,6 +458,68 @@ private fun AppNavDisplay(
                 )
             }
         }
+    }
+
+    return rememberDecoratedNavEntries(
+        backStack = backStack,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = provider,
+    )
+}
+
+/**
+ * 应用界面的渲染层（Navigation 3 的 [NavDisplay]）。
+ *
+ * 界面列表在 [rememberScreenEntries] 里就已经组合好了（连装饰器一起），这里只负责
+ * 「用哪种场景、播哪种过渡」。
+ *
+ * @param entries 已套好装饰器的界面列表
+ * @param sceneStrategy 由 [PredictiveBackHost] 提供的场景策略：手势进行时会把
+ *   「上一层 + 当前层」放进同一个场景，从而露出真实的上一级界面
+ * @param popWithoutAnimation 预测性返回动画已经播完：出栈时不要再播 NavDisplay 自己的滑动
+ * @param onBack 兜底返回：PredictiveBackHost 接管不了时（栈底、系统不支持预测性返回等）
+ */
+@Composable
+private fun AppNavDisplay(
+    entries: List<NavEntry<NavKey>>,
+    sceneStrategy: SceneStrategy<NavKey>,
+    popWithoutAnimation: Boolean,
+    onBack: () -> Unit,
+) {
+    NavDisplay(
+        entries = entries,
+        modifier = Modifier.fillMaxSize(),
+        onBack = onBack,
+        sceneStrategies = listOf(sceneStrategy),
+        transitionSpec = {
+            if (initialState.key == targetState.key) {
+                // 场景没换，只是「露出上一层」开关被拨动（手势开始 / 取消）：
+                // 缩小、位移全部由场景自己画，这里不能再来一段滑动
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { it } togetherWith
+                        slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
+            }
+        },
+        popTransitionSpec = {
+            if (popWithoutAnimation) {
+                // 飞出 + 遮罩淡出已经在 PredictiveBackHost 里播完了，
+                // 这里必须瞬时切过去，否则会在复位那一帧看到半截滑动
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
+                        slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+            }
+        },
+        predictivePopTransitionSpec = {
+            // 正常不会走到：手势由 PredictiveBackHost 接管，NavDisplay 收不到预测性返回事件。
+            // 保留一份与 pop 相同的滑动，作为极端情况下的兜底。
+            slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
+                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+        },
     )
 }
 
