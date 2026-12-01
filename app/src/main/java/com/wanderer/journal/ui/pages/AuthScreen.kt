@@ -38,7 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
-import com.wanderer.journal.data.save.preference.SecurityPreference
+import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
+import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,14 +58,20 @@ object AuthState {
     private val _needAuth = MutableStateFlow(false)
     val needAuth: StateFlow<Boolean> = _needAuth.asStateFlow()
 
-    fun requestAuth() { _needAuth.value = true }
-    fun consumeAuthRequest() { _needAuth.value = false }
+    fun requestAuth() {
+        _needAuth.value = true
+    }
+
+    fun consumeAuthRequest() {
+        _needAuth.value = false
+    }
 }
 
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
-    onAuthFailed: () -> Unit = {}
+    onAuthFailed: () -> Unit = {},
+    securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -116,7 +123,7 @@ fun AuthScreen(
                     ) {
                         // 设备无锁屏/不支持生物验证时关闭身份验证，否则用户可能无法进入 APP
                         showSnack("$errStr，已自动关闭身份验证")
-                        SecurityPreference.setAuthSwitchStat(context, false)
+                        securityViewModel.setAuthSwitchOpen(false)
                         onAuthSuccess() // 关闭验证后视为通过，直接进入
                     } else {
                         showSnack(errStr.toString())
@@ -124,7 +131,6 @@ fun AuthScreen(
                 }
 
                 override fun onFailed() {
-                    isPrompting = false
                     failCount++
 
                     if (MAX_FAIL_COUNT - failCount <= 3) {
