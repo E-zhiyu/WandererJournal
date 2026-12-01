@@ -3,7 +3,6 @@ package com.wanderer.journal
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.datastore.core.DataStore
@@ -14,7 +13,6 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.WorkManager
 import com.wanderer.journal.automation.worker.WorkerScheduler
 import com.wanderer.journal.automation.worker.backup.BackupWorker
-import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.BackupFrequency
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.auxiliary.enums.unique.TagStrings
@@ -26,7 +24,6 @@ import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.ShortcutHelper
 import com.wanderer.journal.helpers.appearance.ThemeHelper
 import com.wanderer.journal.helpers.file.FileHelper
-import com.wanderer.journal.ui.pages.AuthActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -122,20 +119,20 @@ class WandererJournal : Application() {
                             return@withContext
                         }
 
-                        // 应用进入前台，检查是否需要解锁
-                        val currentTimeMillis = System.currentTimeMillis()
-                        val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
-                        val minDifference = AuthOpportunity.entries[
-                            security.authOpportunity
-                        ].timeMilli
-                        if (security.authSwitch &&
-                            currentTimeMillis - lastSuccessTimeMillis >= minDifference
-                        ) {
-                            val intent = Intent(context, AuthActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            startActivity(intent)
-                        }
+                        // TODO:应用进入前台，检查是否需要解锁
+//                        val currentTimeMillis = System.currentTimeMillis()
+//                        val lastSuccessTimeMillis = AuthActivity.getLastSuccessTimeMillis()
+//                        val minDifference = AuthOpportunity.entries[
+//                            security.authOpportunity
+//                        ].timeMilli
+//                        if (security.authSwitch &&
+//                            currentTimeMillis - lastSuccessTimeMillis >= minDifference
+//                        ) {
+//                            val intent = Intent(context, AuthActivity::class.java).apply {
+//                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+//                            }
+//                            startActivity(intent)
+//                        }
                     }
                 }
             }
