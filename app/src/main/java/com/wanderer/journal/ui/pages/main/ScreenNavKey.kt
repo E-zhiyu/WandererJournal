@@ -53,4 +53,8 @@ sealed interface ScreenNavKey : NavKey {
     // 媒体详情界面
     @Serializable
     data class MediaInfo(val uri: String) : ScreenNavKey
+
+    // 身份验证界面
+    @Serializable
+    data object Auth: ScreenNavKey
 }

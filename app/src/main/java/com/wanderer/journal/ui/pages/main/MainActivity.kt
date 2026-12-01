@@ -52,10 +52,13 @@ import androidx.navigation3.ui.NavDisplay
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
+import com.wanderer.journal.SecuritySettings
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
+import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
+import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsUpdateViewModel
 import com.wanderer.journal.helpers.DownloadResult
 import com.wanderer.journal.helpers.UpdateCheckResult
@@ -69,6 +72,7 @@ import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.navigation.rememberScreenSnapshotter
+import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -108,7 +112,8 @@ class MainActivity : FragmentActivity() {
 private fun MainScreen(
     onSettingsLoaded: (AppSettings) -> Unit = {},
     updateViewModel: UpdateViewModel = dsUpdateViewModel(),
-    appSettingsViewModel: AppSettingsViewModel = dsAppSettingsViewModel()
+    appSettingsViewModel: AppSettingsViewModel = dsAppSettingsViewModel(),
+    securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
 
@@ -138,10 +143,12 @@ private fun MainScreen(
         }
     }
 
-    // APP 设置
+    // 设置项
+    var securitySettings by remember { mutableStateOf<SecuritySettings?>(null) }
     var appSettings by remember { mutableStateOf<AppSettings?>(null) }
     LaunchedEffect(Unit) {
         appSettings = appSettingsViewModel.loadSettingsOnce()
+        securitySettings = securityViewModel.loadSettingsOnce()
         onSettingsLoaded(appSettings!!)
     }
 
@@ -171,6 +178,7 @@ private fun MainScreen(
     // 主屏幕内容
     MainContent(
         appSettings = appSettings,
+        securitySettings = securitySettings,
         splashVisible = splashVisible,
         iconAlpha = iconAlpha,
         animatable = animatable
@@ -233,14 +241,15 @@ private fun MainScreen(
 @Composable
 private fun MainContent(
     appSettings: AppSettings?,
+    securitySettings: SecuritySettings?,
     splashVisible: Boolean,
     iconAlpha: Animatable<Float, AnimationVector1D>,
     animatable: Animatable<Float, AnimationVector1D>
 ) {
     Box(Modifier.fillMaxSize()) {
         // 真实界面（此时 settings 已就绪）
-        appSettings?.let {
-            AppNavHost(appSettings = it)
+        if (appSettings != null && securitySettings != null) {
+            AppNavHost(appSettings = appSettings, securitySettings = securitySettings)
         }
 
         // 开屏遮罩
@@ -274,10 +283,14 @@ private const val NAV_TRANSITION_DURATION = 250
  * `popTransitionSpec`——动画已经播完时，NavDisplay 的滑动必须瞬时完成。
  */
 @Composable
-private fun AppNavHost(appSettings: AppSettings) {
+private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     // 返回栈。rememberNavBackStack 会把栈内容写进 SavedState，
     // 进程被回收后重建时能原样恢复（依赖路由上的 @Serializable）。
-    val backStack = rememberNavBackStack(ScreenNavKey.MainTabs)
+    val backStack = if (securitySettings.authSwitch) {
+        rememberNavBackStack(ScreenNavKey.MainTabs, ScreenNavKey.Auth)
+    } else {
+        rememberNavBackStack(ScreenNavKey.MainTabs)
+    }
 
     /**
      * 直接出栈一步，不带任何动画。
@@ -346,14 +359,13 @@ private fun AppNavDisplay(
         onBack = onPop,
         // SaveableStateHolder 装饰器：让各页面里的 rememberSaveable 在切走后仍能恢复；
         // ViewModelStore 装饰器：每个页面拥有独立的 ViewModelStore，出栈时随之销毁，
-        // 与 Navigation 2 中「每个 NavBackStackEntry 一个 ViewModelStore」的语义一致。
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
         transitionSpec = {
             slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { it } togetherWith
-                slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
+                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
         },
         popTransitionSpec = {
             if (popWithoutAnimation) {
@@ -362,14 +374,14 @@ private fun AppNavDisplay(
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
                 slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
-                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+                        slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
             }
         },
         predictivePopTransitionSpec = {
             // 正常不会走到：手势由 PredictiveBackHost 接管，NavDisplay 收不到预测性返回事件。
             // 保留一份与 pop 相同的滑动，作为极端情况下的兜底。
             slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 } togetherWith
-                slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
+                    slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { it }
         },
         entryProvider = entryProvider {
             // 主界面
@@ -442,6 +454,13 @@ private fun AppNavDisplay(
                 MediaInfoScreen(
                     onNavigateBack = onNavigateBack,
                     uri = route.uri
+                )
+            }
+
+            // 身份验证界面
+            entry<ScreenNavKey.Auth> {
+                AuthScreen(
+                    onAuthSuccess = onNavigateBack
                 )
             }
         }

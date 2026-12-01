@@ -9,11 +9,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.wanderer.journal.AppSettings
 import com.wanderer.journal.SecuritySettings
 import com.wanderer.journal.data.save.store.securityStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -27,6 +29,14 @@ class SecurityViewModel(
             SharingStarted.WhileSubscribed(5_000),
             SecuritySettings.getDefaultInstance()
         )
+
+    /**
+     * 读取一次 Settings
+     */
+    suspend fun loadSettingsOnce(): SecuritySettings =
+        dataStore.data
+            .catch { if (it is IOException) emit(SecuritySettings.getDefaultInstance()) else throw it }
+            .first()
 
     fun setAuthSwitchOpen(isOpen: Boolean) = viewModelScope.launch {
         dataStore.updateData { it.toBuilder().setAuthSwitch(isOpen).build() }
