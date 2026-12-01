@@ -107,8 +107,9 @@ fun AuthScreen(
         isPrompting = true
 
         BiometricHelper.showBiometricPrompt(
-            activity,
-            object : BiometricHelper.AuthCallback {
+            title = "您已启用身份验证",
+            activity = activity,
+            callback = object : BiometricHelper.AuthCallback {
                 override fun onSuccess() {
                     isPrompting = false
                     AuthState.lastSuccessTimeMillis = System.currentTimeMillis()
