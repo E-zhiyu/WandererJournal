@@ -36,8 +36,8 @@ object BiometricHelper {
      */
     @JvmStatic
     fun showBiometricPrompt(
-        title: String,
         activity: FragmentActivity,
+        title: String,
         subTitle: String = activity.getString(R.string.biometric_subtitle),
         callback: AuthCallback
     ) {

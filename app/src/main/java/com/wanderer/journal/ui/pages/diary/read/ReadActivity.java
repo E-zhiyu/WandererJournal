@@ -1021,7 +1021,7 @@ public class ReadActivity extends AppCompatActivity {
                     if ((i == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal() ||
                             paragraph.getPrivacyType() == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal()) &&
                             viewModel.isNotAuthed()) {
-                        BiometricHelper.showBiometricPrompt("隐私段落保护", "您正试图查看受保护的段落", this, new BiometricHelper.AuthCallback() {
+                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
                             @Override
                             public void onSuccess() {
                                 DiaryDb db = DiaryDb.getInstance(ReadActivity.this);
@@ -1037,7 +1037,7 @@ public class ReadActivity extends AppCompatActivity {
                             }
 
                             @Override
-                            public void onError(int errCode, CharSequence errStr) {
+                            public void onError(int errCode, @NonNull CharSequence errStr) {
                                 Toast.makeText(ReadActivity.this, errStr, Toast.LENGTH_SHORT).show();
                             }
 
@@ -1172,7 +1172,7 @@ public class ReadActivity extends AppCompatActivity {
         ReadViewModel viewModel = new ViewModelProvider(this).get(ReadViewModel.class);
         FilterConditions conditions = viewModel.getFilterConditions();
         if (viewModel.isNotAuthed() && !conditions.isHiddenShown) {
-            BiometricHelper.showBiometricPrompt("隐私保护", "您正试图查看受保护的段落", this, new BiometricHelper.AuthCallback() {
+            BiometricHelper.showBiometricPrompt(this,"隐私保护", "您正试图查看受保护的段落",  new BiometricHelper.AuthCallback() {
                 @Override
                 public void onSuccess() {
                     viewModel.setIsAuthed(true);
@@ -1182,7 +1182,7 @@ public class ReadActivity extends AppCompatActivity {
                 }
 
                 @Override
-                public void onError(int errCode, CharSequence errStr) {
+                public void onError(int errCode, @NonNull CharSequence errStr) {
                     if (errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                         conditions.isHiddenShown = true;
                         viewModel.setFilterConditions(conditions);

@@ -366,7 +366,7 @@ public class WriteActivity extends AppCompatActivity {
         binding.visibilityToggleBtn.setOnClickListener(view -> {
             WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
             if (viewModel.isNotAuthed() && !viewModel.isHiddenParagraphShown()) {
-                BiometricHelper.showBiometricPrompt("隐私保护", "您正试图查看受保护的段落", this, new BiometricHelper.AuthCallback() {
+                BiometricHelper.showBiometricPrompt(this, "隐私保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
                     @Override
                     public void onSuccess() {
                         viewModel.showHiddenParagraph(true);
@@ -375,7 +375,7 @@ public class WriteActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onError(int errCode, CharSequence errStr) {
+                    public void onError(int errCode, @NonNull CharSequence errStr) {
                         if (errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                             viewModel.showHiddenParagraph(true);
                             Toast.makeText(WriteActivity.this, "请设置锁屏验证方式以保护隐私段落", Toast.LENGTH_SHORT).show();
@@ -1408,7 +1408,7 @@ public class WriteActivity extends AppCompatActivity {
                     if ((i == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal() ||
                             paragraph.getPrivacyType() == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal()) &&
                             viewModel.isNotAuthed()) {
-                        BiometricHelper.showBiometricPrompt("隐私段落保护", "您正试图查看受保护的段落", this, new BiometricHelper.AuthCallback() {
+                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
                             @Override
                             public void onSuccess() {
                                 DiaryDb db = DiaryDb.getInstance(WriteActivity.this);
@@ -1424,7 +1424,7 @@ public class WriteActivity extends AppCompatActivity {
                             }
 
                             @Override
-                            public void onError(int errCode, CharSequence errStr) {
+                            public void onError(int errCode, @NonNull CharSequence errStr) {
                                 Toast.makeText(WriteActivity.this, errStr, Toast.LENGTH_SHORT).show();
                             }
 

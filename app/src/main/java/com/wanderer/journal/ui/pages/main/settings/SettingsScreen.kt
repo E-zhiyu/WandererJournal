@@ -105,7 +105,7 @@ fun SettingsScreen(
     if (showchangelog) {
         val changelog = rememberMarkdownState(CHANGELOG.replace("# ", "#### "))
         MarkdownDialog(
-            onDismiss = {showchangelog = false},
+            onDismiss = { showchangelog = false },
             onConfirm = null,
             cancelTitle = stringResource(R.string.close),
             message = changelog,
@@ -393,10 +393,10 @@ private fun SettingsContent(
                         showSnack("未能获取当前界面，无法进行身份验证")
                     } else {
                         BiometricHelper.showBiometricPrompt(
-                            title,
-                            "请验证您的身份",
-                            activity,
-                            object : BiometricHelper.AuthCallback {
+                            title = title,
+                            subTitle = "请验证您的身份",
+                            activity = activity,
+                            callback = object : BiometricHelper.AuthCallback {
                                 override fun onSuccess() {
                                     securityVm.setAuthSwitchOpen(targetChecked)
                                     showSnack(if (targetChecked) "已启用身份验证" else "已关闭身份验证")
