@@ -460,7 +460,7 @@ private fun AppNavDisplay(
             // 身份验证界面
             entry<ScreenNavKey.Auth> {
                 AuthScreen(
-                    onAuthSuccess = onNavigateBack
+                    onAuthSuccess = { backStack.remove(ScreenNavKey.Auth) } // TODO:考虑加上退出动画
                 )
             }
         }
