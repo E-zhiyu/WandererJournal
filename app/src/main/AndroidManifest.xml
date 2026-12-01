@@ -87,10 +87,6 @@
             android:parentActivityName=".ui.pages.role.RoleListActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ui.pages.AuthActivity"
-            android:exported="false"
-            android:launchMode="singleTop" />
-        <activity
             android:name=".ui.pages.life_note.LifeNoteListActivity"
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity"
