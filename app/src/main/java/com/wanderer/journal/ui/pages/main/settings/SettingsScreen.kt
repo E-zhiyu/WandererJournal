@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.pages.main.settings
 import android.content.res.Configuration
 import android.os.Build
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MenuDefaults
@@ -396,20 +397,21 @@ private fun SettingsContent(
                             title = title,
                             subTitle = "请验证您的身份",
                             activity = activity,
-                            callback = object : BiometricHelper.AuthCallback {
-                                override fun onSuccess() {
+                            callback = object : BiometricPrompt.AuthenticationCallback() {
+                                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                                     securityVm.setAuthSwitchOpen(targetChecked)
                                     showSnack(if (targetChecked) "已启用身份验证" else "已关闭身份验证")
                                 }
 
-                                override fun onError(errCode: Int, errStr: CharSequence) {
-                                    showSnack(errStr.toString())
-                                    if (errCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE || errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+                                override fun onAuthenticationError(
+                                    errorCode: Int,
+                                    errString: CharSequence
+                                ) {
+                                    showSnack(errString.toString())
+                                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE || errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                                         securityVm.setAuthSwitchOpen(false)
                                     }
                                 }
-
-                                override fun onFailed() {}
                             }
                         )
                     }

@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
 import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
@@ -366,26 +367,22 @@ public class WriteActivity extends AppCompatActivity {
         binding.visibilityToggleBtn.setOnClickListener(view -> {
             WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
             if (viewModel.isNotAuthed() && !viewModel.isHiddenParagraphShown()) {
-                BiometricHelper.showBiometricPrompt(this, "隐私保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
+                BiometricHelper.showBiometricPrompt(this, "隐私保护", "您正试图查看受保护的段落", new BiometricPrompt.AuthenticationCallback() {
                     @Override
-                    public void onSuccess() {
+                    public void onAuthenticationSucceeded(BiometricPrompt.@org.jspecify.annotations.NonNull AuthenticationResult result) {
                         viewModel.showHiddenParagraph(true);
                         Toast.makeText(WriteActivity.this, "已显示受保护的段落", Toast.LENGTH_SHORT).show();
                         viewModel.setIsAuthed(true);
                     }
 
                     @Override
-                    public void onError(int errCode, @NonNull CharSequence errStr) {
-                        if (errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+                    public void onAuthenticationError(int errorCode, @org.jspecify.annotations.NonNull CharSequence errString) {
+                        if (errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                             viewModel.showHiddenParagraph(true);
                             Toast.makeText(WriteActivity.this, "请设置锁屏验证方式以保护隐私段落", Toast.LENGTH_SHORT).show();
                         } else {
-                            Toast.makeText(WriteActivity.this, errStr, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(WriteActivity.this, errString, Toast.LENGTH_SHORT).show();
                         }
-                    }
-
-                    @Override
-                    public void onFailed() {
                     }
                 });
             } else {
@@ -1408,9 +1405,9 @@ public class WriteActivity extends AppCompatActivity {
                     if ((i == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal() ||
                             paragraph.getPrivacyType() == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal()) &&
                             viewModel.isNotAuthed()) {
-                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
+                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricPrompt.AuthenticationCallback() {
                             @Override
-                            public void onSuccess() {
+                            public void onAuthenticationSucceeded(BiometricPrompt.@org.jspecify.annotations.NonNull AuthenticationResult result) {
                                 DiaryDb db = DiaryDb.getInstance(WriteActivity.this);
                                 disposable.add(db.paragraphDao().updatePrivacyTypeCompletable(paragraph.getParagraphId(), i)
                                         .observeOn(AndroidSchedulers.mainThread())
@@ -1424,12 +1421,8 @@ public class WriteActivity extends AppCompatActivity {
                             }
 
                             @Override
-                            public void onError(int errCode, @NonNull CharSequence errStr) {
-                                Toast.makeText(WriteActivity.this, errStr, Toast.LENGTH_SHORT).show();
-                            }
-
-                            @Override
-                            public void onFailed() {
+                            public void onAuthenticationError(int errorCode, @org.jspecify.annotations.NonNull CharSequence errString) {
+                                Toast.makeText(WriteActivity.this, errString, Toast.LENGTH_SHORT).show();
                             }
                         });
                     } else {

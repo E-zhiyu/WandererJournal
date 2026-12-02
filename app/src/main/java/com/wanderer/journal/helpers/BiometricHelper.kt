@@ -1,5 +1,6 @@
 package com.wanderer.journal.helpers
 
+import android.annotation.SuppressLint
 import android.util.Log
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -10,22 +11,6 @@ import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import java.util.concurrent.Executor
 
 object BiometricHelper {
-    interface AuthCallback {
-        /** 验证成功回调 */
-        fun onSuccess()
-
-        /**
-         * 验证出错回调
-         *
-         * @param errCode 错误代码，详见 [BiometricPrompt] 中的静态错误代码
-         * @param errStr  错误提示
-         */
-        fun onError(errCode: Int, errStr: CharSequence)
-
-        /** 验证失败回调 */
-        fun onFailed()
-    }
-
     /**
      * 进行身份验证
      *
@@ -34,44 +19,21 @@ object BiometricHelper {
      * @param activity 需要弹出身份验证对话框的活动界面
      * @param callback 身份验证回调
      */
+    @SuppressLint("WrongConstant")
     @JvmStatic
     fun showBiometricPrompt(
         activity: FragmentActivity,
         title: String,
         subTitle: String = activity.getString(R.string.biometric_subtitle),
-        callback: AuthCallback
+        callback: BiometricPrompt.AuthenticationCallback
     ) {
         // 获取主线程执行器
         val executor: Executor = ContextCompat.getMainExecutor(activity)
 
         // 定义验证结果回调
-        fun getBiometricPrompt(
-            activity: FragmentActivity,
-            callback: AuthCallback,
-            executor: Executor
-        ): BiometricPrompt {
-            val authCallback = object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    super.onAuthenticationError(errorCode, errString)
-                    callback.onError(errorCode, errString)
-                }
+        val biometricPrompt = BiometricPrompt(activity, executor, callback)
 
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    super.onAuthenticationSucceeded(result)
-                    callback.onSuccess()
-                }
-
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    callback.onFailed()
-                }
-            }
-
-            return BiometricPrompt(activity, executor, authCallback)
-        }
-
-        val biometricPrompt = getBiometricPrompt(activity, callback, executor)
-
+        // 获取是否可以进行身份验证的结果
         val biometricManager = BiometricManager.from(activity)
         val result = biometricManager.canAuthenticate(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or
@@ -114,7 +76,7 @@ object BiometricHelper {
                     activity.getString(R.string.biometric_error_other)
                 }
             }
-            callback.onError(result, errTip)
+            callback.onAuthenticationError(result, errTip)
         }
     }
 }

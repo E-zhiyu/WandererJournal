@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
 import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.util.Pair;
@@ -1021,9 +1022,9 @@ public class ReadActivity extends AppCompatActivity {
                     if ((i == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal() ||
                             paragraph.getPrivacyType() == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal()) &&
                             viewModel.isNotAuthed()) {
-                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricHelper.AuthCallback() {
+                        BiometricHelper.showBiometricPrompt(this, "隐私段落保护", "您正试图查看受保护的段落", new BiometricPrompt.AuthenticationCallback() {
                             @Override
-                            public void onSuccess() {
+                            public void onAuthenticationSucceeded(BiometricPrompt.@org.jspecify.annotations.NonNull AuthenticationResult result) {
                                 DiaryDb db = DiaryDb.getInstance(ReadActivity.this);
                                 disposable.add(db.paragraphDao().updatePrivacyTypeCompletable(paragraph.getParagraphId(), i)
                                         .observeOn(AndroidSchedulers.mainThread())
@@ -1037,12 +1038,8 @@ public class ReadActivity extends AppCompatActivity {
                             }
 
                             @Override
-                            public void onError(int errCode, @NonNull CharSequence errStr) {
-                                Toast.makeText(ReadActivity.this, errStr, Toast.LENGTH_SHORT).show();
-                            }
-
-                            @Override
-                            public void onFailed() {
+                            public void onAuthenticationError(int errorCode, @org.jspecify.annotations.NonNull CharSequence errString) {
+                                Toast.makeText(ReadActivity.this, errString, Toast.LENGTH_SHORT).show();
                             }
                         });
                     } else {
@@ -1172,9 +1169,9 @@ public class ReadActivity extends AppCompatActivity {
         ReadViewModel viewModel = new ViewModelProvider(this).get(ReadViewModel.class);
         FilterConditions conditions = viewModel.getFilterConditions();
         if (viewModel.isNotAuthed() && !conditions.isHiddenShown) {
-            BiometricHelper.showBiometricPrompt(this,"隐私保护", "您正试图查看受保护的段落",  new BiometricHelper.AuthCallback() {
+            BiometricHelper.showBiometricPrompt(this, "隐私保护", "您正试图查看受保护的段落", new BiometricPrompt.AuthenticationCallback()  {
                 @Override
-                public void onSuccess() {
+                public void onAuthenticationSucceeded(BiometricPrompt.@org.jspecify.annotations.NonNull AuthenticationResult result) {
                     viewModel.setIsAuthed(true);
                     conditions.isHiddenShown = true;
                     viewModel.setFilterConditions(conditions);
@@ -1182,18 +1179,14 @@ public class ReadActivity extends AppCompatActivity {
                 }
 
                 @Override
-                public void onError(int errCode, @NonNull CharSequence errStr) {
-                    if (errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+                public void onAuthenticationError(int errorCode, @org.jspecify.annotations.NonNull CharSequence errString) {
+                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                         conditions.isHiddenShown = true;
                         viewModel.setFilterConditions(conditions);
                         Toast.makeText(ReadActivity.this, "请设置锁屏验证方式以保护隐私段落", Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(ReadActivity.this, errStr, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ReadActivity.this, errString, Toast.LENGTH_SHORT).show();
                     }
-                }
-
-                @Override
-                public void onFailed() {
                 }
             });
         } else {

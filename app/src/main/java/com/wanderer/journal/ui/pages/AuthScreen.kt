@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -109,30 +110,33 @@ fun AuthScreen(
         BiometricHelper.showBiometricPrompt(
             title = "您已启用身份验证",
             activity = activity,
-            callback = object : BiometricHelper.AuthCallback {
-                override fun onSuccess() {
+            callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     isPrompting = false
                     AuthState.lastSuccessTimeMillis = System.currentTimeMillis()
                     onAuthSuccess()
                 }
 
-                override fun onError(errCode: Int, errStr: CharSequence) {
+                override fun onAuthenticationError(
+                    errorCode: Int,
+                    errString: CharSequence
+                ) {
                     isPrompting = false
                     Log.w(LogTags.AUTH_ACTIVITY.n(), "身份验证出错")
 
-                    if (errCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
-                        errCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
+                        errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
                     ) {
                         // 设备无锁屏/不支持生物验证时关闭身份验证，否则用户可能无法进入 APP
-                        showSnack("$errStr，$authAutoClosedTip")
+                        showSnack("${errString}，${authAutoClosedTip}")
                         securityViewModel.setAuthSwitchOpen(false)
                         onAuthSuccess() // 关闭验证后视为通过，直接进入
                     } else {
-                        showSnack(errStr.toString())
+                        showSnack(errorCode.toString())
                     }
                 }
 
-                override fun onFailed() {
+                override fun onAuthenticationFailed() {
                     failCount++
 
                     val leftRetryCount = MAX_FAIL_COUNT - failCount
