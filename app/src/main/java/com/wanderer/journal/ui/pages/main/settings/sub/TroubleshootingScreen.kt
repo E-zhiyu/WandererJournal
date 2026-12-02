@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
@@ -75,11 +75,11 @@ fun TroubleshootingItem(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
+        Spacer(modifier = Modifier.height(Interval.DefaultPadding))
         Text(
             text = stringResource(id = questionResId),
             style = MaterialTheme.typography.titleMedium
         )
-        Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = stringResource(id = answerResId),
             style = MaterialTheme.typography.bodyMedium,
