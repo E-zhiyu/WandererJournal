@@ -358,15 +358,6 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
 
 /**
  * 返回栈 → 界面。
- *
- * 每个路由对应的界面只在这里定义一次，产出的 [NavEntry] 已经套好装饰器：
- * - SaveableStateHolder 装饰器：让各页面里的 `rememberSaveable` 在切走后仍能恢复；
- * - ViewModelStore 装饰器：每个页面拥有独立的 ViewModelStore，出栈时随之销毁，
- *   与 Navigation 2 中「每个 NavBackStackEntry 一个 ViewModelStore」的语义一致。
- *
- * 之所以把这份列表提到 [NavDisplay] 外面，是因为列表本身要按返回栈增量计算：
- * `rememberDecoratedNavEntries` 会根据栈内容复用已有 entry、只给新入栈的界面套装饰器，
- * 装饰器状态（滚动位置、ViewModel……）因此只有一份，预测性返回露出来的界面和真实界面完全一致。
  */
 @Composable
 private fun rememberScreenEntries(

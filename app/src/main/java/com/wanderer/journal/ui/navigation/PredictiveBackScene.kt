@@ -37,9 +37,6 @@ internal const val PUSH_DURATION = 250
 
 /**
  * 入栈时旧界面同时向左让出的距离（占屏宽的比例）。
- *
- * 纯右滑入会让新界面像「贴在旧界面上滑」，没有纵深感；旧界面同步往左退 1/3 屏，
- * 两层就有了前后关系。这也是 `NavDisplay` 自带过渡的观感，改成场景自己播之后要补回来。
  */
 private const val PUSH_OUT_SCREEN_FRACTION = 1f / 3f
 
@@ -48,30 +45,16 @@ internal const val MIN_SCALE = 0.85f
 
 /**
  * 上一级界面遮罩的初始不透明度（手势刚开始时最暗）。
- *
- * 遮罩由两段组成（见 [scrimAt] 与 `PredictiveBackHost` 里的飞出动画）：
- * 手势阶段从 [BACKGROUND_SCRIM_ALPHA] 缓降到一半，松手飞出阶段再平滑淡到完全透明。
- * 觉得太深/太浅就调这里。
  */
 internal const val BACKGROUND_SCRIM_ALPHA = 0.8f
 
 /**
  * 没有手势方向信息时使用的边缘。
- *
- * 取 [BackEventCompat.EDGE_LEFT]，即以**右边缘**为锚点缩小、向**右**飞出，
- * 这样锚点、露出侧与飞出方向自洽（露出在左、向右退场），
- * 也符合系统「返回 = 界面向右退场」的默认约定。
- *
- * 会走到这里的情况：点击顶栏返回箭头、**三键导航的返回键**、
- * 以及上一次手势被取消后残留的方向。
  */
 internal const val FALLBACK_EDGE = BackEventCompat.EDGE_LEFT
 
 /**
  * 手势阶段（progress 0 → 1）遮罩应有的不透明度：从 [BACKGROUND_SCRIM_ALPHA] 缓降到它的一半。
- *
- * 只降一半是有意为之：手指抬起后 progress 就不动了，剩下的那一半交给飞出动画淡掉，
- * 才不会出现「飞出结束时遮罩还挂着、背景突然跳亮」。
  */
 internal fun scrimAt(progress: Float) = BACKGROUND_SCRIM_ALPHA * (1f - progress * 0.5f)
 
@@ -80,10 +63,6 @@ private val RevealCornerShape = RoundedCornerShape(Radius.XLarge)
 
 /**
  * 预测性返回手势的实时状态。
- *
- * 写入方只有两个：[PredictiveBackHost] 里的返回回调（跟随系统给的手势进度），
- * 以及它启动的飞出/回弹动画。读取方是场景的绘制阶段——
- * 所有字段都在 `graphicsLayer` / `drawBehind` 的 lambda 里读，因此每帧只重绘、不触发重组。
  */
 @Stable
 internal class PredictiveBackSceneState {
@@ -99,12 +78,6 @@ internal class PredictiveBackSceneState {
 
     /**
      * 入栈动画的进度：0 = 刚入栈的界面整个还在右侧屏外，1 = 已经停到位（没有动画在进行）。
-     *
-     * 由「正在播入栈动画的那一层」写、其余层只读，因为它要同时解决两件事：
-     * - 小于 1 时，下面那一层还露在外面，**必须绘制**（否则入栈动画期间下层是空白）；
-     * - 下面那一层要按同一个进度向左让出 [PUSH_OUT_SCREEN_FRACTION] 个屏宽。
-     *
-     * 只有这一个进度源，两层才不会各播各的、出现错位。
      */
     var pushFraction by mutableFloatStateOf(1f)
 
@@ -116,11 +89,6 @@ internal class PredictiveBackSceneState {
 
     /**
      * 上一层界面黑色遮罩的不透明度。
-     *
-     * 不能直接用 `BACKGROUND_SCRIM_ALPHA * (1 - progress)` 现算：progress 只反映「手势进度」，
-     * 而手指松手后 progress 可能停在 0.2~0.8 的中间值不再变化，此时若再按 progress 取值，
-     * 遮罩就会一直停在半透明，直到动画结束的瞬间**突兀地亮一下**。
-     * 所以这里用独立状态：手势阶段跟随 progress，飞出阶段与 [exitFraction] 一起渐变到 0。
      */
     var scrimAlpha by mutableFloatStateOf(0f)
 
@@ -136,29 +104,6 @@ internal class PredictiveBackSceneState {
 
 /**
  * 预测性返回专用场景：把返回栈里的最后两层（上一层 + 当前层）画在**同一个**场景里。
- *
- * ### 为什么场景的 key 是常量
- *
- * Navigation 3 的画面由 `NavDisplay` 里的 `AnimatedContent` 承担，而它的每个
- * 「场景」占一个独立的组合槽位（槽位按 `Scene.key` 区分）。如果 key 跟着栈顶界面走，
- * 那么每入栈 / 出栈一次，整个场景就要换一个槽位重新组合 —— 对上一层界面来说就是
- * 「组合树 + 显示列表全部重建」。实测本项目的主界面（含三个 Pager 页面的重界面）
- * 重建一次要 130~260ms，无论把它放在手势开始那一刻，还是入栈那一刻，都是肉眼可见的卡顿。
- *
- * 所以这里的 [key] 固定不变：`AnimatedContent` 认为始终是同一个场景，
- * 场景内容（以及每一层 `NavEntry` 的组合、`RenderNode`、显示列表）**一直复用**。
- * 栈变化时只是 [entries] 列表变了，帧内多一层 / 少一层而已。
- *
- * 代价是 NavDisplay 自己的场景过渡动画不再起作用（key 不变就不会有过渡），
- * 这也正是我们要的：
- * - 入栈：由各层自己的 [EntryLayer] 驱动（当前层从右侧滑入，上一层同时向左让出
- *   [PUSH_OUT_SCREEN_FRACTION] 个屏宽，两层共用同一个入栈进度）；
- * - 出栈：由 [PredictiveBackHost] 的飞出动画驱动，动画结束时界面已经在屏外，
- *   出栈只是把它从 [entries] 里去掉，屏幕上没有任何变化。
- *
- * 因为不存在「旧场景被保留一两帧」，出栈那一刻屏幕上不会再出现第二个「装着旧界面」的场景；
- * 再配合 [PredictiveBackHost] 那边「飞出后不复位、停在屏外」的做法，
- * 「退出界面闪帧」就失去了发生的条件。
  *
  * @param transforming 这一层场景是不是「正在缩小飞出」的那一层（手势进行中 / 飞出动画中）。
  * @param enterKey 需要播「从右侧滑入」的那个界面的 `contentKey`；其它界面（已经在栈里的）
@@ -208,8 +153,7 @@ internal class PredictiveBackScene<T : Any>(
     }
 
     override fun hashCode(): Int {
-        return (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) +
-                (enterKey?.hashCode() ?: 0)
+        return (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) + enterKey.hashCode()
     }
 
     override fun toString(): String =
@@ -316,14 +260,6 @@ private fun DrawScope.drawScrim(alpha: Float) {
  *
  * 只要返回栈里还有上一层，就把最后两层一起交给场景；场景的 key 是常量，
  * 所以这不会引起任何重建（详见 [PredictiveBackScene] 的说明）。
- *
- * ### 策略实例为什么要在状态变化时换一个新的
- *
- * `rememberSceneState` 用 `remember(sceneStrategies.toList(), decoratedEntries)` 缓存场景，
- * 也就是说场景只在「策略列表变了」或「返回栈变了」时才会重算。但手势开始并不改变返回栈，
- * 而 `transforming` 必须跟着手势走。于是让 [PredictiveBackHost] 用
- * `remember(state, state.revealing)` 创建策略：手势一开始就换一个**新实例**，
- * `remember` 的 key 随之变化，场景才会重算。换实例这件事本身就是「请重算场景」的信号。
  *
  * @param pushed 读取「本次栈变化是不是入栈」（由 [PredictiveBackHost] 按栈深度变化判断）。
  *   用函数读取而不是构造参数，是因为策略实例在手势开始时才换新的，
