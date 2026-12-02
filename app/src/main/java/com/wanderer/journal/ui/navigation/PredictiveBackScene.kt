@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -203,19 +202,19 @@ internal class PredictiveBackScene<T : Any>(
         other as PredictiveBackScene<*>
 
         return key == other.key &&
-            entries == other.entries &&
-            transforming == other.transforming &&
-            enterKey == other.enterKey
+                entries == other.entries &&
+                transforming == other.transforming &&
+                enterKey == other.enterKey
     }
 
     override fun hashCode(): Int {
         return (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) +
-            (enterKey?.hashCode() ?: 0)
+                (enterKey?.hashCode() ?: 0)
     }
 
     override fun toString(): String =
         "PredictiveBackScene(entries=${entries.map { it.contentKey }}, " +
-            "transforming=$transforming, enterKey=$enterKey)"
+                "transforming=$transforming, enterKey=$enterKey)"
 }
 
 /**
@@ -256,13 +255,6 @@ private fun <T : Any> EntryLayer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 被上层完全盖住的时候不画：省掉一整屏的无用绘制，
-            // 同时它的组合与显示列表原样留着，手势开始时不用重建。
-            // 栈顶那一层当然要画——它是屏幕上唯一看得见的东西；
-            // 入栈动画期间上层还在从右侧滑进来，下面那层还露在外面，也必须画。
-            .drawWithContent {
-                if (isTop || transforming || state.pushFraction < 1f) drawContent()
-            }
             .graphicsLayer {
                 val slideIn = (1f - enter.value) * size.width
                 // 入栈时旧界面跟着向左让出 1/3 屏宽，和新界面的右滑入配成一对。
