@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -30,9 +31,18 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.wanderer.journal.auxiliary.classes.Radius
+import kotlinx.coroutines.launch
 
 /** 入栈时当前层从右侧滑入的时长 */
 internal const val PUSH_DURATION = 250
+
+/**
+ * 入栈时旧界面同时向左让出的距离（占屏宽的比例）。
+ *
+ * 纯右滑入会让新界面像「贴在旧界面上滑」，没有纵深感；旧界面同步往左退 1/3 屏，
+ * 两层就有了前后关系。这也是 `NavDisplay` 自带过渡的观感，改成场景自己播之后要补回来。
+ */
+private const val PUSH_OUT_SCREEN_FRACTION = 1f / 3f
 
 /** 手势进行到底时，当前界面最多缩小到多少 */
 internal const val MIN_SCALE = 0.85f
@@ -88,6 +98,17 @@ internal class PredictiveBackSceneState {
     /** 飞出进度，0 = 原位，1 = 完全移出屏幕 */
     var exitFraction by mutableFloatStateOf(0f)
 
+    /**
+     * 入栈动画的进度：0 = 刚入栈的界面整个还在右侧屏外，1 = 已经停到位（没有动画在进行）。
+     *
+     * 由「正在播入栈动画的那一层」写、其余层只读，因为它要同时解决两件事：
+     * - 小于 1 时，下面那一层还露在外面，**必须绘制**（否则入栈动画期间下层是空白）；
+     * - 下面那一层要按同一个进度向左让出 [PUSH_OUT_SCREEN_FRACTION] 个屏宽。
+     *
+     * 只有这一个进度源，两层才不会各播各的、出现错位。
+     */
+    var pushFraction by mutableFloatStateOf(1f)
+
     /** 锚点 Y 在内容高度中的比例（跟随手指） */
     var pivotYFraction by mutableFloatStateOf(0.5f)
 
@@ -110,6 +131,7 @@ internal class PredictiveBackSceneState {
         progress = 0f
         exitFraction = 0f
         scrimAlpha = 0f
+        pushFraction = 1f
     }
 }
 
@@ -130,7 +152,8 @@ internal class PredictiveBackSceneState {
  *
  * 代价是 NavDisplay 自己的场景过渡动画不再起作用（key 不变就不会有过渡），
  * 这也正是我们要的：
- * - 入栈：由每层自己的 [EntryLayer] 驱动（当前层从右侧滑入，上一层原地不动）；
+ * - 入栈：由各层自己的 [EntryLayer] 驱动（当前层从右侧滑入，上一层同时向左让出
+ *   [PUSH_OUT_SCREEN_FRACTION] 个屏宽，两层共用同一个入栈进度）；
  * - 出栈：由 [PredictiveBackHost] 的飞出动画驱动，动画结束时界面已经在屏外，
  *   出栈只是把它从 [entries] 里去掉，屏幕上没有任何变化。
  *
@@ -214,7 +237,20 @@ private fun <T : Any> EntryLayer(
     // 用 remember 记住：栈之后再有变化（手势、再入栈）也不会重置它。
     val enter = remember { Animatable(if (enterFromRight) 0f else 1f) }
     LaunchedEffect(enter) {
-        if (enterFromRight) enter.animateTo(1f, tween(PUSH_DURATION, easing = FastOutSlowInEasing))
+        if (!enterFromRight) return@LaunchedEffect
+        try {
+            // 先落地再把每一帧上报：否则动画第一帧可能读到旧的 1，
+            // 下层会晚一帧才开始画 / 才开始左移。
+            state.pushFraction = 0f
+            // 每一帧都把进度上报给场景。下面那一层要靠它判断「自己是否还露在外面」
+            // （pushFraction < 1 就得画）以及「该向左让出多少」。
+            launch { snapshotFlow { enter.value }.collect { state.pushFraction = it } }
+            enter.animateTo(1f, tween(PUSH_DURATION, easing = FastOutSlowInEasing))
+        } finally {
+            // 动画走完，或者动画还没走完这一层就被出栈（协程被取消），
+            // 都要把进度收回到 1，否则场景会一直以为「还有界面在滑入」，下层白白一直画。
+            state.pushFraction = 1f
+        }
     }
 
     Box(
@@ -222,14 +258,24 @@ private fun <T : Any> EntryLayer(
             .fillMaxSize()
             // 被上层完全盖住的时候不画：省掉一整屏的无用绘制，
             // 同时它的组合与显示列表原样留着，手势开始时不用重建。
-            // 栈顶那一层当然要画——它是屏幕上唯一看得见的东西。
+            // 栈顶那一层当然要画——它是屏幕上唯一看得见的东西；
+            // 入栈动画期间上层还在从右侧滑进来，下面那层还露在外面，也必须画。
             .drawWithContent {
-                if (isTop || transforming || enter.value < 1f) drawContent()
+                if (isTop || transforming || state.pushFraction < 1f) drawContent()
             }
             .graphicsLayer {
                 val slideIn = (1f - enter.value) * size.width
+                // 入栈时旧界面跟着向左让出 1/3 屏宽，和新界面的右滑入配成一对。
+                // 只在入栈动画进行中生效：动画一结束它就被完全盖住了，归位看不见；
+                // 但必须归位——否则手势开始时它重新露出来，右边会缺掉 1/3。
+                val pushOut =
+                    if (!isTop && !transforming && state.pushFraction < 1f) {
+                        -state.pushFraction * size.width * PUSH_OUT_SCREEN_FRACTION
+                    } else {
+                        0f
+                    }
                 if (!isTop || !transforming) {
-                    translationX = slideIn
+                    translationX = slideIn + pushOut
                     return@graphicsLayer
                 }
                 val progress = state.progress
