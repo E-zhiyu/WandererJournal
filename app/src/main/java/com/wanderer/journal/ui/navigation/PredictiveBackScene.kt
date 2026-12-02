@@ -1,27 +1,38 @@
 package com.wanderer.journal.ui.navigation
 
 import androidx.activity.BackEventCompat
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.wanderer.journal.auxiliary.classes.Radius
+
+/** 入栈时当前层从右侧滑入的时长 */
+internal const val PUSH_DURATION = 250
 
 /** 手势进行到底时，当前界面最多缩小到多少 */
 internal const val MIN_SCALE = 0.85f
@@ -62,8 +73,8 @@ private val RevealCornerShape = RoundedCornerShape(Radius.XLarge)
  * 预测性返回手势的实时状态。
  *
  * 写入方只有两个：[PredictiveBackHost] 里的返回回调（跟随系统给的手势进度），
- * 以及它启动的飞出/回弹动画。读取方是 [PredictiveBackScene] 的绘制阶段——
- * 所有字段都在 `graphicsLayer` 的 lambda 里读，因此每帧只重绘、不触发重组。
+ * 以及它启动的飞出/回弹动画。读取方是场景的绘制阶段——
+ * 所有字段都在 `graphicsLayer` / `drawBehind` 的 lambda 里读，因此每帧只重绘、不触发重组。
  */
 @Stable
 internal class PredictiveBackSceneState {
@@ -103,86 +114,60 @@ internal class PredictiveBackSceneState {
 }
 
 /**
- * 预测性返回专用场景：可以在同一个场景里同时渲染「上一层」和「当前层」。
+ * 预测性返回专用场景：把返回栈里的最后两层（上一层 + 当前层）画在**同一个**场景里。
  *
- * 这是「露出上一级界面」能作为**真实 Composable** 实现的关键。Navigation 3 的
- * [Scene] 本来就允许一个场景里放多个 [NavEntry]（官方注释称之为 multi-pane），而
- * `NavDisplay` 只在场景切换时才用 `AnimatedContent` 同时渲染新旧两个场景；
- * 把两层塞进同一个场景，就等于让 `NavDisplay` 自己在正常渲染流程里把上一层画出来。
+ * ### 为什么场景的 key 是常量
  *
- * 这样做带来了两个别处拿不到的好处：
- * 1. 上一层界面走的是同一套 `NavEntryDecorator`（SaveableStateHolder / ViewModelStore），
- *    所以它的滚动位置、输入框内容、ViewModel 数据与离开时完全一致，而不是一张可能过期的位图；
- * 2. 出栈那一刻，上一层会从本场景搬到「新的单层场景」里，而 [Scene] 的内容包裹在
- *    `SceneSetupNavEntryDecorator` 的 `movableContentOf` 槽位里——搬的是**同一份组合树**，
- *    既不会因为同一 contentKey 被组合两次而崩溃（`SaveableStateHolder` 的 key 唯一性约束），
- *    也不需要从头重组一遍（那会空屏一两百毫秒）。
+ * Navigation 3 的画面由 `NavDisplay` 里的 `AnimatedContent` 承担，而它的每个
+ * 「场景」占一个独立的组合槽位（槽位按 `Scene.key` 区分）。如果 key 跟着栈顶界面走，
+ * 那么每入栈 / 出栈一次，整个场景就要换一个槽位重新组合 —— 对上一层界面来说就是
+ * 「组合树 + 显示列表全部重建」。实测本项目的主界面（含三个 Pager 页面的重界面）
+ * 重建一次要 130~260ms，无论把它放在手势开始那一刻，还是入栈那一刻，都是肉眼可见的卡顿。
  *
- * 只有 [entries] 长度为 2 时才是「露出手势」状态：此时
- * `entries[0]` 是上一层（铺满、压一层黑色遮罩），`entries[1]` 是当前层（缩小、飞出）。
- * 长度为 1 时就是普通场景，直接渲染唯一那一层，不做任何变换。
+ * 所以这里的 [key] 固定不变：`AnimatedContent` 认为始终是同一个场景，
+ * 场景内容（以及每一层 `NavEntry` 的组合、`RenderNode`、显示列表）**一直复用**。
+ * 栈变化时只是 [entries] 列表变了，帧内多一层 / 少一层而已。
+ *
+ * 代价是 NavDisplay 自己的场景过渡动画不再起作用（key 不变就不会有过渡），
+ * 这也正是我们要的：
+ * - 入栈：由每层自己的 [EntryLayer] 驱动（当前层从右侧滑入，上一层原地不动）；
+ * - 出栈：由 [PredictiveBackHost] 的飞出动画驱动，动画结束时界面已经在屏外，
+ *   出栈只是把它从 [entries] 里去掉，屏幕上没有任何变化。
+ *
+ * 因为不存在「旧场景被保留一两帧」，出栈那一刻屏幕上不会再出现第二个「装着旧界面」的场景；
+ * 再配合 [PredictiveBackHost] 那边「飞出后不复位、停在屏外」的做法，
+ * 「退出界面闪帧」就失去了发生的条件。
+ *
+ * @param transforming 这一层场景是不是「正在缩小飞出」的那一层（手势进行中 / 飞出动画中）。
+ * @param enterKey 需要播「从右侧滑入」的那个界面的 `contentKey`；其它界面（已经在栈里的）
+ *   直接停在原位。只在栈刚变的那一帧有值。
  */
 internal class PredictiveBackScene<T : Any>(
     override val key: Any,
     override val entries: List<NavEntry<T>>,
-    override val previousEntries: List<NavEntry<T>>,
     private val state: PredictiveBackSceneState,
+    private val transforming: Boolean,
+    private val enterKey: Any?,
 ) : Scene<T> {
 
     /**
-     * 场景内容。
-     *
-     * 注意这里**不读任何非 stable 状态**（`entries` 在场景重建时才会变），
-     * 手势过程中的缩放 / 位移 / 遮罩全部在 `graphicsLayer` 的 lambda 里读 [state]，
-     * 于是每次手指移动只重绘、不重组。
+     * 场景自己已经把整个栈画完了，不需要 `NavDisplay` 再为「按一次返回之后的样子」
+     * 另算一个场景（那份额外的场景只服务于它自带的预测性返回）。
      */
+    override val previousEntries: List<NavEntry<T>> = emptyList()
+
     override val content: @Composable () -> Unit = {
-        val background = entries.getOrNull(entries.lastIndex - 1)
-        val foreground = entries.last()
-
-        if (background == null) {
-            // 普通场景：只有一个界面，不需要任何额外的图层与遮罩
-            foreground.Content()
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // 底层：上一层界面 + 随返回进度褪去的黑色遮罩
-                Box(modifier = Modifier.fillMaxSize()) {
-                    background.Content()
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = state.scrimAlpha }
-                            .background(Color.Black)
+        Box(modifier = Modifier.fillMaxSize()) {
+            entries.forEachIndexed { index, entry ->
+                // 按 contentKey 固定槽位：栈变化时同一层不会被重建，只会被重新排布
+                key(entry.contentKey) {
+                    EntryLayer(
+                        entry = entry,
+                        isTop = index == entries.lastIndex,
+                        enterFromRight = entry.contentKey == enterKey,
+                        state = state,
+                        transforming = transforming,
                     )
-                }
-
-                // 当前层：按手势进度缩小、松手后飞出
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val progress = state.progress
-                            val exit = state.exitFraction
-                            val scale = 1f - progress * (1f - MIN_SCALE)
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = if (state.swipeEdge == BackEventCompat.EDGE_LEFT) {
-                                exit * size.width
-                            } else {
-                                -exit * size.width
-                            }
-                            // 锚点：手势起始的对侧边缘 + 手指所在的 Y
-                            transformOrigin = TransformOrigin(
-                                if (state.swipeEdge == BackEventCompat.EDGE_LEFT) 1f else 0f,
-                                state.pivotYFraction,
-                            )
-                            // 圆角只在开始返回后出现：静止时仍是直角（不会裁掉屏幕四角），
-                            // 缩小后才是 [RevealCornerShape]，并且和界面一起缩放
-                            clip = progress > 0f
-                            shape = if (progress > 0f) RevealCornerShape else RectangleShape
-                        }
-                ) {
-                    foreground.Content()
                 }
             }
         }
@@ -196,49 +181,134 @@ internal class PredictiveBackScene<T : Any>(
 
         return key == other.key &&
             entries == other.entries &&
-            previousEntries == other.previousEntries
+            transforming == other.transforming &&
+            enterKey == other.enterKey
     }
 
     override fun hashCode(): Int {
-        return key.hashCode() * 31 + entries.hashCode() * 31 + previousEntries.hashCode() * 31
+        return (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) +
+            (enterKey?.hashCode() ?: 0)
     }
 
     override fun toString(): String =
-        "PredictiveBackScene(key=$key, entries=${entries.map { it.contentKey }})"
+        "PredictiveBackScene(entries=${entries.map { it.contentKey }}, " +
+            "transforming=$transforming, enterKey=$enterKey)"
+}
+
+/**
+ * 场景里的一层。
+ *
+ * 栈顶那一层参与手势变换（缩小 / 位移 / 圆角），下层原样铺满、必要时压一层遮罩。
+ * 所有会随手指变化的值都在绘制阶段读 [PredictiveBackSceneState]，手指移动只重绘、不重组。
+ */
+@Composable
+private fun <T : Any> EntryLayer(
+    entry: NavEntry<T>,
+    isTop: Boolean,
+    enterFromRight: Boolean,
+    state: PredictiveBackSceneState,
+    transforming: Boolean,
+) {
+    // 入栈进度：0 = 整个在右侧屏外，1 = 停到位。
+    // 只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1，不会多播动画。
+    // 用 remember 记住：栈之后再有变化（手势、再入栈）也不会重置它。
+    val enter = remember { Animatable(if (enterFromRight) 0f else 1f) }
+    LaunchedEffect(enter) {
+        if (enterFromRight) enter.animateTo(1f, tween(PUSH_DURATION, easing = FastOutSlowInEasing))
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // 被上层完全盖住的时候不画：省掉一整屏的无用绘制，
+            // 同时它的组合与显示列表原样留着，手势开始时不用重建。
+            // 栈顶那一层当然要画——它是屏幕上唯一看得见的东西。
+            .drawWithContent {
+                if (isTop || transforming || enter.value < 1f) drawContent()
+            }
+            .graphicsLayer {
+                val slideIn = (1f - enter.value) * size.width
+                if (!isTop || !transforming) {
+                    translationX = slideIn
+                    return@graphicsLayer
+                }
+                val progress = state.progress
+                val exit = state.exitFraction
+                val scale = 1f - progress * (1f - MIN_SCALE)
+                scaleX = scale
+                scaleY = scale
+                translationX = slideIn + if (state.swipeEdge == BackEventCompat.EDGE_LEFT) {
+                    exit * size.width
+                } else {
+                    -exit * size.width
+                }
+                // 锚点：手势起始的对侧边缘 + 手指所在的 Y
+                transformOrigin = TransformOrigin(
+                    if (state.swipeEdge == BackEventCompat.EDGE_LEFT) 1f else 0f,
+                    state.pivotYFraction,
+                )
+                // 圆角只在开始返回后出现：静止时仍是直角（不会裁掉屏幕四角），
+                // 缩小后才是 [RevealCornerShape]，并且和界面一起缩放
+                clip = progress > 0f
+                shape = if (progress > 0f) RevealCornerShape else RectangleShape
+            }
+    ) {
+        entry.Content()
+
+        // 遮罩：盖在非栈顶层上面（也就是被露出来的上一层），随手势进度变淡。
+        // 结构上一直存在，只有需要的时候才真的画，避免栈变化时增删节点。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    if (!isTop && transforming) drawScrim(state.scrimAlpha)
+                }
+        )
+    }
+}
+
+/** 画上一层界面的压暗遮罩。alpha 为 0 时直接跳过，不产生绘制指令。 */
+private fun DrawScope.drawScrim(alpha: Float) {
+    if (alpha <= 0f) return
+    drawRect(color = Color.Black, alpha = alpha.coerceIn(0f, 1f))
 }
 
 /**
  * 生成 [PredictiveBackScene] 的策略。
  *
- * 平时它就是「单层场景」，与 `SinglePaneSceneStrategy` 的行为一致；只有当
- * [PredictiveBackSceneState.revealing] 为 true（手势已经开始）时才把上一层一起纳入场景。
+ * 只要返回栈里还有上一层，就把最后两层一起交给场景；场景的 key 是常量，
+ * 所以这不会引起任何重建（详见 [PredictiveBackScene] 的说明）。
  *
- * 场景的 [Scene.key] 始终取栈顶界面的 `contentKey`，所以「露出上一层」不会让
- * `NavDisplay` 认为换了一个场景、也就不会播任何过渡动画——缩小、位移全是本场景自己画的。
- *
- * ### 策略实例为什么要在手势开始时换一个新的
+ * ### 策略实例为什么要在状态变化时换一个新的
  *
  * `rememberSceneState` 用 `remember(sceneStrategies.toList(), decoratedEntries)` 缓存场景，
- * 也就是说场景只在「策略列表变了」或「返回栈变了」时才会重算——而手势开始并不改变返回栈。
- * 于是让 [PredictiveBackHost] 用 `remember(state, state.revealing)` 创建策略：
- * 手势一开始就换一个**新的实例**，`remember` 的 key 随之变化，场景才会重算、
- * 上一层才会进入场景。换实例这件事本身就是「请重算场景」的信号。
+ * 也就是说场景只在「策略列表变了」或「返回栈变了」时才会重算。但手势开始并不改变返回栈，
+ * 而 `transforming` 必须跟着手势走。于是让 [PredictiveBackHost] 用
+ * `remember(state, state.revealing)` 创建策略：手势一开始就换一个**新实例**，
+ * `remember` 的 key 随之变化，场景才会重算。换实例这件事本身就是「请重算场景」的信号。
+ *
+ * @param pushed 读取「本次栈变化是不是入栈」（由 [PredictiveBackHost] 按栈深度变化判断）。
+ *   用函数读取而不是构造参数，是因为策略实例在手势开始时才换新的，
+ *   而入栈信息每帧都可能变，直接传值会读到上一帧的旧值。
  */
 internal class PredictiveBackSceneStrategy<T : Any>(
     private val state: PredictiveBackSceneState,
+    private val pushed: () -> Boolean,
 ) : SceneStrategy<T> {
 
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T> {
-        val visible = if (state.revealing && entries.size >= 2) {
-            entries.takeLast(2)
-        } else {
-            entries.takeLast(1)
-        }
         return PredictiveBackScene(
-            key = entries.last().contentKey,
-            entries = visible,
-            previousEntries = entries.dropLast(1),
+            key = SCENE_KEY,
+            entries = if (entries.size >= 2) entries.takeLast(2) else entries.takeLast(1),
             state = state,
+            transforming = state.revealing,
+            enterKey = if (entries.size >= 2 && pushed()) entries.last().contentKey else null,
         )
     }
 }
+
+/**
+ * 场景 key。故意是常量：`NavDisplay` 的 `AnimatedContent` 用它区分场景槽位，
+ * 固定下来才能让各层界面的组合与显示列表在栈变化时被复用而不是重建。
+ */
+private const val SCENE_KEY = "predictive-back"

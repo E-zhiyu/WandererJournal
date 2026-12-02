@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +23,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.scene.SceneStrategy
 import kotlinx.coroutines.launch
 
@@ -32,11 +35,11 @@ private const val EXIT_DURATION = 160
 private const val CANCEL_DURATION = 220
 
 /**
- * 飞出动画结束后，等 NavDisplay 把上一级界面接手过去再复位状态的帧数。
+ * 出栈时等 NavDisplay 把这层场景切换干净的帧数。
  *
- * 出栈之后上一层会从「双层场景」搬到「单层场景」，搬的是同一份组合树（`movableContentOf`
- * 的槽位），所以不需要像以前那样等它重组完。留两帧只是为了让这次场景切换彻底结束，
- * 避免复位时还有残影落在正在退场的旧场景上。
+ * 出栈后旧场景还会在 `AnimatedContent` 里被短暂保留（它已经被
+ * [PredictiveBackSceneState.exitFraction] 顶到屏幕外，看不到），留几帧再让
+ * `popWithoutAnimation` 复原，避免下一帧又有过渡时读到的还是旧值。
  */
 private const val SETTLE_FRAMES = 2
 
@@ -80,9 +83,10 @@ private const val SETTLE_FRAMES = 2
  * 只有当返回栈里还有上一层时才会接管手势，否则交给 `NavDisplay` / 系统自己处理
  * （栈底时即系统的「缩回桌面」动画）。
  *
- * @param hasPreviousScreen 返回栈里是否还有上一层。为 false 表示当前已经是栈底，
- *   此时不接管返回，交给系统。上一级界面本身不需要传进来——场景策略拿到的正是
- *   `NavDisplay` 那份已经套好装饰器的 entries 列表，上一层直接从那里面取。
+ * @param screenCount 返回栈的深度。等于 1 表示当前已经是栈底：此时不接管返回，交给系统。
+ *   上一级界面本身不需要传进来——场景策略拿到的正是 `NavDisplay` 那份已经套好装饰器的
+ *   entries 列表，上一层直接从那里面取。深度变化也用来判断这次栈变化是入栈还是出栈
+ *   （入栈时当前层要从右侧滑入，而这层动画现在由场景自己驱动）。
  * @param onPop 出栈一步（不带任何动画）
  * @param content 应用内容；第一个参数是必须传给 `NavDisplay` 的 `sceneStrategy`，
  *   第二个参数 `popWithoutAnimation` 为 true 表示这次出栈的过渡动画已经由本容器播完，
@@ -94,7 +98,7 @@ private const val SETTLE_FRAMES = 2
  */
 @Composable
 fun <T : Any> PredictiveBackHost(
-    hasPreviousScreen: Boolean,
+    screenCount: Int,
     onPop: () -> Unit,
     content: @Composable (sceneStrategy: SceneStrategy<T>, popWithoutAnimation: Boolean) -> Unit,
 ) {
@@ -102,8 +106,19 @@ fun <T : Any> PredictiveBackHost(
     val dispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val scope = rememberCoroutineScope()
 
-    /** 是否手势导航；三键导航下没有可靠的手势方向，飞出方向一律走 [FALLBACK_EDGE] */
-    val gestureNav = remember(view) { view.context.usesGestureNavigation() }
+    /**
+     * 是否手势导航；三键导航下没有可靠的手势方向，飞出方向一律走 [FALLBACK_EDGE]。
+     *
+     * 取成状态并在每次回到前台时重读：导航方式可以在系统设置里随时切换，
+     * 而 `remember(view)` 只在 View 换掉（Activity 重建）时才重算，
+     * 切换后不重建的情况下会一直沿用旧值，导致右缘起手的方向判断失效。
+     */
+    var gestureNav by remember(view) { mutableStateOf(view.context.usesGestureNavigation()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        gestureNav = view.context.usesGestureNavigation()
+    }
+
+    val hasPreviousScreen = screenCount > 1
 
     /** 回调会被 remember 住，onPop / hasPreviousScreen 必须走「最新值」 */
     val currentOnPop by rememberUpdatedState(onPop)
@@ -113,14 +128,32 @@ fun <T : Any> PredictiveBackHost(
     val state = remember { PredictiveBackSceneState() }
 
     /**
+     * 本次栈变化是不是「入栈」。
+     *
+     * 上一层现在一直待在场景里，所以入栈不能再用 `AnimatedContent` 平移整个场景
+     * （那样上一层会跟着从右边滑进来）。改由场景自己把当前层从右侧滑入，
+     * 这里只负责告诉它「这一层是刚入栈的」。
+     *
+     * 用「上一帧的深度」比较，故意让它滞后一帧：栈刚变的那一帧读到的是变化**前**的深度，
+     * 正好就是判断入栈需要的值；`SideEffect` 在组合结束后再把它追上，
+     * 之后场景若因为手势重算，`pushed()` 就是 false，不会重播入栈动画。
+     */
+    var lastScreenCount by remember { mutableIntStateOf(screenCount) }
+    val pushed = screenCount > lastScreenCount
+    SideEffect { lastScreenCount = screenCount }
+    val currentPushed = rememberUpdatedState(pushed)
+
+    /**
      * 交给 `NavDisplay` 的场景策略。
      *
      * key 里带上 [PredictiveBackSceneState.revealing]：手势一开始就换一个新实例，
-     * `NavDisplay` 内部 `rememberSceneState` 的 `remember` 因此重算场景，
-     * 上一层才会被纳入当前场景（详见 [PredictiveBackSceneStrategy] 的注释）。
+     * `NavDisplay` 内部 `rememberSceneState` 的 `remember` 因此重算场景
+     * （详见 [PredictiveBackSceneStrategy] 的注释）。
      */
     val sceneStrategy: SceneStrategy<T> =
-        remember(state, state.revealing) { PredictiveBackSceneStrategy(state) }
+        remember(state, state.revealing) {
+            PredictiveBackSceneStrategy(state) { currentPushed.value }
+        }
 
     /** 是否正在播放飞出动画，避免连点返回时重复触发 */
     var exiting by remember { mutableStateOf(false) }
@@ -211,9 +244,19 @@ fun <T : Any> PredictiveBackHost(
                 /**
                  * 播放飞出动画，并把返回栈退一步。
                  *
-                 * 顺序很关键：**先飞出 → 再出栈 → 等场景切换结束 → 最后复位状态**。
-                 * 出栈时上一层会从「双层场景」搬到「单层场景」，搬的是 `movableContentOf`
-                 * 里同一份组合树，所以不需要等它重组，也不会出现空帧。
+                 * 顺序很关键：**先飞出 → 停住（停在屏外）→ 把场景塌回单层 → 出栈**。
+                 *
+                 * 其中「停住」这一步是修「退出界面闪帧」的关键：场景的 key 虽然是常量（见
+                 * [PredictiveBackScene]），但「状态复位」和「出栈生效」并不在同一个绘制帧里——
+                 * 只要哪一帧先读到复位后的状态、却还挂着上一层界面，
+                 * [PredictiveBackSceneState.progress] / [PredictiveBackSceneState.exitFraction]
+                 * 变成 0 就会把刚刚飞出去的界面**重新画回屏幕正中央**，于是看到一次闪帧。
+                 * 所以这里把 `exitFraction` 固定为 1（永久停在屏外），
+                 * 复位推迟到下一次手势开始时再做（那时屏幕上已经没有它了）。
+                 *
+                 * `revealing` 则要在出栈**之前**清掉：清掉之后场景立刻塌回单层，
+                 * 出栈后新场景创建时 `transforming` 就是 false，新接手的界面不会再被
+                 * 上一次手势残留的缩放 / 位移作用到（三级栈返回时尤其明显）。
                  *
                  * 遮罩在这段动画里从当前值平滑淡到 0：手势松手后 progress 不再变化，
                  * 只靠 progress 驱动的遮罩会一直挂在那里，直到动画结束时突然跳亮。
@@ -232,16 +275,19 @@ fun <T : Any> PredictiveBackHost(
                         // 点返回箭头时没有手势进度，这里补上缩放，动作与手势松手一致
                         if (startedFromRest) state.progress = value
                     }
-                    state.scrimAlpha = 0f
 
-                    // 此刻旧界面已经完全移出屏幕，出栈看不到任何变化。
-                    // 用「无动画」出栈：NavDisplay 自己的滑动会和已经播完的飞出动画打架。
+                    // 界面已经完全移出屏幕。永久停在屏外 + 场景塌回单层，然后出栈。
+                    state.scrimAlpha = 0f
+                    state.progress = 0f
+                    state.exitFraction = 1f
+                    state.revealing = false
+
+                    // 用「无动画」出栈：NavDisplay 自己的滑动会和已经播完的飞出动画打架
                     popWithoutAnimation = true
                     currentOnPop()
 
-                    // 等这次场景切换彻底结束（上一层已经在新的单层场景里了）
+                    // 等 NavDisplay 把这层场景切换干净，再放开 popWithoutAnimation
                     repeat(SETTLE_FRAMES) { withFrameNanos { } }
-                    state.reset()
                     popWithoutAnimation = false
                 }
 

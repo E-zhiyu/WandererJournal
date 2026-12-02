@@ -344,7 +344,7 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
     )
 
     PredictiveBackHost(
-        hasPreviousScreen = entries.size > 1,
+        screenCount = entries.size,
         onPop = popBackStack,
     ) { sceneStrategy, popWithoutAnimation ->
         AppNavDisplay(
@@ -495,14 +495,10 @@ private fun AppNavDisplay(
         onBack = onBack,
         sceneStrategies = listOf(sceneStrategy),
         transitionSpec = {
-            if (initialState.key == targetState.key) {
-                // 场景没换，只是「露出上一层」开关被拨动（手势开始 / 取消）：
-                // 缩小、位移全部由场景自己画，这里不能再来一段滑动
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                slideInHorizontally(tween(NAV_TRANSITION_DURATION)) { it } togetherWith
-                        slideOutHorizontally(tween(NAV_TRANSITION_DURATION)) { -it / 3 }
-            }
+            // 入栈的滑动由 PredictiveBackScene 自己播：上一层现在和当前层待在同一个场景里，
+            // 交给 AnimatedContent 平移整个场景的话，已经停在原位的上一层会一起从右边滑进来。
+            // 场景没换（只是手势开关被拨动）时同样不能动。两种情况都走 None。
+            EnterTransition.None togetherWith ExitTransition.None
         },
         popTransitionSpec = {
             if (popWithoutAnimation) {
