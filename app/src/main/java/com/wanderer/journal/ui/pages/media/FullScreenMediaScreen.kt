@@ -25,6 +25,7 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -204,6 +205,106 @@ fun FullScreenMediaScreen(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackHostState) },
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
+                Box {
+                    ButtonGroup(
+                        modifier = Modifier.align(Alignment.Center),
+                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) }
+                    ) {
+                        customItem(
+                            buttonGroupContent = {
+                                IconButton(
+                                    onClick = {
+                                        val pos = pagerState.currentPage
+                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
+                                        scope.launch {
+                                            try {
+                                                val uri = uriStr.toUri()
+                                                val file =
+                                                    File(uri.path ?: error("无法获取文件路径"))
+                                                val ext =
+                                                    MimeTypeMap.getFileExtensionFromUrl(uriStr)
+                                                val mime = MimeTypeMap.getSingleton()
+                                                    .getMimeTypeFromExtension(ext.lowercase())
+                                                shareFile(context, file, mime ?: "*/*")
+                                            } catch (e: Exception) {
+                                                errorMessage = e.message ?: "分享失败"
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .background(
+                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                                            MaterialTheme.shapes.extraLarge
+                                        )
+                                        .align(Alignment.Center)
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.outline_share_24),
+                                        contentDescription = stringResource(R.string.btn_share),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val pos = pagerState.currentPage
+                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
+                                        scope.launch {
+                                            try {
+                                                saveMediaToGallery(context, uriStr.toUri())
+                                                snackHostState.showSnackbar(savedMessage)
+                                            } catch (e: Exception) {
+                                                errorMessage = e.message ?: "保存失败"
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .background(
+                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                                            MaterialTheme.shapes.extraLarge
+                                        )
+                                        .align(Alignment.Center)
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.outline_download_24),
+                                        contentDescription = stringResource(R.string.btn_save),
+                                    )
+                                }
+                            },
+                            menuContent = {}
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            val uriStr = uris.getOrNull(pagerState.currentPage)
+                                ?: return@IconButton
+                            val route = ScreenNavKey.MediaInfo(uri = uriStr)
+                            onNavigateInfo(route)
+                        },
+                        modifier = Modifier
+                            .padding(end = Interval.SidePadding)
+                            .background(
+                                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                                MaterialTheme.shapes.extraLarge
+                            )
+                            .align(Alignment.CenterEnd)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.outline_info_24),
+                            contentDescription = null,
+                        )
+                    }
+                }
+            }
+        },
         topBar = {
             AnimatedVisibility(
                 visible = controlsVisible,
@@ -283,106 +384,6 @@ fun FullScreenMediaScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
-                }
-            }
-
-            // 底部按钮组
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp)
-            ) {
-                Box {
-                    ButtonGroup(
-                        modifier = Modifier.align(Alignment.Center),
-                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) }
-                    ) {
-                        customItem(
-                            buttonGroupContent = {
-                                IconButton(
-                                    onClick = {
-                                        val pos = pagerState.currentPage
-                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
-                                        scope.launch {
-                                            try {
-                                                val uri = uriStr.toUri()
-                                                val file =
-                                                    File(uri.path ?: error("无法获取文件路径"))
-                                                val ext =
-                                                    MimeTypeMap.getFileExtensionFromUrl(uriStr)
-                                                val mime = MimeTypeMap.getSingleton()
-                                                    .getMimeTypeFromExtension(ext.lowercase())
-                                                shareFile(context, file, mime ?: "*/*")
-                                            } catch (e: Exception) {
-                                                errorMessage = e.message ?: "分享失败"
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .background(
-                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                            MaterialTheme.shapes.extraLarge
-                                        )
-                                        .align(Alignment.Center)
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.outline_share_24),
-                                        contentDescription = stringResource(R.string.btn_share),
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        val pos = pagerState.currentPage
-                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
-                                        scope.launch {
-                                            try {
-                                                saveMediaToGallery(context, uriStr.toUri())
-                                                snackHostState.showSnackbar(savedMessage)
-                                            } catch (e: Exception) {
-                                                errorMessage = e.message ?: "保存失败"
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .background(
-                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                            MaterialTheme.shapes.extraLarge
-                                        )
-                                        .align(Alignment.Center)
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.outline_download_24),
-                                        contentDescription = stringResource(R.string.btn_save),
-                                    )
-                                }
-                            },
-                            menuContent = {})
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val uriStr = uris.getOrNull(pagerState.currentPage)
-                                ?: return@IconButton
-                            val route = ScreenNavKey.MediaInfo(uri = uriStr)
-                            onNavigateInfo(route)
-                        },
-                        modifier = Modifier
-                            .padding(end = Interval.SidePadding)
-                            .background(
-                                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                MaterialTheme.shapes.extraLarge
-                            )
-                            .align(Alignment.CenterEnd)
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.outline_info_24),
-                            contentDescription = null,
-                        )
-                    }
                 }
             }
         }
