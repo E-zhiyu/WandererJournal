@@ -371,6 +371,7 @@ private fun SettingsContent(
             SettingClickableItem(
                 title = stringResource(id = R.string.media_list),
                 subtitle = "点击进入媒体文件列表",
+                // TODO:将副标题改为字符串资源
                 icon = painterResource(id = R.drawable.outline_perm_media_24),
                 normalRadius = Radius.BottomArray,
                 onClick = onSkipToMediaList

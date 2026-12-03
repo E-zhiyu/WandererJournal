@@ -170,7 +170,7 @@
     <string name="order_by_name">按名称排序</string>
     <string name="from_small_to_large">从小到大</string>
     <string name="from_large_to_small">从大到小</string>
-    <string name="auto_update_check">自动更新检测</string>
+    <string name="auto_update_check">自动检测更新</string>
     <string name="compress">压缩</string>
     <string name="media_not_linked">未关联</string>
     <string name="media_list_summary">共 %1$d 个媒体文件，其中 %2$d 个未关联</string>
