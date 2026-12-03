@@ -49,15 +49,12 @@ import com.wanderer.journal.auxiliary.enums.settings.RepositoryAddress
 import com.wanderer.journal.helpers.getVersionName
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
-import com.wanderer.journal.ui.navigation.SharedElementTransition
-import com.wanderer.journal.ui.pages.main.settings.SettingsTransitionKeys
-import com.wanderer.journal.ui.pages.main.settings.rememberSettingRowTransition
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
 fun AboutScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToTroubleshooting: (SharedElementTransition) -> Unit
+    onNavigateToTroubleshooting: () -> Unit
 ) {
     // 控制仓库地址弹窗的显示状态
     var showRepoDialog by remember { mutableStateOf(false) }
@@ -175,14 +172,11 @@ fun AboutScreen(
         // 4. 疑难解答卡片
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
-            // 这一行是转场起点 / 落点：疑难解答页从这张卡片长出来，返回时缩回这张卡片
-            val row = rememberSettingRowTransition(SettingsTransitionKeys.TROUBLESHOOTING)
             SettingItemCard(
-                modifier = row.modifier,
                 title = stringResource(id = R.string.troubleshooting),
                 subtitle = stringResource(id = R.string.help_solve_some_common_problems),
                 normalRadius = Radius.BottomArray,
-                onClick = { onNavigateToTroubleshooting(row.transition) }
+                onClick = onNavigateToTroubleshooting
             )
         }
     }
@@ -210,12 +204,11 @@ fun SettingItemCard(
     subtitle: String,
     normalRadius: Array<Dp> = Radius.SingleArray,
     leadingContent: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     PressableCard(
         onClick = { _ -> onClick() },
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         normalRadius = normalRadius
     ) {
         Row(
