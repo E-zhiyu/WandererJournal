@@ -5,7 +5,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -29,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,9 +73,9 @@ import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.LocalSharedTransitionScope
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
-import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_PUSH
+import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.navigation.push
 import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
@@ -335,8 +333,12 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
      */
     val navigateBack: () -> Unit = rememberAnimatedNavigateBack()
 
-    /** 打开新页面 */
-    val navigate: (ScreenNavKey) -> Unit = remember(backStack) { { route -> backStack.add(route) } }
+    /** 打开新页面（默认转场：右滑入 + 旧界面向左让出 1/3） */
+    val navigate: (ScreenNavKey) -> Unit = remember(backStack) { { route -> backStack.push(route) } }
+
+    /** 以共享元素转场打开新页面：新界面从 [SharedElementTransition.origin] 那块矩形长到整屏 */
+    val navigateShared: (ScreenNavKey, SharedElementTransition) -> Unit =
+        remember(backStack) { { route, transition -> backStack.push(route, transition) } }
 
     // 返回栈 → 界面的映射。套好装饰器的 NavEntry 列表交给 NavDisplay；
     // 预测性返回要露出的「上一层」也在这份列表里，由 PredictiveBackHost 提供的场景策略
@@ -345,6 +347,7 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
         backStack = backStack,
         appSettings = appSettings,
         onNavigate = navigate,
+        onNavigateShared = navigateShared,
         onNavigateBack = navigateBack,
     )
 
@@ -352,18 +355,12 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
         screenCount = entries.size,
         onPop = popBackStack,
     ) { sceneStrategy, popWithoutAnimation ->
-        // 共享元素转场的作用域：媒体列表 ↔ 全屏大图靠它「从缩略图长成整屏」。
-        // 必须包在 NavDisplay 外面——各层界面都在里面组合，共享元素的浮层要盖在它们之上。
-        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                AppNavDisplay(
-                    entries = entries,
-                    sceneStrategy = sceneStrategy,
-                    popWithoutAnimation = popWithoutAnimation,
-                    onBack = popBackStack,
-                )
-            }
-        }
+        AppNavDisplay(
+            entries = entries,
+            sceneStrategy = sceneStrategy,
+            popWithoutAnimation = popWithoutAnimation,
+            onBack = popBackStack,
+        )
     }
 }
 
@@ -375,9 +372,15 @@ private fun rememberScreenEntries(
     backStack: NavBackStack<NavKey>,
     appSettings: AppSettings,
     onNavigate: (ScreenNavKey) -> Unit,
+    onNavigateShared: (ScreenNavKey, SharedElementTransition) -> Unit,
     onNavigateBack: () -> Unit,
 ): List<NavEntry<NavKey>> {
-    val provider: (NavKey) -> NavEntry<NavKey> = remember(appSettings, onNavigate, onNavigateBack) {
+    val provider: (NavKey) -> NavEntry<NavKey> = remember(
+        appSettings,
+        onNavigate,
+        onNavigateShared,
+        onNavigateBack,
+    ) {
         entryProvider {
 
             // 主界面
@@ -431,15 +434,15 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.MediaList> {
                 MediaListScreen(
                     onNavigateBack = onNavigateBack,
-                    onSkipToFullScreenMedia = { route -> onNavigate(route) }
+                    // 带转场入栈：全屏大图从被点的那一格「长」出来，退场时缩回那一格
+                    onSkipToFullScreenMedia = { route, transition ->
+                        onNavigateShared(route, transition)
+                    }
                 )
             }
 
             // 全屏媒体界面
-            entry<ScreenNavKey.FullScreenMedia>(
-                // 入场用共享元素转场：场景不再让这一层滑入，而是淡入 + 图像从缩略图展开
-                metadata = mapOf(SHARED_ELEMENT_PUSH to true),
-            ) { route ->
+            entry<ScreenNavKey.FullScreenMedia> { route ->
                 FullScreenMediaScreen(
                     onNavigateBack = onNavigateBack,
                     onNavigateInfo = { info -> onNavigate(info) },

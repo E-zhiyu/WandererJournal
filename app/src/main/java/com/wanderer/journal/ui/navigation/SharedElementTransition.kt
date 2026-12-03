@@ -1,144 +1,194 @@
 package com.wanderer.journal.ui.navigation
 
-import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
 
-/**
- * 共享元素转场（`SharedTransitionLayout`）在这套导航里的接线。
+/*
+ * 共享元素转场（Navigation 3）的使用手册。
  *
- * 常规用法是把 `NavDisplay` 包进 `SharedTransitionLayout`，然后从
- * `LocalNavAnimatedContentScope` 拿 `AnimatedVisibilityScope`——
- * 但本项目为了让「上一层常驻、不重建」，场景的 key 是常量，`NavDisplay` 内部的
- * `AnimatedContent` 因此从不播过渡，那一层也就永远停在「可见且已稳定」的状态：
- * 两个同名共享元素都算「目标」，框架无法判断谁该长成谁。
+ * ## 一、两步就能用
  *
- * 所以这里不借用 `NavDisplay` 的作用域，而是给每个需要参与共享元素的界面自建一条
- * 只提供播放进度的 `Transition`（见 [rememberSharedElementScope]），
- * 由界面自己决定「我现在是可见还是已经退场」。
+ * 1. 源界面在**点击那一刻**描述「从哪儿来、回哪儿去」：
+ *    ```kotlin
+ *    onOpenDetail(
+ *        Detail(id),
+ *        SharedElementTransition(
+ *            key = id,                                   // 共享元素身份
+ *            origin = { grid.targetOf(id) },             // 入场起点（根坐标）
+ *            home = { element -> grid.targetOf(element) },// 退场落点（可随内容变化）
+ *        ),
+ *    )
+ *    ```
+ * 2. 目标界面如果有「可切换的内容」，把当前展示的元素回报一次：
+ *    ```kotlin
+ *    val transition = LocalSharedElementTransition.current
+ *    LaunchedEffect(currentId) { transition?.focusedKey = currentId }
+ *    ```
+ *
+ * 入栈时用 [push] 带上它即可：整页从 `origin` 那块矩形长到整屏；退场时（手势松手或返回箭头）
+ * 又缩回 `home` 解析出来的矩形，而不是飞出屏幕。
+ *
+ * ## 二、不传就是普通转场
+ *
+ * `push(route)`（不传 `transition`）走默认的「右滑入 + 旧界面向左让出 1/3」；
+ * 即使传了，只要 `origin` 解析不到（例如列表还没测量完），也会自动降级成普通转场。
+ *
+ * ## 三、想接一个新界面时保留什么
+ *
+ * - 起点 / 落点必须是**根坐标**（`boundsInRoot()`），这样手势与转场用的是同一套坐标系；
+ * - 落点解析器要能在**目标内容变化后**重新给出答案（媒体列表就是按 uri 查格子的矩形，
+ *   所以翻到第几张就缩回第几张）；
+ * - 目标界面里凡是「会随内容变化的元素」都要回报 [SharedElementTransition.focusedKey]，
+ *   否则退场永远回到点开时的那一个。
  */
 
 /**
- * 共享元素「展开 / 收起」的时长。
+ * 共享元素「展开 / 收回」的时长（毫秒）。
  *
- * 同时用于：共享元素自身的位置动画（[rememberSharedElementScope] 的过渡时长）
- * 与共享元素入场时这一层的淡入时长——两者必须一致，否则图像已经到位、背景还在淡。
+ * 入栈时新界面从这个时长里从源矩形长到整屏；退场时用同样的时长缩回落点。
  */
 const val SHARED_ELEMENT_DURATION = 300
 
 /**
- * 由 `SharedTransitionLayout` 提供的转场作用域。
+ * 导航转场用到的固定键。
  *
- * 不在 `SharedTransitionLayout` 里（例如 `@Preview`）时是 null，
- * 界面应当自行跳过共享元素修饰符。
+ * 所有「框架约定」的键都登记在这里，避免字符串散落在各处互相撞车；
+ * 需要给某类界面加新的转场标记时，也请在这里补一条并写清楚含义。
  */
-val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
-
-/**
- * `NavEntry.metadata` 的键：这个页面是以共享元素转场入场的。
- *
- * 有它时，场景不会让这一层从右侧滑入（那会和「图像从缩略图长到全屏」打架），
- * 而是让这一层淡入、把展开交给共享元素动画；同时下一层也不再向左让出 1/3。
- */
-const val SHARED_ELEMENT_PUSH = "shared-element-push"
-
-/** 这个界面是不是以共享元素转场入场的（由 [SHARED_ELEMENT_PUSH] 标记）。 */
-internal fun NavEntry<*>.isSharedElementPush(): Boolean = metadata[SHARED_ELEMENT_PUSH] == true
-
-/**
- * 「缩小归位」的落点：以共享元素入场的界面在退场时，整页收缩回出发时那个矩形。
- *
- * 出发的界面（例如媒体网格里的方格）在打开详情页时把自己的矩形记在这里，
- * [PredictiveBackScene] 在退场动画里据此把整页缩小、平移到这个矩形上，
- * 而不是像平时那样向手势对侧飞出屏幕。
- *
- * 生命周期跟着详情页走：详情页离开组合时清空，之后（回到列表、再退列表）
- * 一切照常走普通的预测性返回动画。
- */
-object SharedElementReturn {
-
-    /** 落点矩形（窗口 / 根坐标）；null = 当前没有需要「归位」的界面 */
-    var bounds: Rect? by mutableStateOf(null)
+object NavTransitionKeys {
 
     /**
-     * 内容（图片）的宽高比；<= 0 表示未知。
+     * `NavEntry.metadata` 的键：声明「这一层永远以共享元素转场入场」。
      *
-     * 归位的终点要和落点处缩略图的观感一致（缩略图是 `ContentScale.Crop`）：
-     * 只有知道图片比例，才能算出「缩小到多少时图片刚好铺满那一格」，
-     * 否则最后一帧会和缩略图对不上，出栈时跳一下。
+     * 值是 [SharedElementTransition]。适合起点固定、不需要每次点击重新测量的界面
+     * （例如从屏幕中心弹出的面板）；点击时才确定起点的界面（例如列表里的某一格）
+     * 请改用 [push] 的 `transition` 参数，两者等价。
      */
-    var aspect: Float by mutableFloatStateOf(0f)
+    const val SHARED_ELEMENT = "nav.transition.sharedElement"
+}
 
-    /** 清空落点，回到普通的退场动画 */
-    fun clear() {
-        bounds = null
-        aspect = 0f
+/**
+ * 一处「共享元素落点」：画面该长成 / 缩回到的那块矩形。
+ *
+ * @param bounds 矩形，**根坐标**（`boundsInRoot`）。窗口坐标与根坐标在这种全屏导航里
+ *   通常一致，但用根坐标能兼容被系统栏 / 输入法顶起的情况。
+ * @param aspect 内容的宽高比（宽 ÷ 高）；`<= 0` 表示未知，退化成「按宽度对齐」。
+ *   它决定退场最后一帧缩到多小——让内容刚好铺满 [bounds]，与缩略图的 `Crop` 对齐。
+ */
+@Immutable
+class SharedElementTarget(
+    val bounds: Rect,
+    val aspect: Float = 0f,
+)
+
+/**
+ * 一次共享元素转场的描述：**从哪儿来、回哪儿去**。
+ *
+ * 用法是给入栈动作带上它（见 [push]）：源界面提供 [origin]，目标界面通过
+ * [focusedKey] 回报自己当前展示的是哪个元素，退场时据此重新解析 [home]。
+ *
+ * 两种落点分开解析，是为了满足「退场回到**实际**位置」：
+ * 全屏看图时可能已经翻到了另一张，落点必须跟着翻页走，而不是停在点开的那一格。
+ *
+ * @param key 共享元素身份。源与目标用同一个值；`Any` 即可（uri、id、路由都行）。
+ * @param origin 入场起点。入栈那一刻读一次；返回 null 时退化为普通转场。
+ * @param home 退场落点。以「目标界面当前展示的元素」为参数读一次，
+ *   默认与 [origin] 相同（源与目标是同一个元素时不用写）。
+ */
+@Stable
+class SharedElementTransition(
+    val key: Any,
+    val origin: () -> SharedElementTarget?,
+    val home: (Any) -> SharedElementTarget? = { origin() },
+) {
+
+    /**
+     * 目标界面当前展示的元素身份，由目标界面写回（见 [LocalSharedElementTransition]）。
+     *
+     * null 表示目标界面还没表态，退场时按 [key] 解析落点。
+     */
+    var focusedKey: Any? by mutableStateOf(null)
+
+    /** 入场起点；null 表示这一层拿不到起点，只能当普通转场 */
+    fun originTarget(): SharedElementTarget? = origin()
+
+    /** 退场落点；null 表示落点已经不在（例如列表换了数据），退回普通飞出动画 */
+    fun homeTarget(): SharedElementTarget? = home(focusedKey ?: key)
+}
+
+/**
+ * 当前这一层所属的共享元素转场；这一层不是以共享元素入场的（或已经稳定）时为 null。
+ *
+ * 目标界面用它回报「我现在展示的是哪个元素」，翻页、切换内容时写回
+ * [SharedElementTransition.focusedKey]，退场落点就会跟着走。
+ */
+val LocalSharedElementTransition = compositionLocalOf<SharedElementTransition?> { null }
+
+/**
+ * 「哪一层带了哪种转场」的登记表。
+ *
+ * 转场是按**次**声明的（点这一格和点那一格落点不同），而 `NavEntry` 是静态的，
+ * 所以只能按栈深登记：入栈时写入第 `size + 1` 层，出栈时把更深的记录丢掉。
+ *
+ * 刻意不用 `mutableStateOf`：写入时机总与返回栈变化重合，栈一变就会重组，
+ * 不需要额外的通知。
+ */
+internal object NavTransitions {
+
+    private val byDepth = HashMap<Int, SharedElementTransition>()
+
+    /** 登记第 [depth] 层的转场；`null` 表示这一层走普通转场（同时抹掉同深度的旧记录） */
+    fun put(depth: Int, transition: SharedElementTransition?) {
+        if (transition == null) byDepth.remove(depth) else byDepth[depth] = transition
+    }
+
+    /** 读第 [depth] 层的转场 */
+    fun at(depth: Int): SharedElementTransition? = byDepth[depth]
+
+    /** 栈变浅到 [depth] 之后，丢掉更深层的记录 */
+    fun trimTo(depth: Int) {
+        if (byDepth.isEmpty()) return
+        byDepth.keys.filter { it > depth }.forEach(byDepth::remove)
     }
 }
 
 /**
- * 只提供播放进度的 [AnimatedVisibilityScope]。
+ * 入栈。
  *
- * `sharedBounds`（以及它带来的 `resizeMode` 缩放）必须挂在一个 [AnimatedVisibilityScope] 上，
- * 由那条过渡决定共享元素从哪一刻开始动、动多久；而本项目的页面由场景自己组合，
- * 外面没有 `AnimatedVisibility` 包着。这里直接用 [updateTransition] 造一条**只有状态、
- * 没有视觉效果**的过渡：不透明度、位移一概不动，只负责给共享元素的 bounds 动画计时。
+ * 带 [transition] 时用共享元素转场：新界面从 [SharedElementTransition.origin]
+ * 那块矩形长到整屏，退场时缩回落点。**不带**（或起点解析不到）时自动降级为
+ * 默认的「右滑入 + 旧界面向左让出 1/3」。
  *
- * @param visible 这个共享元素此刻是否「在场」。由 false 变 true 表示它正入场
- *   （bounds 会从同 key 的上一次位置动到当前位置），反之表示退场。
- * @param animateOnFirstComposition 首次组合时是否播一次入场。
- *   列表里的缩略图一开始就在场（false），全屏大图则是「一出现就要从缩略图长出来」（true）。
+ * ```kotlin
+ * // 普通入栈
+ * backStack.push(ScreenNavKey.About)
+ *
+ * // 共享元素入栈：从这一格长成整屏
+ * backStack.push(
+ *     ScreenNavKey.FullScreenMedia(uris, index),
+ *     SharedElementTransition(
+ *         key = uri,
+ *         origin = { grid.targetOf(uri) },
+ *         home = { element -> grid.targetOf(element.toString()) },
+ *     ),
+ * )
+ * ```
  */
-@SuppressLint("UnusedTransitionTargetStateParameter")
-@Composable
-fun rememberSharedElementScope(
-    visible: Boolean = true,
-    animateOnFirstComposition: Boolean = false,
-): AnimatedVisibilityScope {
-    val target = if (visible) EnterExitState.Visible else EnterExitState.PostExit
-    val transitionState = remember {
-        MutableTransitionState(
-            if (animateOnFirstComposition) EnterExitState.PreEnter else target
-        )
-    }
-    transitionState.targetState = target
-
-    val transition = rememberTransition(
-        transitionState = transitionState,
-        label = "shared-element"
-    )
-    // Transition 的时长是由它的子动画决定的。这条过渡上只有共享元素自己的 bounds 动画
-    // （由 `sharedBounds` 后挂上来），没有子动画时整段过渡会被压缩到一两帧里跑完——
-    // 所以挂一个只有时长意义的哑子动画，把过渡时长钉在 [SHARED_ELEMENT_DURATION]。
-    transition.animateFloat(
-        transitionSpec = { tween(SHARED_ELEMENT_DURATION) },
-        label = "shared-element-duration",
-    ) { 0f }
-    return remember(transition) { FixedVisibilityScope(transition) }
+fun <T : NavKey> NavBackStack<T>.push(route: T, transition: SharedElementTransition? = null) {
+    NavTransitions.put(size + 1, transition)
+    add(route)
 }
 
 /**
- * 只有 [AnimatedVisibilityScope.transition] 有意义的作用域。
- *
- * [AnimatedVisibilityScope.animateEnterExit] 保持接口默认实现（什么都不做）：
- * 共享元素的进/出场完全由 bounds 动画表达，不需要额外的淡入淡出。
+ * 这一层静态声明的共享元素转场（[NavTransitionKeys.SHARED_ELEMENT]）。
  */
-private class FixedVisibilityScope(
-    override val transition: Transition<EnterExitState>,
-) : AnimatedVisibilityScope
+internal fun NavEntry<*>.declaredSharedElement(): SharedElementTransition? =
+    metadata[NavTransitionKeys.SHARED_ELEMENT] as? SharedElementTransition

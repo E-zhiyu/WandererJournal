@@ -69,7 +69,7 @@ import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.navigation.SharedElementReturn
+import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.pages.main.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -115,15 +115,8 @@ fun FullScreenMediaScreen(
     // 控件显隐 + 淡入淡出
     var controlsVisible by remember { mutableStateOf(true) }
 
-    // 离开组合（被出栈）时收回共享元素状态：刚才展开的那一格恢复原位。
-    // 必须在缩略图重新可见之前清掉，否则它会再播一遍「从整屏缩回方格」的动画。
-    DisposableEffect(Unit) {
-        onDispose {
-            MediaSharedTransition.openedUri = null
-            // 归位落点也一并清掉：回到列表之后，再退列表就走普通的预测性返回动画
-            SharedElementReturn.clear()
-        }
-    }
+    // 这一次入栈所用的共享元素转场（不是共享元素入场时为 null）
+    val transition = LocalSharedElementTransition.current
 
     // 错误对话框
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -144,11 +137,11 @@ fun FullScreenMediaScreen(
         pageCount = { uris.size }
     )
 
-    // 退场归位只对「点开的那一张」成立：翻到别的图之后，网格里那一格已经不对应
-    // 屏幕上这张图了，宁可退回普通的飞出动画，也不要缩进一个装着别的照片的格子里。
-    val homeBounds = remember { SharedElementReturn.bounds }
-    LaunchedEffect(pagerState.currentPage) {
-        SharedElementReturn.bounds = if (pagerState.currentPage == initialPos) homeBounds else null
+    // 退场落点跟着翻页走：把「现在展示的是哪一张」回报给导航层，
+    // 于是翻到第几张就缩回第几张所在的格子（而不是点开时的那一格）。
+    val focusedUri = uris.getOrNull(pagerState.currentPage)
+    LaunchedEffect(focusedUri) {
+        if (focusedUri != null) transition?.focusedKey = focusedUri
     }
 
     var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
@@ -371,20 +364,7 @@ fun FullScreenMediaScreen(
                     model = uri.toUri(),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        // 只有「被点开的这一张」参与共享元素转场：它一出现就从列表里的
-                        // 那一格长到整屏。翻到别的图时不再挂这个修饰符。
-                        .then(
-                            if (page == initialPos) {
-                                rememberMediaSharedBounds(
-                                    uri = uri,
-                                    animateOnFirstComposition = true,
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
