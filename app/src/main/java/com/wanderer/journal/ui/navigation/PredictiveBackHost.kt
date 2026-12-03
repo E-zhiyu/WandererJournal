@@ -11,9 +11,11 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +46,18 @@ private const val CANCEL_DURATION = 220
 private const val SETTLE_FRAMES = 2
 
 /**
+ * 「让当前界面像返回一样离开」的入口：播完整的退出动画（缩放 → 向对侧飞出 → 遮罩淡出），
+ * 动画播完才真正出栈。
+ *
+ * 给那些不是由返回触发、但界面确实该走了的场合用，例如身份验证成功之后隐藏
+ * [com.wanderer.journal.ui.pages.AuthScreen]。调用它得到的观感与「点顶栏返回箭头」
+ * 完全一致；没有上一层（栈底）时什么也不做。
+ *
+ * 由 [PredictiveBackHost] 向下提供，界面里用 [rememberAnimatedExit] 取。
+ */
+val LocalAnimatedExit = compositionLocalOf { {} }
+
+/**
  * 全局的 Compose 预测性返回动画控制器（Navigation 3）。
  *
  * 效果：
@@ -53,7 +67,9 @@ private const val SETTLE_FRAMES = 2
  * 3. 松手返回时，缩小的界面向手势的另一侧快速平移飞出，随后完成返回；
  * 4. 露出的上一级界面盖着一层黑色遮罩：手势阶段随返回进度变淡，
  *    松手飞出时继续平滑淡到完全透明，上一级界面是「慢慢变亮」的；
- * 5. 点击顶栏返回箭头同样会播放飞出动画（顶栏回调应使用 [rememberAnimatedNavigateBack]）。
+ * 5. 点击顶栏返回箭头同样会播放飞出动画（顶栏回调应使用 [rememberAnimatedNavigateBack]）；
+ * 6. 不是由返回触发的离场（例如身份验证成功）也能播同一套动画，
+ *    界面里用 [rememberAnimatedExit] 取到回调后调用即可。
  */
 @Composable
 fun <T : Any> PredictiveBackHost(
@@ -108,10 +124,76 @@ fun <T : Any> PredictiveBackHost(
     /** 给 `NavDisplay` 的开关：出栈时不要再播它自己的滑动（见 [content] 的参数说明） */
     var popWithoutAnimation by remember { mutableStateOf(false) }
 
+    /**
+     * 播放飞出动画，并把返回栈退一步。
+     *
+     * @param startedFromRest 起点是「界面还完整停在原位」（顶栏返回箭头、三键导航返回键、
+     *   身份验证成功）：动画要自己把缩放补上；手势松手时进度已经在那里了，不能重来一遍。
+     * @param scrimFrom 动画起点的遮罩不透明度：与飞出同步线性淡到 0，界面完全出屏时刚好透明。
+     */
+    suspend fun playExitAndPop(startedFromRest: Boolean, scrimFrom: Float) {
+        animate(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = tween(EXIT_DURATION, easing = FastOutLinearInEasing),
+        ) { value, _ ->
+            state.exitFraction = value
+            state.scrimAlpha = scrimFrom * (1f - value)
+            // 没有手势进度时补上缩放，动作与手势松手一致
+            if (startedFromRest) state.progress = value
+        }
+
+        // 界面已经完全移出屏幕。永久停在屏外 + 场景塌回单层，然后出栈。
+        state.scrimAlpha = 0f
+        state.progress = 0f
+        state.exitFraction = 1f
+        state.revealing = false
+
+        // 用「无动画」出栈：NavDisplay 自己的滑动会和已经播完的飞出动画打架
+        popWithoutAnimation = true
+        currentOnPop()
+
+        // 等 NavDisplay 把这层场景切换干净，再放开 popWithoutAnimation
+        repeat(SETTLE_FRAMES) { withFrameNanos { } }
+        popWithoutAnimation = false
+    }
+
+    /**
+     * 主动请求「像返回一样」离开。
+     *
+     * 与 [playExitAndPop] 的区别只在起点：这里没有手势，边缘、锚点、进度都要回到默认值，
+     * 和按顶栏返回箭头时走的是同一套默认值（[FALLBACK_EDGE] + 中线锚点）。
+     */
+    fun requestExit() {
+        // 没有上一层可退（栈底）、或者已经在播动画（连点）时忽略
+        if (exiting || !currentHasPrevious) return
+        exiting = true
+        scope.launch {
+            state.revealing = true
+            state.swipeEdge = FALLBACK_EDGE
+            state.pivotYFraction = 0.5f
+            state.progress = 0f
+            state.exitFraction = 0f
+            state.scrimAlpha = scrimAt(0f)
+            playExitAndPop(startedFromRest = true, scrimFrom = scrimAt(0f))
+            exiting = false
+        }
+    }
+
+    /**
+     * 向下提供的「动画退出」回调。
+     *
+     * 必须 remember：它经 CompositionLocal 传给下面的界面，每次重组都换新实例会让
+     * 读到它的界面（例如身份验证界面）跟着无谓重组。
+     */
+    val exitAnimated: () -> Unit = remember(scope) { { requestExit() } }
+
     /** 返回栈里还有上一层、且系统支持预测性返回时才接管 */
     val canAnimate = hasPreviousScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
-    content(sceneStrategy, popWithoutAnimation)
+    CompositionLocalProvider(LocalAnimatedExit provides exitAnimated) {
+        content(sceneStrategy, popWithoutAnimation)
+    }
 
     // 注意：以下回调必须在 content() 之后注册，才能晚于 NavDisplay 的返回回调
     if (dispatcherOwner != null) {
@@ -183,42 +265,12 @@ fun <T : Any> PredictiveBackHost(
 
                     exiting = true
                     scope.launch {
-                        playExitAndPop()
+                        playExitAndPop(
+                            startedFromRest = state.progress < 0.05f,
+                            scrimFrom = state.scrimAlpha,
+                        )
                         exiting = false
                     }
-                }
-
-                /**
-                 * 播放飞出动画，并把返回栈退一步。
-                 */
-                private suspend fun playExitAndPop() {
-                    val startedFromRest = state.progress < 0.05f
-                    val scrimFrom = state.scrimAlpha
-                    animate(
-                        initialValue = 0f,
-                        targetValue = 1f,
-                        animationSpec = tween(EXIT_DURATION, easing = FastOutLinearInEasing),
-                    ) { value, _ ->
-                        state.exitFraction = value
-                        // 与飞出同步线性淡出，界面完全移出屏幕时遮罩刚好为 0
-                        state.scrimAlpha = scrimFrom * (1f - value)
-                        // 点返回箭头时没有手势进度，这里补上缩放，动作与手势松手一致
-                        if (startedFromRest) state.progress = value
-                    }
-
-                    // 界面已经完全移出屏幕。永久停在屏外 + 场景塌回单层，然后出栈。
-                    state.scrimAlpha = 0f
-                    state.progress = 0f
-                    state.exitFraction = 1f
-                    state.revealing = false
-
-                    // 用「无动画」出栈：NavDisplay 自己的滑动会和已经播完的飞出动画打架
-                    popWithoutAnimation = true
-                    currentOnPop()
-
-                    // 等 NavDisplay 把这层场景切换干净，再放开 popWithoutAnimation
-                    repeat(SETTLE_FRAMES) { withFrameNanos { } }
-                    popWithoutAnimation = false
                 }
 
                 /** 临时禁用自己的回调，把这次返回交给 NavDisplay / 系统处理 */
@@ -276,6 +328,15 @@ fun rememberAnimatedNavigateBack(): () -> Unit {
         { dispatcher?.onBackPressed() }
     }
 }
+
+/**
+ * 「不经过返回、但要让界面带着退出动画离开」时用的回调，例如身份验证成功。
+ *
+ * 取到后直接调用即可：界面会按与返回完全一致的动画（缩放 → 向对侧飞出 → 遮罩淡出）
+ * 离开，动画播完才真正出栈。详见 [LocalAnimatedExit]。
+ */
+@Composable
+fun rememberAnimatedExit(): () -> Unit = LocalAnimatedExit.current
 
 /**
  * 是否处于手势导航模式。

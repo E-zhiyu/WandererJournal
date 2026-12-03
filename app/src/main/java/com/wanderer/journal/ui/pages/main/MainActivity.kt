@@ -74,6 +74,7 @@ import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
+import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
@@ -444,8 +445,9 @@ private fun rememberScreenEntries(
 
             // 身份验证界面
             entry<ScreenNavKey.Auth> {
+                val exitAnimated = rememberAnimatedExit()   // 获取单独的退出动画
                 AuthScreen(
-                    onAuthSuccess = { backStack.remove(ScreenNavKey.Auth) } // TODO:考虑加上退出动画
+                    onAuthSuccess = exitAnimated,
                 )
             }
         }
