@@ -112,10 +112,10 @@ interface LifeNoteDao {
             // 生成修改历史记录
             val oldDateTime = oldLifeNote.dateTime
             val historyEntity = LifeNoteHistoryEntity(
-                noteId,
-                oldInsight,
-                oldElaboration,
-                oldDateTime,
+                noteId = noteId,
+                insight = oldInsight,
+                elaboration = oldElaboration,
+                updateDateTime = oldDateTime,
             )
             insertLifeNoteHistory(historyEntity)
         }

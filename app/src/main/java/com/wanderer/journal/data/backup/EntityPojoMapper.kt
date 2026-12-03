@@ -35,7 +35,9 @@ object EntityPojoMapper {
     // ==================== 日记 ====================
 
     fun toDiaryEntity(pojo: DiaryPojo): DiaryEntity =
-        DiaryEntity(TypeConverter.toLocalDate(pojo.diaryDate)).apply {
+        DiaryEntity(
+            diaryDate = TypeConverter.toLocalDate(pojo.diaryDate),
+        ).apply {
             diaryId = pojo.diaryId
         }
 
@@ -55,9 +57,9 @@ object EntityPojoMapper {
 
     fun toParagraphEntity(pojo: ParagraphPojo): ParagraphEntity =
         ParagraphEntity(
-            pojo.parentDiaryId,
-            pojo.content,
-            TypeConverter.toLocalDateTime(pojo.createTime),
+            parentDiaryId = pojo.parentDiaryId,
+            content = pojo.content,
+            createTime = TypeConverter.toLocalDateTime(pojo.createTime),
         ).apply {
             paragraphId = pojo.paragraphId
             privacyType = pojo.privacyType
@@ -82,8 +84,8 @@ object EntityPojoMapper {
 
     fun toMediaEntity(pojo: MediaPojo): MediaEntity =
         MediaEntity(
-            pojo.parentParagraphId,
-            TypeConverter.toUri(pojo.fileUri),
+            fileUri = TypeConverter.toUri(pojo.fileUri),
+            parentParagraphId = pojo.parentParagraphId,
         ).apply {
             mediaId = pojo.mediaId
         }
@@ -105,9 +107,9 @@ object EntityPojoMapper {
 
     fun toEmotionTagEntity(pojo: EmotionTagPojo): EmotionTagEntity =
         EmotionTagEntity(
-            pojo.name,
-            pojo.description,
-            pojo.type,
+            name = pojo.name,
+            description = pojo.description,
+            type = pojo.type,
         ).apply {
             emotionId = pojo.emotionId
         }
@@ -130,9 +132,9 @@ object EntityPojoMapper {
 
     fun toEmotionParagraphRefEntity(pojo: EmotionParagraphRefPojo): EmotionParagraphRefEntity =
         EmotionParagraphRefEntity(
-            pojo.emotionId,
-            pojo.paragraphId,
-            pojo.degree,
+            paragraphId = pojo.paragraphId,
+            emotionId = pojo.emotionId,
+            degree = pojo.degree,
         )
 
     fun toEmotionParagraphRefEntityList(
@@ -154,11 +156,11 @@ object EntityPojoMapper {
 
     fun toRoleEntity(pojo: RolePojo): RoleEntity =
         RoleEntity(
-            pojo.name,
-            pojo.displayName,
-            pojo.identity,
-            pojo.impression,
-            pojo.relationship,
+            name = pojo.name,
+            displayName = pojo.displayName,
+            identity = pojo.identity,
+            impression = pojo.impression,
+            relationship = pojo.relationship,
         ).apply {
             roleId = pojo.roleId
             useCount = pojo.useCount
@@ -187,8 +189,8 @@ object EntityPojoMapper {
 
     fun toRoleAliaEntity(pojo: RoleAliaPojo): RoleAliaEntity =
         RoleAliaEntity(
-            pojo.alia,
-            pojo.roleId,
+            roleId = pojo.roleId,
+            alia = pojo.alia,
         ).apply {
             aliaId = pojo.aliaId
         }
@@ -210,9 +212,9 @@ object EntityPojoMapper {
 
     fun toLifeNoteEntity(pojo: LifeNotePojo): LifeNoteEntity =
         LifeNoteEntity(
-            pojo.insight,
-            pojo.elaboration,
-            TypeConverter.toLocalDateTime(pojo.dateTime),
+            insight = pojo.insight,
+            elaboration = pojo.elaboration,
+            dateTime = TypeConverter.toLocalDateTime(pojo.dateTime),
         ).apply {
             noteId = pojo.noteId
         }
@@ -235,10 +237,10 @@ object EntityPojoMapper {
 
     fun toLifeNoteHistoryEntity(pojo: LifeNoteHistoryPojo): LifeNoteHistoryEntity =
         LifeNoteHistoryEntity(
-            pojo.noteId,
-            pojo.insight,
-            pojo.elaboration,
-            TypeConverter.toLocalDateTime(pojo.updateDateTime),
+            noteId = pojo.noteId,
+            insight = pojo.insight,
+            elaboration = pojo.elaboration,
+            updateDateTime = TypeConverter.toLocalDateTime(pojo.updateDateTime),
         ).apply {
             historyId = pojo.historyId
         }

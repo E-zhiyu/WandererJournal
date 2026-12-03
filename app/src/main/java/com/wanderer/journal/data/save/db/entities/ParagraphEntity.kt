@@ -1,88 +1,47 @@
-package com.wanderer.journal.data.save.db.entities;
+package com.wanderer.journal.data.save.db.entities
 
-import androidx.room.ColumnInfo;
-import androidx.room.Entity;
-import androidx.room.ForeignKey;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.time.LocalDateTime
 
-import java.time.LocalDateTime;
-
+/**
+ * 段落实体类。
+ *
+ * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
+ * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
+ *
+ * @property paragraphId 自增主键
+ * @property parentDiaryId 所属的日记的编号
+ * @property content 段落内容
+ * @property createTime 写下该段落的具体时间
+ * @property privacyType 隐私种类
+ */
 @Entity(
-        tableName = "paragraphs",
-        foreignKeys = @ForeignKey(
-                entity = DiaryEntity.class,
-                parentColumns = "diaryId",
-                childColumns = "parentDiaryId",
-                onDelete = ForeignKey.CASCADE
+    tableName = "paragraphs",
+    foreignKeys = [
+        ForeignKey(
+            entity = DiaryEntity::class,
+            parentColumns = ["diaryId"],
+            childColumns = ["parentDiaryId"],
+            onDelete = ForeignKey.CASCADE,
         ),
-        indices = {
-                @Index("parentDiaryId"),
-                @Index("createTime"),
-                @Index("paragraphId"),
-                @Index("privacyType")
-        }
+    ],
+    indices = [
+        Index("parentDiaryId"),
+        Index("createTime"),
+        Index("paragraphId"),
+        Index("privacyType"),
+    ],
 )
-public class ParagraphEntity {
+data class ParagraphEntity @JvmOverloads constructor(
     @PrimaryKey(autoGenerate = true)
-    private long paragraphId;           //自增主键
-    private long parentDiaryId;         //所属的日记的编号
-    private String content;             //段落内容
-    private LocalDateTime createTime;   //写下该段落的具体时间
+    var paragraphId: Long = 0,
+    var parentDiaryId: Long,
+    var content: String?,
+    var createTime: LocalDateTime?,
     @ColumnInfo(defaultValue = "0")
-    private int privacyType;            //隐私种类
-
-    /**
-     * 段落实体类的构造方法
-     *
-     * @param parentDiaryId 所属的日记的编号
-     * @param content       段落内容
-     * @param createTime    写下该段落的具体时间
-     */
-    public ParagraphEntity(long parentDiaryId, String content, LocalDateTime createTime) {
-        this.parentDiaryId = parentDiaryId;
-        this.content = content;
-        this.createTime = createTime;
-        this.privacyType = 0;
-    }
-
-    public long getParagraphId() {
-        return paragraphId;
-    }
-
-    public void setParagraphId(long paragraphId) {
-        this.paragraphId = paragraphId;
-    }
-
-    public long getParentDiaryId() {
-        return parentDiaryId;
-    }
-
-    public void setParentDiaryId(long parentDiaryId) {
-        this.parentDiaryId = parentDiaryId;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public LocalDateTime getCreateTime() {
-        return createTime;
-    }
-
-    public void setCreateTime(LocalDateTime createTime) {
-        this.createTime = createTime;
-    }
-
-    public int getPrivacyType() {
-        return privacyType;
-    }
-
-    public void setPrivacyType(int privacyType) {
-        this.privacyType = privacyType;
-    }
-}
+    var privacyType: Int = 0,
+)

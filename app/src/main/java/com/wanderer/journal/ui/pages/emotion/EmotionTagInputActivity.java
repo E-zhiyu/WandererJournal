@@ -181,7 +181,7 @@ public class EmotionTagInputActivity extends AppCompatActivity {
         String description = String.valueOf(binding.descriptionInput.getText()).trim();
 
         //实例化情绪标签并获取Dao接口
-        EmotionTagEntity emotionTag = new EmotionTagEntity(name, description, emotionType.ordinal());
+        EmotionTagEntity emotionTag = new EmotionTagEntity(0, name, description, emotionType.ordinal());
         EmotionTagDao dao = DiaryDb.getInstance(this).emotionTagDao();
 
         //保存到数据库

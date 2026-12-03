@@ -130,7 +130,7 @@ interface DiaryDao {
     @Transaction
     fun getOrCreateDiaryIdByDate(date: LocalDate): Long? {
         val diaryId = getDiaryIdByDate(date)
-        return diaryId ?: insertDiary(DiaryEntity(date))
+        return diaryId ?: insertDiary(DiaryEntity(diaryDate = date))
     }
 
     /**
@@ -148,15 +148,16 @@ interface DiaryDao {
         deleteDiaryByDate(targetDate)
 
         // 实例化新的日记并写入
-        val newDiary = DiaryEntity(targetDate)
+        val newDiary = DiaryEntity(diaryDate = targetDate)
         newDiary.diaryId = diaryId
         updateDiary(newDiary)
 
         // 构建新段落列表并写入
         val originParagraphList = paragraphDao.getParagraphByDiaryId(diaryId)
         val newParagraphList = originParagraphList.map { paragraph ->
-            // 计算得到新的时间并更新
-            val time = paragraph.createTime.toLocalTime()
+            // 计算得到新的时间并更新（创建时间缺失时保持原样）
+            val createTime = paragraph.createTime ?: return@map paragraph
+            val time = createTime.toLocalTime()
             paragraph.createTime = targetDate.atTime(time)
             paragraph
         }

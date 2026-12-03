@@ -307,10 +307,13 @@ interface ParagraphDao {
     ): Int {
         if (paragraph == null || mediaDao == null) return -1
 
+        // 创建时间缺失时退化为当前时间，仅用于计算插入位置
+        val createTime = paragraph.createTime ?: LocalDateTime.now()
+
         // 获取从起始日期开始，有多少个段落日期小于等于该段落
         val earlierThanNewParagraph = getNewParagraphPosition(
             startDate,
-            paragraph.createTime,
+            createTime,
             paragraph.paragraphId,
             if (isHiddenParagraphShown) 1 else 0,
         )
@@ -318,7 +321,7 @@ interface ParagraphDao {
         // 计算有几个日期分隔符
         val dateSeparatorCount = getDiaryCountByTimeRange(
             startDate.atStartOfDay(),
-            paragraph.createTime,
+            createTime,
         )
 
         // 插入段落

@@ -1,55 +1,28 @@
-package com.wanderer.journal.data.save.db.entities;
+package com.wanderer.journal.data.save.db.entities
 
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
 
+/**
+ * 情绪标签实体类。
+ *
+ * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
+ * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
+ *
+ * @property emotionId 自增主键
+ * @property name 名称
+ * @property description 描述
+ * @property type 情绪类型
+ */
 @Entity(
-        tableName = "emotionTags",
-        indices = {@Index(value = "emotionId")}
+    tableName = "emotionTags",
+    indices = [Index(value = ["emotionId"])],
 )
-public class EmotionTagEntity {
+data class EmotionTagEntity(
     @PrimaryKey(autoGenerate = true)
-    private long emotionId;     //自增主键
-    private String name;        //名称
-    private String description; //描述
-    private int type;           //情绪类型
-
-    public EmotionTagEntity(String name, String description, int type) {
-        this.name = name;
-        this.description = description;
-        this.type = type;
-    }
-
-    public long getEmotionId() {
-        return emotionId;
-    }
-
-    public void setEmotionId(long emotionId) {
-        this.emotionId = emotionId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public int getType() {
-        return type;
-    }
-
-    public void setType(int type) {
-        this.type = type;
-    }
-}
+    var emotionId: Long = 0,
+    var name: String?,
+    var description: String?,
+    var type: Int,
+)

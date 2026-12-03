@@ -1,122 +1,69 @@
-package com.wanderer.journal.data.save.db.entities;
+package com.wanderer.journal.data.save.db.entities
 
-import androidx.room.ColumnInfo;
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import com.wanderer.journal.data.save.db.TypeConverter
+import java.time.LocalDateTime
+import java.util.Locale
 
-import com.wanderer.journal.data.save.db.TypeConverter;
-
-import java.time.LocalDateTime;
-import java.util.Locale;
-
+/**
+ * 角色实体类。
+ *
+ * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
+ * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
+ *
+ * @property roleId 自增主键
+ * @property name 名称
+ * @property displayName 显示名称
+ * @property identity 身份描述
+ * @property impression 印象描述
+ * @property relationship 关系程度
+ * @property useCount 使用次数
+ * @property latestUseTime 最后使用的时间
+ */
 @Entity(
-        tableName = "roles",
-        indices = {
-                @Index(value = "roleId"),
-                @Index(value = "name"),
-                @Index(value = "displayName"),
-                @Index(value = "relationship"),
-                @Index(value = "identity"),
-                @Index(value = "impression"),
-                @Index(value = "useCount"),
-                @Index(value = "latestUseTime")
-        }
+    tableName = "roles",
+    indices = [
+        Index(value = ["roleId"]),
+        Index(value = ["name"]),
+        Index(value = ["displayName"]),
+        Index(value = ["relationship"]),
+        Index(value = ["identity"]),
+        Index(value = ["impression"]),
+        Index(value = ["useCount"]),
+        Index(value = ["latestUseTime"]),
+    ],
 )
-public class RoleEntity {
+data class RoleEntity @JvmOverloads constructor(
     @PrimaryKey(autoGenerate = true)
-    private long roleId;                    //自增主键
-    private String name;                    //名称
+    var roleId: Long = 0,
+    var name: String?,
     @ColumnInfo(defaultValue = "")
-    private String displayName;             //显示名称
-    private String identity;                //身份描述
-    private String impression;              //印象描述
+    var displayName: String?,
+    var identity: String?,
+    var impression: String?,
     @ColumnInfo(defaultValue = "2")
-    private int relationship;               //关系程度
+    var relationship: Int,
     @ColumnInfo(defaultValue = "0")
-    private int useCount;                   //使用次数
+    var useCount: Int = 0,
     @ColumnInfo(defaultValue = "0")
-    private LocalDateTime latestUseTime;    //最后使用的时间
-
-    public RoleEntity(String name, String displayName, String identity, String impression, int relationship) {
-        this.name = name;
-        this.displayName = displayName;
-        this.identity = identity;
-        this.impression = impression;
-        this.relationship = relationship;
-        this.useCount = 0;
-        this.latestUseTime = TypeConverter.toLocalDateTime(0L);
-    }
-
-    public long getRoleId() {
-        return roleId;
-    }
-
-    public void setRoleId(long roleId) {
-        this.roleId = roleId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
-    }
-
-    public String getIdentity() {
-        return identity;
-    }
-
-    public void setIdentity(String identity) {
-        this.identity = identity;
-    }
-
-    public String getImpression() {
-        return impression;
-    }
-
-    public void setImpression(String impression) {
-        this.impression = impression;
-    }
-
-    public int getRelationship() {
-        return relationship;
-    }
-
-    public void setRelationship(int relationship) {
-        this.relationship = relationship;
-    }
-
-    public int getUseCount() {
-        return useCount;
-    }
-
-    public void setUseCount(int useCount) {
-        this.useCount = useCount;
-    }
-
-    public LocalDateTime getLatestUseTime() {
-        return latestUseTime;
-    }
-
-    public void setLatestUseTime(LocalDateTime latestUseTime) {
-        this.latestUseTime = latestUseTime;
-    }
-
-    public String generateDisplayName() {
-        if (displayName.isEmpty()) {
-            return name;
+    var latestUseTime: LocalDateTime? = TypeConverter.toLocalDateTime(0L),
+) {
+    /**
+     * 生成用于界面展示的角色名称。
+     *
+     * 未设置显示名称时直接返回名称，否则返回“显示名称 (名称)”的形式。
+     *
+     * @return 用于界面展示的角色名称
+     */
+    fun generateDisplayName(): String {
+        val display = displayName
+        return if (display.isNullOrEmpty()) {
+            name ?: ""
         } else {
-            return String.format(Locale.getDefault(), "%s (%s)", displayName, name);
+            String.format(Locale.getDefault(), "%s (%s)", display, name)
         }
     }
 }

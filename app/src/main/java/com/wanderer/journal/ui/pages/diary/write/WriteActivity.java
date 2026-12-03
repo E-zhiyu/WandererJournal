@@ -1074,7 +1074,7 @@ public class WriteActivity extends AppCompatActivity {
         //更新列表
         WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
         long paragraphId = viewModel.getModifyingParagraphId();
-        mediaList.add(new MediaEntity(paragraphId, tempPictureUri));
+        mediaList.add(new MediaEntity(0, tempPictureUri, paragraphId));
         mediaAdapter.submitList(mediaList);
     }
 
@@ -1122,7 +1122,7 @@ public class WriteActivity extends AppCompatActivity {
                 WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
                 long paragraphId = viewModel.getModifyingParagraphId();
                 Uri successfulUri = Uri.fromFile(resultFile);
-                MediaEntity media = new MediaEntity(paragraphId, successfulUri);
+                MediaEntity media = new MediaEntity(0, successfulUri, paragraphId);
                 mediaList.add(media);
 
                 //更新进度
@@ -1194,7 +1194,7 @@ public class WriteActivity extends AppCompatActivity {
                 if (newMediaSet.contains(originMedia)) {
                     File originFile = new File(Objects.requireNonNull(originMedia.getFileUri().getPath()));
                     File movedFile = FileHelper.moveFile(originFile, targetDir);
-                    emitter.onNext(new MediaEntity(paragraphId, Uri.fromFile(movedFile)));  //不论是否成功都返回
+                    emitter.onNext(new MediaEntity(0, Uri.fromFile(movedFile), paragraphId));  //不论是否成功都返回
                 } else {
                     emitter.onNext(originMedia);
                 }
@@ -1256,6 +1256,7 @@ public class WriteActivity extends AppCompatActivity {
                     .flatMap(diaryId -> {
                         //实例化新段落对象
                         ParagraphEntity paragraph = new ParagraphEntity(
+                                0,  //主键由数据库自动分配
                                 diaryId,
                                 content.trim(),
                                 paragraphDateTime
@@ -1304,6 +1305,7 @@ public class WriteActivity extends AppCompatActivity {
             //生成更新后的段落实例
             ParagraphEntity oldParagraph = modifyingPair.first.getParagraph();
             ParagraphEntity paragraph = new ParagraphEntity(
+                    0,  //主键由数据库自动分配
                     oldParagraph.getParentDiaryId(),
                     content,
                     oldParagraph.getCreateTime()

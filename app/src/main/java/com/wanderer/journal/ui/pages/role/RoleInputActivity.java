@@ -265,7 +265,7 @@ public class RoleInputActivity extends AppCompatActivity {
         }
 
         //插入数据
-        RoleEntity role = new RoleEntity(name, displayName, identity, impression, relationship);
+        RoleEntity role = new RoleEntity(0, name, displayName, identity, impression, relationship);
         RoleInputViewModel inputViewModel = new ViewModelProvider(this).get(RoleInputViewModel.class);
 
         role.setRoleId(

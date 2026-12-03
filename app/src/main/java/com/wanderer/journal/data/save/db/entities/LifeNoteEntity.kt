@@ -1,62 +1,34 @@
-package com.wanderer.journal.data.save.db.entities;
+package com.wanderer.journal.data.save.db.entities
 
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.time.LocalDateTime
 
-import java.time.LocalDateTime;
-
+/**
+ * 人生笔记实体类。
+ *
+ * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
+ * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
+ *
+ * @property noteId 主键
+ * @property insight 洞见
+ * @property elaboration 阐述
+ * @property dateTime 更新时间
+ */
 @Entity(
-        tableName = "lifeNotes",
-        indices = {
-                @Index(value = "noteId"),
-                @Index(value = "insight"),
-                @Index(value = "elaboration"),
-                @Index(value = "dateTime")
-        }
+    tableName = "lifeNotes",
+    indices = [
+        Index(value = ["noteId"]),
+        Index(value = ["insight"]),
+        Index(value = ["elaboration"]),
+        Index(value = ["dateTime"]),
+    ],
 )
-public class LifeNoteEntity {
+data class LifeNoteEntity(
     @PrimaryKey(autoGenerate = true)
-    private long noteId;            //主键
-    private String insight;         //洞见
-    private String elaboration;     //阐述
-    private LocalDateTime dateTime; //更新时间
-
-    public LifeNoteEntity(String insight, String elaboration, LocalDateTime dateTime) {
-        this.insight = insight;
-        this.elaboration = elaboration;
-        this.dateTime = dateTime;
-    }
-
-    public long getNoteId() {
-        return noteId;
-    }
-
-    public void setNoteId(long noteId) {
-        this.noteId = noteId;
-    }
-
-    public String getInsight() {
-        return insight;
-    }
-
-    public void setInsight(String insight) {
-        this.insight = insight;
-    }
-
-    public String getElaboration() {
-        return elaboration;
-    }
-
-    public void setElaboration(String elaboration) {
-        this.elaboration = elaboration;
-    }
-
-    public LocalDateTime getDateTime() {
-        return dateTime;
-    }
-
-    public void setDateTime(LocalDateTime dateTime) {
-        this.dateTime = dateTime;
-    }
-}
+    var noteId: Long = 0,
+    var insight: String?,
+    var elaboration: String?,
+    var dateTime: LocalDateTime?,
+)

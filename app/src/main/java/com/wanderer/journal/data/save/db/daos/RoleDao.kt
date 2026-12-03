@@ -196,12 +196,12 @@ interface RoleDao {
         deleteAliasByRoleId(roleId)
 
         // 再添加新的别名
-        val aliaEntityList = aliaList.map { alia -> RoleAliaEntity(alia, roleId) }
+        val aliaEntityList = aliaList.map { alia -> RoleAliaEntity(roleId = roleId, alia = alia) }
         insertRoleAlias(aliaEntityList)
 
         // 更新角色引用文本（引用文本变化时）
-        val oldRefName = if (oldDisplayName.isEmpty()) oldName else oldDisplayName
-        val newRefName = if (role.displayName.isEmpty()) role.name else role.displayName
+        val oldRefName = oldDisplayName?.takeIf { it.isNotEmpty() } ?: oldName.orEmpty()
+        val newRefName = role.displayName?.takeIf { it.isNotEmpty() } ?: role.name.orEmpty()
         if (oldRefName != newRefName) {
             renameInParagraph(oldRefName, newRefName, roleId)
         }
@@ -218,7 +218,7 @@ interface RoleDao {
         if (aliaList == null) return
 
         val roleId = insertRole(role) ?: return
-        val aliaEntityList = aliaList.map { alia -> RoleAliaEntity(alia, roleId) }
+        val aliaEntityList = aliaList.map { alia -> RoleAliaEntity(roleId = roleId, alia = alia) }
         insertRoleAlias(aliaEntityList)
     }
 
@@ -250,7 +250,7 @@ interface RoleDao {
     @Transaction
     fun deleteRoleAndWash(role: RoleEntity?) {
         if (role == null) return
-        washRoleRefInParagraph(role.roleId, role.name)
+        washRoleRefInParagraph(role.roleId, role.name.orEmpty())
         deleteRole(role)
     }
 }

@@ -57,7 +57,7 @@ interface EmotionTagDao {
 
         val refList = mutableListOf<EmotionParagraphRefEntity>()
         for ((emotionId, degree) in tagSelectMap) {
-            refList.add(EmotionParagraphRefEntity(emotionId, paragraphId, degree))
+            refList.add(EmotionParagraphRefEntity(paragraphId = paragraphId, emotionId = emotionId, degree = degree))
         }
         insertEmotionTagRef(refList)
     }

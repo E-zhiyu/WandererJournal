@@ -196,7 +196,7 @@ public class LifeNoteInputActivity extends AppCompatActivity {
 
         //实例化数据实体
         LocalDateTime dateTime = LocalDateTime.now();
-        LifeNoteEntity lifeNote = new LifeNoteEntity(insight, elaboration, dateTime);
+        LifeNoteEntity lifeNote = new LifeNoteEntity(0, insight, elaboration, dateTime);
 
         //更新数据库
         DiaryDb db = DiaryDb.getInstance(this);

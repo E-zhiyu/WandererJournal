@@ -1,70 +1,44 @@
-package com.wanderer.journal.data.save.db.entities;
+package com.wanderer.journal.data.save.db.entities
 
-import androidx.room.Entity;
-import androidx.room.ForeignKey;
-import androidx.room.Index;
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 
+/**
+ * 情绪标签与段落关系实体类。
+ *
+ * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
+ * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
+ *
+ * @property paragraphId 段落 ID
+ * @property emotionId 情绪标签 ID
+ * @property degree 情绪的程度指数
+ */
 @Entity(
-        tableName = "emotionParagraphCrossRef",
-        primaryKeys = {"paragraphId", "emotionId"},
-        foreignKeys = {
-                @ForeignKey(
-                        entity = ParagraphEntity.class,
-                        parentColumns = "paragraphId",
-                        childColumns = "paragraphId",
-                        onDelete = ForeignKey.CASCADE
-                ),
-                @ForeignKey(
-                        entity = EmotionTagEntity.class,
-                        parentColumns = "emotionId",
-                        childColumns = "emotionId",
-                        onDelete = ForeignKey.CASCADE
-                )
-        },
-        indices = {
-                @Index("paragraphId"),
-                @Index("emotionId"),
-                @Index("degree")
-        }
+    tableName = "emotionParagraphCrossRef",
+    primaryKeys = ["paragraphId", "emotionId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ParagraphEntity::class,
+            parentColumns = ["paragraphId"],
+            childColumns = ["paragraphId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EmotionTagEntity::class,
+            parentColumns = ["emotionId"],
+            childColumns = ["emotionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index("paragraphId"),
+        Index("emotionId"),
+        Index("degree"),
+    ],
 )
-public class EmotionParagraphRefEntity {
-    private long paragraphId;   //段落 ID
-    private long emotionId;     //情绪标签 ID
-    private int degree;         //情绪的程度指数
-
-    /**
-     * 创建情绪标签与段落关系的构造方法
-     *
-     * @param emotionId   情绪标签 ID
-     * @param paragraphId 段落 ID
-     */
-    public EmotionParagraphRefEntity(long emotionId, long paragraphId, int degree) {
-        this.emotionId = emotionId;
-        this.paragraphId = paragraphId;
-        this.degree = degree;
-    }
-
-    public long getParagraphId() {
-        return paragraphId;
-    }
-
-    public void setParagraphId(long paragraphId) {
-        this.paragraphId = paragraphId;
-    }
-
-    public long getEmotionId() {
-        return emotionId;
-    }
-
-    public void setEmotionId(long emotionId) {
-        this.emotionId = emotionId;
-    }
-
-    public int getDegree() {
-        return degree;
-    }
-
-    public void setDegree(int degree) {
-        this.degree = degree;
-    }
-}
+data class EmotionParagraphRefEntity(
+    var paragraphId: Long,
+    var emotionId: Long,
+    var degree: Int,
+)
