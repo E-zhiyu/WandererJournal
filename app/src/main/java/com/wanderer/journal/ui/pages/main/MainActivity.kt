@@ -74,6 +74,7 @@ import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
+import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.push
 import com.wanderer.journal.ui.navigation.rememberAnimatedExit

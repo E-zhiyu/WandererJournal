@@ -70,7 +70,7 @@ import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
-import com.wanderer.journal.ui.pages.main.ScreenNavKey
+import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage

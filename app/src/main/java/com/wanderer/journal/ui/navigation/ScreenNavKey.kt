@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.main
+package com.wanderer.journal.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable

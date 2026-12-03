@@ -89,7 +89,7 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.SharedElementTransition
-import com.wanderer.journal.ui.pages.main.ScreenNavKey
+import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.media.MediaGridGeometry
 import com.wanderer.journal.ui.pages.media.rememberMediaGridGeometry
 import com.wanderer.journal.ui.pages.media.sharedElementFrom
