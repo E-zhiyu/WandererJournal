@@ -108,6 +108,8 @@ internal class PredictiveBackSceneState {
  * @param transforming 这一层场景是不是「正在缩小飞出」的那一层（手势进行中 / 飞出动画中）。
  * @param enterKey 需要播「从右侧滑入」的那个界面的 `contentKey`；其它界面（已经在栈里的）
  *   直接停在原位。只在栈刚变的那一帧有值。
+ * @param sharedEnter 本次入栈是共享元素转场（见 [SHARED_ELEMENT_PUSH]）：新层不滑入而是淡入，
+ *   下一层也不再向左让出，把「展开」整个交给共享元素动画。
  */
 internal class PredictiveBackScene<T : Any>(
     override val key: Any,
@@ -115,6 +117,7 @@ internal class PredictiveBackScene<T : Any>(
     private val state: PredictiveBackSceneState,
     private val transforming: Boolean,
     private val enterKey: Any?,
+    private val sharedEnter: Boolean,
 ) : Scene<T> {
 
     /**
@@ -134,6 +137,7 @@ internal class PredictiveBackScene<T : Any>(
                         enterFromRight = entry.contentKey == enterKey,
                         state = state,
                         transforming = transforming,
+                        sharedEnter = sharedEnter,
                     )
                 }
             }
@@ -149,16 +153,18 @@ internal class PredictiveBackScene<T : Any>(
         return key == other.key &&
                 entries == other.entries &&
                 transforming == other.transforming &&
-                enterKey == other.enterKey
+                enterKey == other.enterKey &&
+                sharedEnter == other.sharedEnter
     }
 
     override fun hashCode(): Int {
-        return (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) + enterKey.hashCode()
+        val result = (((key.hashCode() * 31 + entries.hashCode()) * 31 + transforming.hashCode()) * 31) + enterKey.hashCode()
+        return result * 31 + sharedEnter.hashCode()
     }
 
     override fun toString(): String =
         "PredictiveBackScene(entries=${entries.map { it.contentKey }}, " +
-                "transforming=$transforming, enterKey=$enterKey)"
+                "transforming=$transforming, enterKey=$enterKey, sharedEnter=$sharedEnter)"
 }
 
 /**
@@ -174,6 +180,7 @@ private fun <T : Any> EntryLayer(
     enterFromRight: Boolean,
     state: PredictiveBackSceneState,
     transforming: Boolean,
+    sharedEnter: Boolean,
 ) {
     // 入栈进度：0 = 整个在右侧屏外，1 = 停到位。
     // 只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1，不会多播动画。
@@ -186,9 +193,16 @@ private fun <T : Any> EntryLayer(
             // 下层会晚一帧才开始画 / 才开始左移。
             state.pushFraction = 0f
             // 每一帧都把进度上报给场景。下面那一层要靠它判断「自己是否还露在外面」
-            // （pushFraction < 1 就得画）以及「该向左让出多少」。
+            // （pushFraction < 1 就得画）。
             launch { snapshotFlow { enter.value }.collect { state.pushFraction = it } }
-            enter.animateTo(1f, tween(PUSH_DURATION, easing = FastOutSlowInEasing))
+            enter.animateTo(
+                targetValue = 1f,
+                // 共享元素转场：这一层只是淡入，时长要和共享元素的展开对齐
+                animationSpec = tween(
+                    if (sharedEnter) SHARED_ELEMENT_DURATION else PUSH_DURATION,
+                    easing = FastOutSlowInEasing,
+                ),
+            )
         } finally {
             // 动画走完，或者动画还没走完这一层就被出栈（协程被取消），
             // 都要把进度收回到 1，否则场景会一直以为「还有界面在滑入」，下层白白一直画。
@@ -200,12 +214,21 @@ private fun <T : Any> EntryLayer(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val slideIn = (1f - enter.value) * size.width
+                // 共享元素入场：缩略图自己会「长成」全屏大图，这一层再横着滑进来就打架了，
+                // 改成原地淡入——展开的位移全部由共享元素负责。
+                //
+                // 用三次方而不是线性：共享元素在展开过程中由框架画在 overlay 里，遮住了下面
+                // 这一层；但 overlay 只覆盖「已经长到的那块矩形」，这一层里全屏尺寸的原图会从
+                // 矩形外面漏出来，形成重影。把淡入压到后段，漏出来的部分几乎看不见，等矩形
+                // 长满全屏时这一层也正好完全显形，交接处不会跳。
+                val slideIn = if (sharedEnter) 0f else (1f - enter.value) * size.width
+                if (sharedEnter) alpha = enter.value * enter.value * enter.value
                 // 入栈时旧界面跟着向左让出 1/3 屏宽，和新界面的右滑入配成一对。
                 // 只在入栈动画进行中生效：动画一结束它就被完全盖住了，归位看不见；
                 // 但必须归位——否则手势开始时它重新露出来，右边会缺掉 1/3。
+                // 共享元素转场时不让出：那一层要原地待着，当缩略图的底。
                 val pushOut =
-                    if (!isTop && !transforming && state.pushFraction < 1f) {
+                    if (!isTop && !transforming && !sharedEnter && state.pushFraction < 1f) {
                         -state.pushFraction * size.width * PUSH_OUT_SCREEN_FRACTION
                     } else {
                         0f
@@ -277,6 +300,8 @@ internal class PredictiveBackSceneStrategy<T : Any>(
             state = state,
             transforming = state.revealing,
             enterKey = if (entries.size >= 2 && pushed()) entries.last().contentKey else null,
+            // 只有「刚入栈的那一层」才可能用共享元素入场；栈底那层没有上一层，谈不上转场
+            sharedEnter = entries.size >= 2 && pushed() && entries.last().isSharedElementPush(),
         )
     }
 }

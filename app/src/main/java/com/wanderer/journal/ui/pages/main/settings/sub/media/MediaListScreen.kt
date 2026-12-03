@@ -85,6 +85,8 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.pages.main.ScreenNavKey
+import com.wanderer.journal.ui.pages.media.MediaSharedTransition
+import com.wanderer.journal.ui.pages.media.rememberMediaSharedBounds
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -166,12 +168,11 @@ fun MediaListScreen(
     /**
      * 打开全屏媒体查看界面。
      *
-     * 旧界面使用共享元素转场；Compose 中如果把 LocalView（整个 ComposeView）作为共享元素，
-     * 动画会作用到整个页面而不是单个网格项，因此这里先直接启动 Activity。
-     * TODO:后续如果把全屏查看也迁移到 Compose，可以使用 SharedTransitionLayout 实现逐项转场。
+     * 记下正在展开的那一项：缩略图据此在转场期间退场，把「展开」交给全屏大图的共享元素动画。
      */
     val openMedia: (Int, List<MediaListItem>) -> Unit = { index, itemList ->
         val uriStrings = itemList.map { it.info.uri.toString() }
+        MediaSharedTransition.openedUri = uriStrings.getOrNull(index)
         val route = ScreenNavKey.FullScreenMedia(uriStrings, index)
         onSkipToFullScreenMedia(route)
     }
@@ -477,6 +478,20 @@ private fun MediaGridItem(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
+    // 共享元素：正在展开的那一项在转场期间按「已退场」处理，
+    // 让全屏大图接管它——bounds 从这块方格长到整屏。
+    val uriString = item.info.uri.toString()
+    val opening = MediaSharedTransition.openedUri == uriString
+    val imageModifier = Modifier
+        .fillMaxSize()
+        .then(
+            rememberMediaSharedBounds(
+                uri = uriString,
+                visible = !opening,
+                anchorOnly = true,
+            )
+        )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -490,7 +505,7 @@ private fun MediaGridItem(
         AsyncImage(
             model = item.info.uri,
             contentDescription = stringResource(R.string.preview_of_media_file),
-            modifier = Modifier.fillMaxSize(),
+            modifier = imageModifier,
             contentScale = ContentScale.Crop,
             error = painterResource(R.drawable.outline_error_24),
         )

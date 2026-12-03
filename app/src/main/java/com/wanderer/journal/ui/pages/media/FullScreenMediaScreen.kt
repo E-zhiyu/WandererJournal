@@ -114,6 +114,12 @@ fun FullScreenMediaScreen(
     // 控件显隐 + 淡入淡出
     var controlsVisible by remember { mutableStateOf(true) }
 
+    // 离开组合（被出栈）时收回共享元素状态：刚才展开的那一格恢复原位。
+    // 必须在缩略图重新可见之前清掉，否则它会再播一遍「从整屏缩回方格」的动画。
+    DisposableEffect(Unit) {
+        onDispose { MediaSharedTransition.openedUri = null }
+    }
+
     // 错误对话框
     var errorMessage by remember { mutableStateOf<String?>(null) }
     if (errorMessage != null) {
@@ -353,7 +359,20 @@ fun FullScreenMediaScreen(
                     model = uri.toUri(),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 只有「被点开的这一张」参与共享元素转场：它一出现就从列表里的
+                        // 那一格长到整屏。翻到别的图时不再挂这个修饰符。
+                        .then(
+                            if (page == initialPos) {
+                                rememberMediaSharedBounds(
+                                    uri = uri,
+                                    animateOnFirstComposition = true,
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                 )
             }
         }

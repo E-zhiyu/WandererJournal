@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,7 +75,9 @@ import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.LocalSharedTransitionScope
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
+import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_PUSH
 import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
@@ -348,12 +352,18 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
         screenCount = entries.size,
         onPop = popBackStack,
     ) { sceneStrategy, popWithoutAnimation ->
-        AppNavDisplay(
-            entries = entries,
-            sceneStrategy = sceneStrategy,
-            popWithoutAnimation = popWithoutAnimation,
-            onBack = popBackStack,
-        )
+        // 共享元素转场的作用域：媒体列表 ↔ 全屏大图靠它「从缩略图长成整屏」。
+        // 必须包在 NavDisplay 外面——各层界面都在里面组合，共享元素的浮层要盖在它们之上。
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                AppNavDisplay(
+                    entries = entries,
+                    sceneStrategy = sceneStrategy,
+                    popWithoutAnimation = popWithoutAnimation,
+                    onBack = popBackStack,
+                )
+            }
+        }
     }
 }
 
@@ -426,7 +436,10 @@ private fun rememberScreenEntries(
             }
 
             // 全屏媒体界面
-            entry<ScreenNavKey.FullScreenMedia> { route ->
+            entry<ScreenNavKey.FullScreenMedia>(
+                // 入场用共享元素转场：场景不再让这一层滑入，而是淡入 + 图像从缩略图展开
+                metadata = mapOf(SHARED_ELEMENT_PUSH to true),
+            ) { route ->
                 FullScreenMediaScreen(
                     onNavigateBack = onNavigateBack,
                     onNavigateInfo = { info -> onNavigate(info) },
