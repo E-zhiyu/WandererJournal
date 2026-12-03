@@ -12,7 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.navigation3.runtime.NavEntry
 
 /**
@@ -55,6 +60,37 @@ const val SHARED_ELEMENT_PUSH = "shared-element-push"
 
 /** 这个界面是不是以共享元素转场入场的（由 [SHARED_ELEMENT_PUSH] 标记）。 */
 internal fun NavEntry<*>.isSharedElementPush(): Boolean = metadata[SHARED_ELEMENT_PUSH] == true
+
+/**
+ * 「缩小归位」的落点：以共享元素入场的界面在退场时，整页收缩回出发时那个矩形。
+ *
+ * 出发的界面（例如媒体网格里的方格）在打开详情页时把自己的矩形记在这里，
+ * [PredictiveBackScene] 在退场动画里据此把整页缩小、平移到这个矩形上，
+ * 而不是像平时那样向手势对侧飞出屏幕。
+ *
+ * 生命周期跟着详情页走：详情页离开组合时清空，之后（回到列表、再退列表）
+ * 一切照常走普通的预测性返回动画。
+ */
+object SharedElementReturn {
+
+    /** 落点矩形（窗口 / 根坐标）；null = 当前没有需要「归位」的界面 */
+    var bounds: Rect? by mutableStateOf(null)
+
+    /**
+     * 内容（图片）的宽高比；<= 0 表示未知。
+     *
+     * 归位的终点要和落点处缩略图的观感一致（缩略图是 `ContentScale.Crop`）：
+     * 只有知道图片比例，才能算出「缩小到多少时图片刚好铺满那一格」，
+     * 否则最后一帧会和缩略图对不上，出栈时跳一下。
+     */
+    var aspect: Float by mutableFloatStateOf(0f)
+
+    /** 清空落点，回到普通的退场动画 */
+    fun clear() {
+        bounds = null
+        aspect = 0f
+    }
+}
 
 /**
  * 只提供播放进度的 [AnimatedVisibilityScope]。

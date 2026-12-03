@@ -45,6 +45,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,9 +54,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -84,6 +88,7 @@ import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.SharedElementReturn
 import com.wanderer.journal.ui.pages.main.ScreenNavKey
 import com.wanderer.journal.ui.pages.media.MediaSharedTransition
 import com.wanderer.journal.ui.pages.media.rememberMediaSharedBounds
@@ -482,32 +487,53 @@ private fun MediaGridItem(
     // 让全屏大图接管它——bounds 从这块方格长到整屏。
     val uriString = item.info.uri.toString()
     val opening = MediaSharedTransition.openedUri == uriString
-    val imageModifier = Modifier
-        .fillMaxSize()
-        .then(
-            rememberMediaSharedBounds(
-                uri = uriString,
-                visible = !opening,
-                anchorOnly = true,
-            )
-        )
+    val anchorModifier = rememberMediaSharedBounds(
+        uri = uriString,
+        visible = !opening,
+        anchorOnly = true,
+    )
+
+    // 退出全屏时整页要收缩回这一格：位置在点击那一刻记下来（布局变化时才会更新），
+    // 图片比例用来算「缩到多小刚好铺满这一格」。
+    var cellBounds by remember { mutableStateOf(Rect.Zero) }
+    var imageAspect by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(Radius.Small))
+            .onGloballyPositioned { cellBounds = it.boundsInRoot() }
             .combinedClickable(
-                onClick = onClick,
+                onClick = {
+                    SharedElementReturn.bounds = cellBounds
+                    SharedElementReturn.aspect = imageAspect
+                    onClick()
+                },
                 onLongClick = { menuExpanded = true },
             )
     ) {
+        // 缩略图一直都在画：展开时它被共享元素的浮层盖住，退场时它就是归位的落点。
         AsyncImage(
             model = item.info.uri,
             contentDescription = stringResource(R.string.preview_of_media_file),
-            modifier = imageModifier,
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             error = painterResource(R.drawable.outline_error_24),
+            onSuccess = { state ->
+                val image = state.result.image
+                if (image.height > 0) {
+                    imageAspect = image.width.toFloat() / image.height
+                }
+            },
+        )
+
+        // 共享元素锚点：只负责告诉转场「这一格在哪」，自己不画内容
+        // （所以直接画在图上面的缩略图不会和它打架）
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(anchorModifier)
         )
 
         // 未被数据库引用的媒体文件标识

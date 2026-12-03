@@ -69,6 +69,7 @@ import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import com.wanderer.journal.ui.navigation.SharedElementReturn
 import com.wanderer.journal.ui.pages.main.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -117,7 +118,11 @@ fun FullScreenMediaScreen(
     // 离开组合（被出栈）时收回共享元素状态：刚才展开的那一格恢复原位。
     // 必须在缩略图重新可见之前清掉，否则它会再播一遍「从整屏缩回方格」的动画。
     DisposableEffect(Unit) {
-        onDispose { MediaSharedTransition.openedUri = null }
+        onDispose {
+            MediaSharedTransition.openedUri = null
+            // 归位落点也一并清掉：回到列表之后，再退列表就走普通的预测性返回动画
+            SharedElementReturn.clear()
+        }
     }
 
     // 错误对话框
@@ -138,6 +143,13 @@ fun FullScreenMediaScreen(
         initialPage = initialPos.coerceIn(0, (uris.size - 1).coerceAtLeast(0)),
         pageCount = { uris.size }
     )
+
+    // 退场归位只对「点开的那一张」成立：翻到别的图之后，网格里那一格已经不对应
+    // 屏幕上这张图了，宁可退回普通的飞出动画，也不要缩进一个装着别的照片的格子里。
+    val homeBounds = remember { SharedElementReturn.bounds }
+    LaunchedEffect(pagerState.currentPage) {
+        SharedElementReturn.bounds = if (pagerState.currentPage == initialPos) homeBounds else null
+    }
 
     var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
     var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题

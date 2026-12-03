@@ -20,17 +20,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.wanderer.journal.auxiliary.classes.Radius
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 /** 入栈时当前层从右侧滑入的时长 */
 internal const val PUSH_DURATION = 250
@@ -110,6 +118,8 @@ internal class PredictiveBackSceneState {
  *   直接停在原位。只在栈刚变的那一帧有值。
  * @param sharedEnter 本次入栈是共享元素转场（见 [SHARED_ELEMENT_PUSH]）：新层不滑入而是淡入，
  *   下一层也不再向左让出，把「展开」整个交给共享元素动画。
+ * @param homeExit 栈顶这一层是以共享元素入场的，退场时要「缩小归位」而不是飞出屏幕
+ *   （见 [SharedElementReturn]）。
  */
 internal class PredictiveBackScene<T : Any>(
     override val key: Any,
@@ -118,6 +128,7 @@ internal class PredictiveBackScene<T : Any>(
     private val transforming: Boolean,
     private val enterKey: Any?,
     private val sharedEnter: Boolean,
+    private val homeExit: Boolean,
 ) : Scene<T> {
 
     /**
@@ -138,6 +149,7 @@ internal class PredictiveBackScene<T : Any>(
                         state = state,
                         transforming = transforming,
                         sharedEnter = sharedEnter,
+                        homeExit = homeExit,
                     )
                 }
             }
@@ -181,6 +193,7 @@ private fun <T : Any> EntryLayer(
     state: PredictiveBackSceneState,
     transforming: Boolean,
     sharedEnter: Boolean,
+    homeExit: Boolean,
 ) {
     // 入栈进度：0 = 整个在右侧屏外，1 = 停到位。
     // 只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1，不会多播动画。
@@ -210,9 +223,25 @@ private fun <T : Any> EntryLayer(
         }
     }
 
+    // 「缩小归位」是否成立：栈顶那一层是以共享元素入场的，而且列表页记下了落点。
+    // 落点为空（例如已经翻到别的图）时退回普通的飞出动画。
+    val shrinkingHome = homeExit && SharedElementReturn.bounds != null
+    val returnTarget = if (isTop && shrinkingHome) SharedElementReturn.bounds else null
+    val returnAspect = if (returnTarget != null) SharedElementReturn.aspect else 0f
+
+    // 这一层在窗口里的位置：落点是窗口坐标，换算成这一层的局部坐标要减掉它
+    var layerOrigin by remember { mutableStateOf(Offset.Zero) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(
+                if (returnTarget != null) {
+                    Modifier.onGloballyPositioned { layerOrigin = it.positionInRoot() }
+                } else {
+                    Modifier
+                }
+            )
             .graphicsLayer {
                 // 共享元素入场：缩略图自己会「长成」全屏大图，这一层再横着滑进来就打架了，
                 // 改成原地淡入——展开的位移全部由共享元素负责。
@@ -237,8 +266,29 @@ private fun <T : Any> EntryLayer(
                     translationX = slideIn + pushOut
                     return@graphicsLayer
                 }
+
                 val progress = state.progress
                 val exit = state.exitFraction
+
+                if (returnTarget != null) {
+                    // 缩小归位：整页按统一比例缩小、平移到那一格上（不做圆角、不向侧面飞出）。
+                    // 可见范围由下面 drawWithContent 里的窗口裁出来。
+                    val geometry = returnGeometry(
+                        viewport = size,
+                        cell = returnTarget.translate(-layerOrigin.x, -layerOrigin.y),
+                        aspect = returnAspect,
+                        // 手势阶段跟手、松手后接着走完，合成同一个退场进度
+                        fraction = leavingFraction(progress, exit),
+                    )
+                    // 以左上角为原点缩放，位置才好直接算：p' = 位移 + 缩放 * p
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = geometry.scale
+                    scaleY = geometry.scale
+                    translationX = geometry.translationX
+                    translationY = geometry.translationY
+                    return@graphicsLayer
+                }
+
                 val scale = 1f - progress * (1f - MIN_SCALE)
                 scaleX = scale
                 scaleY = scale
@@ -258,7 +308,39 @@ private fun <T : Any> EntryLayer(
                 shape = if (progress > 0f) RevealCornerShape else RectangleShape
             }
     ) {
-        entry.Content()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (returnTarget != null) {
+                        // 缩小归位时整页是「统一比例缩小」的：缩到那一格的宽度时，页面还比
+                        // 那一格高出一截，不裁就会压到上下相邻的格子上。这里把可见范围裁成
+                        // 「整屏 → 那一格」这个窗口（局部坐标下居中，随整页一起被缩放）。
+                        Modifier.drawWithContent {
+                            val geometry = returnGeometry(
+                                viewport = size,
+                                cell = returnTarget.translate(-layerOrigin.x, -layerOrigin.y),
+                                aspect = returnAspect,
+                                fraction = leavingFraction(state.progress, state.exitFraction),
+                            )
+                            val windowWidth = geometry.windowWidth / geometry.scale
+                            val windowHeight = geometry.windowHeight / geometry.scale
+                            clipRect(
+                                left = (size.width - windowWidth) / 2f,
+                                top = (size.height - windowHeight) / 2f,
+                                right = (size.width + windowWidth) / 2f,
+                                bottom = (size.height + windowHeight) / 2f,
+                            ) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            entry.Content()
+        }
 
         // 遮罩：盖在非栈顶层上面（也就是被露出来的上一层），随手势进度变淡。
         // 结构上一直存在，只有需要的时候才真的画，避免栈变化时增删节点。
@@ -266,7 +348,16 @@ private fun <T : Any> EntryLayer(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    if (!isTop && transforming) drawScrim(state.scrimAlpha)
+                    if (isTop || !transforming) return@drawBehind
+                    // 缩小归位时这一层不是「被压着等上面飞走」，而是上面自己要回到格子里：
+                    // 遮罩跟着归位进度退干净，格子从暗到亮，落地时正好是列表本来的亮度。
+                    val alpha = if (shrinkingHome) {
+                        BACKGROUND_SCRIM_ALPHA *
+                                (1f - leavingFraction(state.progress, state.exitFraction))
+                    } else {
+                        state.scrimAlpha
+                    }
+                    drawScrim(alpha)
                 }
         )
     }
@@ -276,6 +367,83 @@ private fun <T : Any> EntryLayer(
 private fun DrawScope.drawScrim(alpha: Float) {
     if (alpha <= 0f) return
     drawRect(color = Color.Black, alpha = alpha.coerceIn(0f, 1f))
+}
+
+/**
+ * 退场进度（0 = 还在原位，1 = 已经完全离开）。
+ *
+ * [progress] 是手势进度（手指拖到哪儿界面就到哪儿）；松手之后 [exitFraction]
+ * 从 0 走到 1，这一段要把界面从「松手那一刻的样子」接着送到终点——
+ * 所以是「从 progress 补到 1」，两个进度直接用 `max` 拼会在松手后的前一半
+ * 时间里原地不动，最后几十毫秒再一口气冲过去。
+ */
+private fun leavingFraction(progress: Float, exitFraction: Float): Float {
+    val from = progress.coerceIn(0f, 1f)
+    return from + (1f - from) * exitFraction.coerceIn(0f, 1f)
+}
+
+/**
+ * 一帧「缩小归位」的几何。都是这一层的局部坐标（这一层铺满全屏、左上角为原点）。
+ */private class ReturnGeometry(
+    /** 整页的缩放比例 */
+    val scale: Float,
+    /** 缩放原点在左上角时的平移量 */
+    val translationX: Float,
+    val translationY: Float,
+    /** 可见窗口的尺寸（还没被缩放）：从整屏收到那一格 */
+    val windowWidth: Float,
+    val windowHeight: Float,
+)
+
+/**
+ * 算出「缩小归位」到 [fraction]（0 = 还在全屏原位，1 = 已经落到格子上）时的几何。
+ *
+ * 做法：整页**统一比例**缩小（不改变宽高比，画面不会被压扁），同时把一个可见窗口
+ * 从整屏收到目标格子上；窗口和内容都以「屏幕中心 → 格子中心」这条线移动，
+ * 所以窗口在局部坐标里始终居中，裁起来只是一个居中的矩形。
+ */
+private fun returnGeometry(viewport: Size, cell: Rect, aspect: Float, fraction: Float): ReturnGeometry {
+    // 退场动画本身的曲线是「越走越快」的（原作是朝屏幕外飞出去，加速才利落）；
+    // 而「归位」要的是减速落地，否则最后十几毫秒会「啪」地被吸进格子里。
+    // 这里对进度补一条 easeOut（抛物线），跟手阶段也会因此更跟手。
+    val remaining = 1f - fraction.coerceIn(0f, 1f)
+    val progress = 1f - remaining * remaining
+
+    val scale = 1f + (returnScale(viewport, aspect, cell) - 1f) * progress
+    val windowWidth = viewport.width + (cell.width - viewport.width) * progress
+    val windowHeight = viewport.height + (cell.height - viewport.height) * progress
+    val centerX = viewport.width / 2f + (cell.center.x - viewport.width / 2f) * progress
+    val centerY = viewport.height / 2f + (cell.center.y - viewport.height / 2f) * progress
+    return ReturnGeometry(
+        scale = scale,
+        translationX = centerX - scale * viewport.width / 2f,
+        translationY = centerY - scale * viewport.height / 2f,
+        windowWidth = windowWidth,
+        windowHeight = windowHeight,
+    )
+}
+
+/**
+ * 归位终点处整页要缩到多小：让图片**刚好铺满**那一格。
+ *
+ * 铺满（而不是完整放进去）是为了和列表里缩略图的 `ContentScale.Crop` 对齐——
+ * 最后一帧和缩略图重合，出栈时才不会跳一下。所以要按图片比例算：
+ * 先把图片按 `Fit` 摆到整页上，再看它要放大多少倍才能盖住那一格。
+ *
+ * @param aspect 图片宽高比；<= 0 表示还不知道，退化成「宽度对齐」。
+ */
+private fun returnScale(viewport: Size, aspect: Float, cell: Rect): Float {
+    if (viewport.width <= 0f || viewport.height <= 0f) return 1f
+    if (cell.width <= 0f || cell.height <= 0f) return 1f
+    if (aspect <= 0f) return (cell.width / viewport.width).coerceIn(0.02f, 1f)
+    // 图片按 Fit 铺在整页上时占的尺寸
+    val fitWidth = if (aspect > viewport.width / viewport.height) {
+        viewport.width
+    } else {
+        viewport.height * aspect
+    }
+    val fitHeight = fitWidth / aspect
+    return max(cell.width / fitWidth, cell.height / fitHeight).coerceIn(0.02f, 1f)
 }
 
 /**
@@ -302,6 +470,8 @@ internal class PredictiveBackSceneStrategy<T : Any>(
             enterKey = if (entries.size >= 2 && pushed()) entries.last().contentKey else null,
             // 只有「刚入栈的那一层」才可能用共享元素入场；栈底那层没有上一层，谈不上转场
             sharedEnter = entries.size >= 2 && pushed() && entries.last().isSharedElementPush(),
+            // 以共享元素入场的那一层，退场时回到它出发的那个矩形（见 [SharedElementReturn]）
+            homeExit = entries.size >= 2 && entries.last().isSharedElementPush(),
         )
     }
 }
@@ -311,3 +481,7 @@ internal class PredictiveBackSceneStrategy<T : Any>(
  * 固定下来才能让各层界面的组合与显示列表在栈变化时被复用而不是重建。
  */
 private const val SCENE_KEY = "predictive-back"
+
+// TODO:进入全屏大图界面时，初始位置的图片会被异常裁切，并且会在背景中露出上一级界面。该BUG仅会在处于初始位置的媒体时触发
+// TODO:预测性返回动画的跟随手势缩放不需要修改，只需要将飞出动画改为缩小并复位的动画
+// TODO:仅有初始位置的媒体可以正常触发缩小复位动画，其他位置的媒体退出时仍然使用的是普通的返回动画，应该改为所有媒体都能使用缩小复位动画，并且复位到的位置应该与该媒体实际所处的位置相同
