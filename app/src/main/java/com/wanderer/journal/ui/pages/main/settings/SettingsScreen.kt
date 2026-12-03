@@ -217,7 +217,7 @@ private fun SettingsContent(
         item {
             SettingSpinnerItem(
                 title = stringResource(id = R.string.theme_mode),
-                subtitle = "切换深浅色模式",
+                subtitle = stringResource(R.string.theme_mode_subtitle),
                 icon = painterResource(id = R.drawable.outline_dark_mode_24),
                 normalRadius = Radius.TopArray,
                 currentValueText = themeModes[appSettings.themeMode].title,
@@ -250,7 +250,7 @@ private fun SettingsContent(
                 Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
                 SettingSwitchItem(
                     title = stringResource(id = R.string.dynamic_color),
-                    subtitle = "将壁纸颜色作为APP主题色",
+                    subtitle = stringResource(R.string.dynamic_color_subtitle),
                     icon = painterResource(id = R.drawable.outline_colorize_24),
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.dynamicColor,
@@ -269,7 +269,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
                 title = stringResource(id = R.string.select_first_screen),
-                subtitle = "选择启动的第一屏",
+                subtitle = stringResource(R.string.select_first_screen_subtitle),
                 normalRadius = Radius.MiddleArray,
                 currentValueText = firstScreens[appSettings.firstScreen].title,
                 icon = painterResource(id = R.drawable.outline_mobile_24),
@@ -298,7 +298,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
                 title = stringResource(id = R.string.auto_update_check),
-                subtitle = "应用启动后自动检查更新",
+                subtitle = stringResource(R.string.auto_update_check_subtitle),
                 icon = painterResource(id = R.drawable.outline_deployed_code_update_24),
                 checked = updateSettings.autoUpdateCheck,
                 normalRadius = Radius.BottomArray,
@@ -314,7 +314,7 @@ private fun SettingsContent(
         item {
             SettingClickableItem(
                 title = stringResource(id = R.string.permissions_settings),
-                subtitle = "跳转至权限管理界面",
+                subtitle = stringResource(R.string.permissions_settings_subtitle),
                 icon = painterResource(id = R.drawable.outline_admin_panel_settings_24),
                 normalRadius = Radius.TopArray,
                 onClick = onSkipToPermission
@@ -324,7 +324,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.data_manage),
-                subtitle = "跳转至数据管理界面",
+                subtitle = stringResource(R.string.data_manage_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_database_24),
                 onClick = onSkipToDataManage
@@ -334,7 +334,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.diary_alarm),
-                subtitle = "跳转至日记提醒设置界面",
+                subtitle = stringResource(R.string.diary_alarm_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_alarm_24),
                 onClick = onSkipToDiaryAlarm
@@ -344,7 +344,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.share_settings),
-                subtitle = "跳转至分享设置界面",
+                subtitle = stringResource(R.string.share_settings_subtitle),
                 icon = painterResource(id = R.drawable.outline_share_24),
                 normalRadius = Radius.BottomArray,
                 onClick = onSkipToShare
@@ -357,7 +357,7 @@ private fun SettingsContent(
         item {
             SettingSwitchItem(
                 title = stringResource(id = R.string.hdr_display_effect),
-                subtitle = "全屏查看图片时支持HDR显示",
+                subtitle = stringResource(R.string.hdr_display_effect_subtitle),
                 icon = painterResource(id = R.drawable.outline_hdr_on_24),
                 checked = appSettings.showHdr,
                 normalRadius = Radius.TopArray,
@@ -370,8 +370,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.media_list),
-                subtitle = "点击进入媒体文件列表",
-                // TODO:将副标题改为字符串资源
+                subtitle = stringResource(R.string.media_list_subtitle),
                 icon = painterResource(id = R.drawable.outline_perm_media_24),
                 normalRadius = Radius.BottomArray,
                 onClick = onSkipToMediaList
@@ -385,7 +384,7 @@ private fun SettingsContent(
         item {
             SettingSwitchItem(
                 title = stringResource(id = R.string.authentication),
-                subtitle = "进入APP时是否需要身份验证",
+                subtitle = stringResource(R.string.authentication_subtitle),
                 icon = painterResource(id = R.drawable.outline_security_24),
                 checked = securitySettings.authSwitch,
                 normalRadius = Radius.TopArray,
@@ -425,7 +424,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
                 title = stringResource(id = R.string.authentication_opportunity),
-                subtitle = "进行身份验证的时机",
+                subtitle = stringResource(R.string.authentication_opportunity_subtitle),
                 currentValueText = opportunities[securitySettings.authOpportunity].title,
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_safety_check_24),
@@ -454,7 +453,7 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
                 title = stringResource(id = R.string.hide_recent_task),
-                subtitle = "在最近任务列表中隐藏",
+                subtitle = stringResource(R.string.hide_recent_task_subtitle),
                 icon = painterResource(id = R.drawable.outline_visibility_off_24),
                 checked = securitySettings.excludeRecentTask,
                 normalRadius = Radius.BottomArray,
