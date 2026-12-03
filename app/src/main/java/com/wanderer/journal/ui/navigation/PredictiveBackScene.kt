@@ -3,10 +3,12 @@ package com.wanderer.journal.ui.navigation
 import androidx.activity.BackEventCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -129,6 +132,14 @@ internal class PredictiveBackSceneState {
     var sharedHome by mutableStateOf(false)
 
     /**
+     * 栈顶这一层是不是「伸展」型共享元素（[SharedElementFit.Stretch]）。
+     *
+     * 退场时用它可以选对时长：伸展要演三段，比图片缩回格子长一点。
+     * 同样由场景在每次组合后写入。
+     */
+    var sharedStretch by mutableStateOf(false)
+
+    /**
      * 这一次「手势缩小 / 退场」作用在哪一层（它的 `contentKey`）。
      *
      * 必须钉在**具体的那一层**上，而不是「栈顶」：出栈之后栈顶立刻换成下一层，
@@ -191,7 +202,9 @@ internal class PredictiveBackScene<T : Any>(
         // 告诉返回回调：这一次退场该缩回落点，还是飞出屏幕。
         // 放在组合之后（SideEffect）写，读的是「静止状态」下就已经确定的值。
         SideEffect {
-            state.sharedHome = transition?.homeTarget() != null
+            val home = transition?.homeTarget()
+            state.sharedHome = home != null
+            state.sharedStretch = home?.fit == SharedElementFit.Stretch
 
             // 记下栈顶是谁：手势开始时要靠它钉住「动哪一层」。
             state.topContentKey = entries.lastOrNull()?.contentKey
@@ -283,6 +296,14 @@ private fun <T : Any> EntryLayer(
     // 1 = 停到位。只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1。
     // 用 remember 记住：栈之后再有变化（手势、再入栈）也不会重置它。
     val enter = remember { Animatable(if (enterFromRight) 0f else 1f) }
+
+    // 入栈时长跟着贴合方式走：Cover 是图片弹开，Stretch 要演完「伸展 → 交接 → 补满」三段
+    val stretchEnter = remember(transition) {
+        transition?.originTarget()?.fit == SharedElementFit.Stretch
+    }
+    val enterDuration =
+        if (stretchEnter) STRETCH_ELEMENT_DURATION else SHARED_ELEMENT_DURATION
+
     LaunchedEffect(enter) {
         if (!enterFromRight) return@LaunchedEffect
         try {
@@ -294,8 +315,14 @@ private fun <T : Any> EntryLayer(
                 targetValue = 1f,
                 animationSpec = tween(
                     // 共享元素转场：这一层不是滑进来，而是「长」出来，时长要和窗口动画一致
-                    if (sharedEnter) SHARED_ELEMENT_DURATION else PUSH_DURATION,
-                    easing = FastOutSlowInEasing,
+                    if (sharedEnter) enterDuration else PUSH_DURATION,
+                    // 伸展转场的节奏全写在几何里（伸展 / 交接 / 补满各占一段），
+                    // 时间轴本身必须匀速——再叠一层缓动会把中段压成一跳。
+                    easing = if (sharedEnter && stretchEnter) {
+                        LinearEasing
+                    } else {
+                        FastOutSlowInEasing
+                    },
                 ),
             )
         } finally {
@@ -312,6 +339,9 @@ private fun <T : Any> EntryLayer(
     val revealRadiusPx = with(density) { Radius.XLarge.toPx() }
     val homeRadiusPx = with(density) { Radius.Small.toPx() }
 
+    /** 伸展转场里「入口组件」的默认底色：和列表卡片一致，第一帧才能和它严丝合缝 */
+    val defaultSurface = MaterialTheme.colorScheme.surfaceContainerHighest
+
     /**
      * 这一帧的共享元素几何；null = 这一帧不做共享元素变换（走普通转场）。
      *
@@ -323,43 +353,59 @@ private fun <T : Any> EntryLayer(
         // 两者都不按「栈顶」判断，出栈那一刻栈顶就换人了。
         val entering = sharedEnter && enter.value < 1f
         val leaving = state.revealing && entry.contentKey == state.transformingKey
-        if (transition == null || !(entering || leaving)) {
-            null
-        } else {
+        val target = when {
+            transition == null || !(entering || leaving) -> null
             // 「还在入场」用起点，否则用落点：后者会在翻页时被目标界面改成新的元素
-            val target = if (entering) transition.originTarget() else transition.homeTarget()
-            if (target == null) {
-                null
-            } else {
-                // 手势阶段保持原来的「锚点 + 线性缩小」，松手后才混合到落点
-                val pose = if (entering) null else {
-                    gesturePose(viewport, state.progress, state.swipeEdge, state.pivotYFraction)
-                }
-                val exit = landingBlend(state.exitFraction)
-                val radius = when {
-                    // 从格子里长出来：圆角由大收到格子的小圆角，像一张卡片被举起来摊开。
-                    // 中间最圆、两头最尖（全屏时必须是直角，否则会裁掉屏幕四角）。
-                    entering -> {
-                        val toCell = 1f - enter.value
-                        revealRadiusPx * sin(PI.toFloat() * toCell) + homeRadiusPx * toCell
-                    }
-                    // 静止时必须是直角
-                    state.progress <= 0f && exit <= 0f -> 0f
-                    // 手势阶段是 [RevealCornerShape] 的大圆角，归位时收到格子的小圆角
-                    else -> revealRadiusPx + (homeRadiusPx - revealRadiusPx) * exit
-                }
-                layerGeometry(
-                    viewport = viewport,
-                    cell = target.bounds.translate(-layerOrigin.x, -layerOrigin.y),
-                    aspect = target.aspect,
-                    fromScale = pose?.scale ?: 1f,
-                    fromCenter = pose?.center
-                        ?: Offset(viewport.width / 2f, viewport.height / 2f),
-                    // 入场：enter 0 → 1 就是「从格子长到整屏」，归位进度正好相反
-                    t = if (entering) 1f - enter.value else landingBlend(state.exitFraction),
-                    radius = radius,
-                )
+            entering -> transition.originTarget()
+            else -> transition.homeTarget()
+        }
+        if (target == null) {
+            null
+        } else if (target.fit == SharedElementFit.Stretch) {
+            // 伸展转场：整层不做缩放，姿态全部交给「容器矩形 + 内容自己的缩放」表达。
+            // 起点姿态取自手势（静止时它就是整屏本身），松手后容器从这个姿态收回落点。
+            val pose = gesturePose(viewport, state.progress, state.swipeEdge, state.pivotYFraction)
+            stretchGeometry(
+                viewport = viewport,
+                row = target.bounds.translate(-layerOrigin.x, -layerOrigin.y),
+                rowCorner = with(density) { target.corner.toPx() },
+                openCenter = pose.center - layerOrigin,
+                openScale = pose.scale,
+                // 静止时整屏是直角；手势缩小时才带圆角，与手势阶段的观感对齐
+                openRadius = if (state.progress > 0f) revealRadiusPx * pose.scale else 0f,
+                // 0 = 收在落点上，1 = 完全摊开。入栈从 0 走到 1，退场从 1 走回 0
+                openness = if (entering) enter.value else 1f - state.exitFraction.coerceIn(0f, 1f),
+                surface = if (target.surface != Color.Unspecified) target.surface else defaultSurface,
+            )
+        } else {
+            // 手势阶段保持原来的「锚点 + 线性缩小」，松手后才混合到落点
+            val pose = if (entering) null else {
+                gesturePose(viewport, state.progress, state.swipeEdge, state.pivotYFraction)
             }
+            val exit = landingBlend(state.exitFraction)
+            val radius = when {
+                // 从格子里长出来：圆角由大收到格子的小圆角，像一张卡片被举起来摊开。
+                // 中间最圆、两头最尖（全屏时必须是直角，否则会裁掉屏幕四角）。
+                entering -> {
+                    val toCell = 1f - enter.value
+                    revealRadiusPx * sin(PI.toFloat() * toCell) + homeRadiusPx * toCell
+                }
+                // 静止时必须是直角
+                state.progress <= 0f && exit <= 0f -> 0f
+                // 手势阶段是 [RevealCornerShape] 的大圆角，归位时收到格子的小圆角
+                else -> revealRadiusPx + (homeRadiusPx - revealRadiusPx) * exit
+            }
+            coverGeometry(
+                viewport = viewport,
+                cell = target.bounds.translate(-layerOrigin.x, -layerOrigin.y),
+                aspect = target.aspect,
+                fromScale = pose?.scale ?: 1f,
+                fromCenter = pose?.center
+                    ?: Offset(viewport.width / 2f, viewport.height / 2f),
+                // 入场：enter 0 → 1 就是「从格子长到整屏」，归位进度正好相反
+                t = if (entering) 1f - enter.value else landingBlend(state.exitFraction),
+                radius = radius,
+            )
         }
     }
 
@@ -377,6 +423,7 @@ private fun <T : Any> EntryLayer(
                 translationY = 0f
                 clip = false
                 shape = RectangleShape
+                alpha = 1f
 
                 // 普通入栈：整层从右侧滑入。共享元素转场不滑——展开交给窗口几何
                 val slideIn = if (sharedEnter) 0f else (1f - enter.value) * size.width
@@ -391,6 +438,7 @@ private fun <T : Any> EntryLayer(
                 val geometry = geometryOf(size)
                 if (geometry != null) {
                     // 以左上角为原点缩放，位置才好直接算：p' = 位移 + 缩放 * p
+                    // （伸展转场的 scale 恒为 1：它的姿态由容器矩形和内容缩放表达）
                     transformOrigin = TransformOrigin(0f, 0f)
                     scaleX = geometry.scale
                     scaleY = geometry.scale
@@ -440,27 +488,52 @@ private fun <T : Any> EntryLayer(
                 .fillMaxSize()
                 .then(
                     if (transition != null) {
-                        // 共享元素的「窗户」：画面本身铺满整层，只把可见范围裁成
+                        // 共享元素的「容器」：画面本身铺满整层，只把可见范围裁成
                         // 「整屏 ↔ 落点矩形」之间的那个窗口，随整层一起被缩放。
-                        // 入场时窗口从格子长到整屏，退场时收回去——两个方向共用一套几何。
+                        // 伸展转场里，容器还会先垫一层入口组件的底色，再在新界面上盖一层
+                        // 会淡出的底色——那就是「入口组件淡出、新界面淡入」的视觉交接。
                         Modifier.drawWithContent {
                             val geometry = geometryOf(size)
                             if (geometry == null) {
                                 drawContent()
                             } else {
-                                val halfWidth = geometry.windowWidth / 2f
-                                val halfHeight = geometry.windowHeight / 2f
                                 val localRadius = geometry.cornerRadius / geometry.scale
-                                val window = Rect(
-                                    left = size.width / 2f - halfWidth,
-                                    top = size.height / 2f - halfHeight,
-                                    right = size.width / 2f + halfWidth,
-                                    bottom = size.height / 2f + halfHeight,
-                                )
                                 val path = Path().apply {
-                                    addRoundRect(RoundRect(window, CornerRadius(localRadius)))
+                                    addRoundRect(
+                                        RoundRect(geometry.clip, CornerRadius(localRadius))
+                                    )
                                 }
-                                clipPath(path) { this@drawWithContent.drawContent() }
+                                clipPath(path) {
+                                    // 1. 容器底色：入口组件本人。它一直铺到容器边缘，
+                                    //    所以新界面还没铺满的那几帧，边缘也是入口组件的颜色，
+                                    //    不会漏出下一级界面。
+                                    if (geometry.surface != Color.Unspecified) {
+                                        drawRect(
+                                            color = geometry.surface,
+                                            topLeft = geometry.clip.topLeft,
+                                            size = geometry.clip.size,
+                                        )
+                                    }
+                                    // 2. 新界面：藏在这一层底下自己放大（伸展转场里会小于容器）
+                                    withTransform({
+                                        scale(
+                                            scaleX = geometry.contentScale,
+                                            scaleY = geometry.contentScale,
+                                            pivot = geometry.contentPivot,
+                                        )
+                                    }) {
+                                        this@drawWithContent.drawContent()
+                                    }
+                                    // 3. 盖上去的底色：从 1 淡到 0，交接就发生在这段
+                                    if (geometry.veil > 0f) {
+                                        drawRect(
+                                            color = geometry.surface,
+                                            topLeft = geometry.clip.topLeft,
+                                            size = geometry.clip.size,
+                                            alpha = geometry.veil.coerceIn(0f, 1f),
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -524,33 +597,40 @@ private fun gesturePose(
 }
 
 /**
- * 一帧「窗口 + 缩放」的几何。都是这一层的局部坐标（这一层铺满全屏、左上角为原点）。
+ * 一帧「容器 + 内容」的几何。都是这一层的局部坐标（这一层铺满全屏、左上角为原点）。
  */
 private class LayerGeometry(
-    /** 整页的缩放比例 */
+    /** 整层的缩放比例（伸展转场里恒为 1：姿态由 [clip] 与 [contentScale] 表达） */
     val scale: Float,
     /** 缩放原点在左上角时的平移量 */
     val translationX: Float,
     val translationY: Float,
-    /** 可见窗口的尺寸（局部坐标，未缩放） */
-    val windowWidth: Float,
-    val windowHeight: Float,
-    /** 窗口圆角（世界坐标，绘制时要除以 [scale] 换成局部单位） */
+    /** 可见范围（局部坐标，未缩放）：容器之外的内容一律裁掉 */
+    val clip: Rect,
+    /** 容器圆角（世界坐标，绘制时要除以 [scale] 换成局部单位） */
     val cornerRadius: Float,
+    /** 内容自身的缩放：伸展转场里「新界面自己放大」的那一层 */
+    val contentScale: Float = 1f,
+    /** 内容缩放的锚点（局部坐标） */
+    val contentPivot: Offset = Offset.Zero,
+    /** 盖在内容上的容器底色不透明度：1 = 入口组件还在、新界面完全看不见 */
+    val veil: Float = 0f,
+    /** 容器底色（入口组件的颜色）；[Color.Unspecified] 表示不画容器 */
+    val surface: Color = Color.Unspecified,
 )
 
 /**
- * 把「整屏」和「落点矩形」按 [t] 混合成一帧几何。
+ * 把「整屏」和「格子」按 [t] 混合成一帧几何（[SharedElementFit.Cover]）。
  *
  * 做法：整页**统一比例**缩小（不改变宽高比，画面不会被压扁），同时把一个可见窗口
- * 从起点尺寸收到目标格子；窗口和内容都以「起点中心 → 格子中心」这条线移动，
+ * 从起点尺寸收到格子本身；窗口和内容都以「起点中心 → 格子中心」这条线移动，
  * 所以窗口在局部坐标里始终居中，裁起来只是一个居中的矩形。
  *
  * @param fromScale / [fromCenter] 起点姿态：静止时是 1 / 整屏中心（入场）；
  *   手势松手时是当时的缩放与锚点（保证动画从手指离开的那一帧接着走，不跳）。
  * @param t 0 = 起点姿态，1 = 完全落到格子上。
  */
-private fun layerGeometry(
+private fun coverGeometry(
     viewport: Size,
     cell: Rect,
     aspect: Float,
@@ -560,32 +640,132 @@ private fun layerGeometry(
     radius: Float,
 ): LayerGeometry {
     val blend = t.coerceIn(0f, 1f)
-    val scale = (fromScale + (homeScale(viewport, cell, aspect) - fromScale) * blend)
-        .coerceAtLeast(1e-3f)
+    val endScale = homeScale(viewport, cell, aspect)
+    val scale = (fromScale + (endScale - fromScale) * blend).coerceAtLeast(1e-3f)
     val centerX = fromCenter.x + (cell.center.x - fromCenter.x) * blend
     val centerY = fromCenter.y + (cell.center.y - fromCenter.y) * blend
-    val windowWidth = viewport.width * fromScale + (cell.width - viewport.width * fromScale) * blend
-    val windowHeight = viewport.height * fromScale + (cell.height - viewport.height * fromScale) * blend
+    val windowWidth =
+        (viewport.width * fromScale + (cell.width - viewport.width * fromScale) * blend) / scale
+    val windowHeight =
+        (viewport.height * fromScale + (cell.height - viewport.height * fromScale) * blend) / scale
     return LayerGeometry(
         scale = scale,
         translationX = centerX - scale * viewport.width / 2f,
         translationY = centerY - scale * viewport.height / 2f,
-        windowWidth = windowWidth / scale,
-        windowHeight = windowHeight / scale,
+        clip = Rect(
+            offset = Offset(
+                (viewport.width - windowWidth) / 2f,
+                (viewport.height - windowHeight) / 2f,
+            ),
+            size = Size(windowWidth, windowHeight),
+        ),
         cornerRadius = radius,
     )
 }
 
 /**
- * 落点处整页要缩到多小：让图片**刚好铺满**那一格。
+ * 伸展转场的三段节奏（都以 [openness] 计，0 = 收在落点上，1 = 完全摊开）。
  *
- * 铺满（而不是完整放进去）是为了和列表里缩略图的 `ContentScale.Crop` 对齐——
- * 最后一帧和缩略图重合，出栈时才不会跳一下。所以要按图片比例算：
- * 先把图片按 `Fit` 摆到整页上，再看它要放大多少倍才能盖住那一格。
+ * 三段首尾相接：容器摊平的那一刻，正是底色淡完、新界面完全显形的那一刻，
+ * 之后只剩新界面自己继续放大。
+ */
+
+/** 容器长到「完全摊开」的进度 */
+private const val STRETCH_OPEN_END = 0.60f
+
+/** 「入口组件淡出、新界面淡入」的开始 / 结束进度：交接在容器摊平之后才收尾 */
+private const val STRETCH_FADE_START = 0.45f
+private const val STRETCH_FADE_END = 0.82f
+
+/** 新界面刚显形时的缩放，之后继续放大到 1 */
+private const val STRETCH_CONTENT_FROM = 0.70f
+
+/**
+ * 「一条长条 → 一整页」的一帧几何（[SharedElementFit.Stretch]）。
+ *
+ * 三件事同时进行，合起来就是入场的三段：
+ * 1. [clip]：容器矩形从落点长到 [open]。**宽和高的插值互相独立**，所以一条宽而扁的
+ *    长条是被真正「拉开」成整页的，而不是等比缩放成一个小方块；
+ * 2. [LayerGeometry.veil]：容器底色盖在新界面上的不透明度。前 40% 一直是 1（只看得到
+ *    入口组件），到容器摊平时淡到 0——这就是视觉交接；
+ * 3. [LayerGeometry.contentScale]：新界面自己一直在放大（只是前半段被盖住看不见），
+ *    容器摊平时到 0.9 左右，最后一段补满。
+ *
+ * 退场是同一套几何倒着走：[openness] 从 1 回到 0，新界面先缩小、变回底色、再缩回长条。
+ *
+ * @param row 落点矩形（局部坐标）
+ * @param openCenter / [openScale] 「完全摊开」时整页的中心与缩放：静止时是整屏本身，
+ *   手势松手时是手指留下的那一张小一号的界面，保证动画从那一帧接着走。
+ * @param rowCorner / [openRadius] 长条的圆角 / 摊平后的圆角（世界坐标）。
+ */
+private fun stretchGeometry(
+    viewport: Size,
+    row: Rect,
+    rowCorner: Float,
+    openCenter: Offset,
+    openScale: Float,
+    openRadius: Float,
+    openness: Float,
+    surface: Color,
+): LayerGeometry {
+    val open = openness.coerceIn(0f, 1f)
+    // 「完全摊开」时整页占的矩形
+    val openRect = Rect(
+        offset = Offset(
+            openCenter.x - viewport.width * openScale / 2f,
+            openCenter.y - viewport.height * openScale / 2f,
+        ),
+        size = Size(viewport.width * openScale, viewport.height * openScale),
+    )
+    // 1. 容器：宽、高各自独立插值，长条因此能被「拉开」
+    val grow = smoothStep((open / STRETCH_OPEN_END).coerceIn(0f, 1f))
+    val clip = lerpRect(row, openRect, grow)
+    val corner = rowCorner + (openRadius - rowCorner) * grow
+    // 2. 新界面自己的放大：走到摊平时还差最后一截，留给交接之后补满
+    val contentScale = STRETCH_CONTENT_FROM + (openScale - STRETCH_CONTENT_FROM) * open
+    // 3. 视觉交接：底色从 1 淡到 0。放在容器基本摊平之后，才是一场「淡入淡出」，
+    //    而不是「容器一边长、内容一边被裁出来」
+    val fade = ((open - STRETCH_FADE_START) / (STRETCH_FADE_END - STRETCH_FADE_START))
+        .coerceIn(0f, 1f)
+    return LayerGeometry(
+        // 姿态已经全在容器矩形里了，整层不再缩放
+        scale = 1f,
+        translationX = 0f,
+        translationY = 0f,
+        clip = clip,
+        cornerRadius = corner,
+        contentScale = contentScale,
+        contentPivot = openCenter,
+        veil = 1f - fade,
+        surface = surface,
+    )
+}
+
+/** 宽高各自插值：长条拉成整页靠的就是这个（统一缩放做不到）。 */
+private fun lerpRect(from: Rect, to: Rect, fraction: Float): Rect = Rect(
+    left = from.left + (to.left - from.left) * fraction,
+    top = from.top + (to.top - from.top) * fraction,
+    right = from.right + (to.right - from.right) * fraction,
+    bottom = from.bottom + (to.bottom - from.bottom) * fraction,
+)
+
+/** 平滑起步、平滑收尾的插值（两端导数为 0，接在别的动画后面不会「一顿」）。 */
+private fun smoothStep(x: Float): Float = x * x * (3f - 2f * x)
+
+/**
+ * 落点处整页要缩到多小（[SharedElementFit.Cover]）。
+ *
+ * 让内容**刚好铺满**那一格。铺满（而不是完整放进去）是为了和列表里缩略图的
+ * `ContentScale.Crop` 对齐——最后一帧和缩略图重合，出栈时才不会跳一下。
+ * 所以要按图片比例算：先把图片按 `Fit` 摆到整页上，再看它要放大多少倍才能盖住那一格。
  *
  * @param aspect 图片宽高比；<= 0 表示还不知道，退化成「宽度对齐」。
  */
-private fun homeScale(viewport: Size, cell: Rect, aspect: Float): Float {
+private fun homeScale(
+    viewport: Size,
+    cell: Rect,
+    aspect: Float,
+): Float {
     if (viewport.width <= 0f || viewport.height <= 0f) return 1f
     if (cell.width <= 0f || cell.height <= 0f) return 1f
     if (aspect <= 0f) return (cell.width / viewport.width).coerceIn(0.02f, 1f)

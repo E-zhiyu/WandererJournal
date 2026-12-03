@@ -388,7 +388,8 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.MainTabs> {
                 MainTabs(
                     startIndex = appSettings.firstScreen,
-                    onNavigate = onNavigate
+                    onNavigate = onNavigate,
+                    onNavigateShared = onNavigateShared,
                 )
             }
 
@@ -401,7 +402,10 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.About> {
                 AboutScreen(
                     onNavigateBack = onNavigateBack,
-                    onNavigateToTroubleshooting = { onNavigate(ScreenNavKey.Troubleshooting) }
+                    // 带转场入栈：疑难解答页从「疑难解答」那张卡片长出来
+                    onNavigateToTroubleshooting = { transition ->
+                        onNavigateShared(ScreenNavKey.Troubleshooting, transition)
+                    }
                 )
             }
 
@@ -532,7 +536,8 @@ private fun AppNavDisplay(
 @Composable
 private fun MainTabs(
     startIndex: Int,
-    onNavigate: (ScreenNavKey) -> Unit
+    onNavigate: (ScreenNavKey) -> Unit,
+    onNavigateShared: (ScreenNavKey, SharedElementTransition) -> Unit,
 ) {
     val pagerState = rememberPagerState(
         initialPage = startIndex,
@@ -583,12 +588,24 @@ private fun MainTabs(
                 MainDestination.DIARY -> DiaryScreen()
                 MainDestination.HOME -> HomeScreen()
                 MainDestination.SETTINGS -> SettingsScreen(
-                    onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
-                    onSkipToAbout = { onNavigate(ScreenNavKey.About) },
-                    onSkipToShare = { onNavigate(ScreenNavKey.ShareSettings) },
-                    onSkipToDiaryAlarm = { onNavigate(ScreenNavKey.DiaryAlarmSettings) },
-                    onSkipToDataManage = { onNavigate(ScreenNavKey.DataManage) },
-                    onSkipToMediaList = { onNavigate(ScreenNavKey.MediaList) }
+                    onSkipToPermission = { transition ->
+                        onNavigateShared(ScreenNavKey.PermissionSettings, transition)
+                    },
+                    onSkipToAbout = { transition ->
+                        onNavigateShared(ScreenNavKey.About, transition)
+                    },
+                    onSkipToShare = { transition ->
+                        onNavigateShared(ScreenNavKey.ShareSettings, transition)
+                    },
+                    onSkipToDiaryAlarm = { transition ->
+                        onNavigateShared(ScreenNavKey.DiaryAlarmSettings, transition)
+                    },
+                    onSkipToDataManage = { transition ->
+                        onNavigateShared(ScreenNavKey.DataManage, transition)
+                    },
+                    onSkipToMediaList = { transition ->
+                        onNavigateShared(ScreenNavKey.MediaList, transition)
+                    }
                 )
             }
         }

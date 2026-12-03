@@ -50,17 +50,18 @@ import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
-    onSkipToPermission: () -> Unit,
-    onSkipToAbout: () -> Unit,
-    onSkipToShare: () -> Unit,
-    onSkipToDiaryAlarm: () -> Unit,
-    onSkipToDataManage: () -> Unit,
-    onSkipToMediaList: () -> Unit,
+    onSkipToPermission: (SharedElementTransition) -> Unit,
+    onSkipToAbout: (SharedElementTransition) -> Unit,
+    onSkipToShare: (SharedElementTransition) -> Unit,
+    onSkipToDiaryAlarm: (SharedElementTransition) -> Unit,
+    onSkipToDataManage: (SharedElementTransition) -> Unit,
+    onSkipToMediaList: (SharedElementTransition) -> Unit,
     appVm: AppSettingsViewModel = dsAppSettingsViewModel(),
     updateVm: UpdateViewModel = dsUpdateViewModel(),
     securityVm: SecurityViewModel = dsSecurityViewModel()
@@ -171,12 +172,12 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsContent(
-    onSkipToPermission: () -> Unit,
-    onSkipToAbout: () -> Unit,
-    onSkipToShare: () -> Unit,
-    onSkipToDiaryAlarm: () -> Unit,
-    onSkipToDataManage: () -> Unit,
-    onSkipToMediaList: () -> Unit,
+    onSkipToPermission: (SharedElementTransition) -> Unit,
+    onSkipToAbout: (SharedElementTransition) -> Unit,
+    onSkipToShare: (SharedElementTransition) -> Unit,
+    onSkipToDiaryAlarm: (SharedElementTransition) -> Unit,
+    onSkipToDataManage: (SharedElementTransition) -> Unit,
+    onSkipToMediaList: (SharedElementTransition) -> Unit,
     showchangelog: () -> Unit,
     checkUpdate: () -> Unit,
     snackHostState: SnackbarHostState,
@@ -312,42 +313,51 @@ private fun SettingsContent(
         item { SettingCategoryTitle(stringResource(id = R.string.common_settings)) }
 
         item {
+            // 这一行是共享元素转场的起点 / 落点：点它时页面从这一行长出来，返回时缩回这一行
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.PERMISSION)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.permissions_settings),
                 subtitle = "跳转至权限管理界面",
                 icon = painterResource(id = R.drawable.outline_admin_panel_settings_24),
                 normalRadius = Radius.TopArray,
-                onClick = onSkipToPermission
+                onClick = { onSkipToPermission(row.transition) }
             )
         }
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.DATA_MANAGE)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.data_manage),
                 subtitle = "跳转至数据管理界面",
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_database_24),
-                onClick = onSkipToDataManage
+                onClick = { onSkipToDataManage(row.transition) }
             )
         }
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.DIARY_ALARM)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.diary_alarm),
                 subtitle = "跳转至日记提醒设置界面",
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_alarm_24),
-                onClick = onSkipToDiaryAlarm
+                onClick = { onSkipToDiaryAlarm(row.transition) }
             )
         }
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.SHARE)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.share_settings),
                 subtitle = "跳转至分享设置界面",
                 icon = painterResource(id = R.drawable.outline_share_24),
                 normalRadius = Radius.BottomArray,
-                onClick = onSkipToShare
+                onClick = { onSkipToShare(row.transition) }
             )
         }
 
@@ -368,13 +378,15 @@ private fun SettingsContent(
         }
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.MEDIA_LIST)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.media_list),
                 subtitle = "点击进入媒体文件列表",
                 // TODO:将副标题改为字符串资源
                 icon = painterResource(id = R.drawable.outline_perm_media_24),
                 normalRadius = Radius.BottomArray,
-                onClick = onSkipToMediaList
+                onClick = { onSkipToMediaList(row.transition) }
             )
         }
 
@@ -470,11 +482,13 @@ private fun SettingsContent(
 
         // 关于软件界面跳转
         item {
+            val row = rememberSettingRowTransition(SettingsTransitionKeys.ABOUT)
             SettingClickableItem(
+                modifier = row.modifier,
                 title = stringResource(id = R.string.about_software),
                 icon = painterResource(id = R.drawable.outline_info_24),
                 normalRadius = Radius.TopArray,
-                onClick = onSkipToAbout
+                onClick = { onSkipToAbout(row.transition) }
             )
         }
 
