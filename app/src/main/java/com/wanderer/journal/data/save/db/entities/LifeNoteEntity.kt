@@ -8,9 +8,6 @@ import java.time.LocalDateTime
 /**
  * 人生笔记实体类。
  *
- * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
- * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
- *
  * @property noteId 主键
  * @property insight 洞见
  * @property elaboration 阐述

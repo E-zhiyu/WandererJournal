@@ -11,9 +11,6 @@ import java.util.Locale
 /**
  * 角色实体类。
  *
- * 注意：属性顺序与数据库中的列顺序一致，调整顺序会改变 Room 生成的建表语句与
- * identityHash，导致已安装应用的数据库校验失败，因此不要随意调整。
- *
  * @property roleId 自增主键
  * @property name 名称
  * @property displayName 显示名称
