@@ -23,7 +23,8 @@ fun TroubleshootingScreen(
 ) {
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.troubleshooting)
+        title = stringResource(R.string.troubleshooting),
+        useDefaultTopPadding = false
     ) {
         item {
             TroubleshootingItem(
