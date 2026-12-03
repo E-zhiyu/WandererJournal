@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -54,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -88,10 +88,11 @@ import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.SharedElementReturn
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.main.ScreenNavKey
-import com.wanderer.journal.ui.pages.media.MediaSharedTransition
-import com.wanderer.journal.ui.pages.media.rememberMediaSharedBounds
+import com.wanderer.journal.ui.pages.media.MediaGridGeometry
+import com.wanderer.journal.ui.pages.media.rememberMediaGridGeometry
+import com.wanderer.journal.ui.pages.media.sharedElementFrom
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -99,7 +100,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MediaListScreen(
     onNavigateBack: () -> Unit,
-    onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia) -> Unit,
+    onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     viewModel: MediaListViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -173,14 +174,15 @@ fun MediaListScreen(
     /**
      * 打开全屏媒体查看界面。
      *
-     * 记下正在展开的那一项：缩略图据此在转场期间退场，把「展开」交给全屏大图的共享元素动画。
+     * [transition] 描述「从哪一格展开、退场回哪一格」，由列表按网格几何算出来；
+     * 传下去之后这一层就是共享元素转场，进场与退场都由场景接管。
      */
-    val openMedia: (Int, List<MediaListItem>) -> Unit = { index, itemList ->
-        val uriStrings = itemList.map { it.info.uri.toString() }
-        MediaSharedTransition.openedUri = uriStrings.getOrNull(index)
-        val route = ScreenNavKey.FullScreenMedia(uriStrings, index)
-        onSkipToFullScreenMedia(route)
-    }
+    val openMedia: (Int, List<MediaListItem>, SharedElementTransition) -> Unit =
+        { index, itemList, transition ->
+            val uriStrings = itemList.map { it.info.uri.toString() }
+            val route = ScreenNavKey.FullScreenMedia(uriStrings, index)
+            onSkipToFullScreenMedia(route, transition)
+        }
 
     // 主内容
     MediaListContent(
@@ -267,7 +269,7 @@ private fun MediaListContent(
     onRefresh: () -> Unit,
     onSelectOrdering: (Ordering) -> Unit,
     onSetAscending: (Boolean) -> Unit,
-    onOpenMedia: (Int, List<MediaListItem>) -> Unit,
+    onOpenMedia: (Int, List<MediaListItem>, SharedElementTransition) -> Unit,
     onCompressMedia: (MediaListItem) -> Unit,
     onDeleteMedia: (MediaListItem) -> Unit,
     snackHostState: SnackbarHostState,
@@ -289,6 +291,13 @@ private fun MediaListContent(
     val unreferencedCount = remember(uiState.items) {
         uiState.items.count { it.referencedMediaId == null }
     }
+
+    // 网格几何：每格的位置由格子自己登记，点击时据此构造共享元素转场。
+    val gridGeometry = rememberMediaGridGeometry(
+        uris = remember(displayedItems) { displayedItems.map { it.info.uri.toString() } },
+        columns = columnCount,
+        spacing = Interval.AdjacentPadding,
+    )
 
     var orderingMenuExpanded by remember { mutableStateOf(false) }
 
@@ -461,7 +470,14 @@ private fun MediaListContent(
                 ) { index, item ->
                     MediaGridItem(
                         item = item,
-                        onClick = { onOpenMedia(index, displayedItems) },
+                        geometry = gridGeometry,
+                        onClick = {
+                            onOpenMedia(
+                                index,
+                                displayedItems,
+                                gridGeometry.sharedElementFrom(item.info.uri.toString()),
+                            )
+                        },
                         onCompress = { onCompressMedia(item) },
                         onDelete = { onDeleteMedia(item) }
                     )
@@ -477,43 +493,38 @@ private fun MediaListContent(
 @Composable
 private fun MediaGridItem(
     item: MediaListItem,
+    geometry: MediaGridGeometry,
     onClick: () -> Unit,
     onCompress: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    // 共享元素：正在展开的那一项在转场期间按「已退场」处理，
-    // 让全屏大图接管它——bounds 从这块方格长到整屏。
     val uriString = item.info.uri.toString()
-    val opening = MediaSharedTransition.openedUri == uriString
-    val anchorModifier = rememberMediaSharedBounds(
-        uri = uriString,
-        visible = !opening,
-        anchorOnly = true,
-    )
 
-    // 退出全屏时整页要收缩回这一格：位置在点击那一刻记下来（布局变化时才会更新），
+    // 退出全屏时整页要收缩回这一格：位置随布局实时登记（滚动、旋转都跟着更新），
     // 图片比例用来算「缩到多小刚好铺满这一格」。
-    var cellBounds by remember { mutableStateOf(Rect.Zero) }
     var imageAspect by remember { mutableFloatStateOf(0f) }
+
+    // 格子被回收时撤销位置：留着过期坐标会让落点算到错误的地方
+    DisposableEffect(uriString) {
+        onDispose { geometry.forget(uriString) }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(Radius.Small))
-            .onGloballyPositioned { cellBounds = it.boundsInRoot() }
+            .onGloballyPositioned {
+                geometry.measure(uriString, it.boundsInRoot(), imageAspect)
+            }
             .combinedClickable(
-                onClick = {
-                    SharedElementReturn.bounds = cellBounds
-                    SharedElementReturn.aspect = imageAspect
-                    onClick()
-                },
+                onClick = onClick,
                 onLongClick = { menuExpanded = true },
             )
     ) {
-        // 缩略图一直都在画：展开时它被共享元素的浮层盖住，退场时它就是归位的落点。
+        // 缩略图一直都在画：它是展开的起点，也是归位的落点
         AsyncImage(
             model = item.info.uri,
             contentDescription = stringResource(R.string.preview_of_media_file),
@@ -523,17 +534,11 @@ private fun MediaGridItem(
             onSuccess = { state ->
                 val image = state.result.image
                 if (image.height > 0) {
-                    imageAspect = image.width.toFloat() / image.height
+                    val aspect = image.width.toFloat() / image.height
+                    imageAspect = aspect
+                    geometry.recordAspect(uriString, aspect)
                 }
             },
-        )
-
-        // 共享元素锚点：只负责告诉转场「这一格在哪」，自己不画内容
-        // （所以直接画在图上面的缩略图不会和它打架）
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(anchorModifier)
         )
 
         // 未被数据库引用的媒体文件标识
@@ -652,7 +657,7 @@ private fun MediaListScreenPreview() {
             onRefresh = {},
             onSelectOrdering = {},
             onSetAscending = {},
-            onOpenMedia = { _, _ -> },
+            onOpenMedia = { _, _, _ -> },
             onCompressMedia = {},
             onDeleteMedia = {},
             snackHostState = remember { SnackbarHostState() },
