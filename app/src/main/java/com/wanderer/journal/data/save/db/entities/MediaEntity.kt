@@ -5,6 +5,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.wanderer.journal.data.backup.UriSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.util.Objects
 
 /**
@@ -14,6 +17,8 @@ import java.util.Objects
  * @property fileUri 媒体文件的 Uri
  * @property parentParagraphId 所属的段落的编号
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "medias",
     foreignKeys = [
@@ -29,9 +34,10 @@ import java.util.Objects
         Index("mediaId"),
     ],
 )
-class MediaEntity(
+data class MediaEntity(
     @PrimaryKey(autoGenerate = true)
     var mediaId: Long = 0,
+    @Serializable(with = UriSerializer::class)
     var fileUri: Uri?,
     var parentParagraphId: Long,
 ) {

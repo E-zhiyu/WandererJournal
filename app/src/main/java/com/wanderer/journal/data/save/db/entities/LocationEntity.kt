@@ -3,6 +3,8 @@ package com.wanderer.journal.data.save.db.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.util.Objects
 
 /**
@@ -15,6 +17,8 @@ import java.util.Objects
  * @property isFineLocation 是否为精确位置
  * @property provider 位置提供者
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "locations",
     primaryKeys = ["paragraphId"],
@@ -27,7 +31,7 @@ import java.util.Objects
         ),
     ],
 )
-class LocationEntity(
+data class LocationEntity(
     var paragraphId: Long,
     var latitude: Double,
     var longitude: Double,

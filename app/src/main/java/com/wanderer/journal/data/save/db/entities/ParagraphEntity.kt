@@ -5,6 +5,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.wanderer.journal.data.backup.LocalDateTimeMillisSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.time.LocalDateTime
 
 /**
@@ -16,6 +19,8 @@ import java.time.LocalDateTime
  * @property createTime 写下该段落的具体时间
  * @property privacyType 隐私种类
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "paragraphs",
     foreignKeys = [
@@ -38,6 +43,7 @@ data class ParagraphEntity @JvmOverloads constructor(
     var paragraphId: Long = 0,
     var parentDiaryId: Long,
     var content: String?,
+    @Serializable(with = LocalDateTimeMillisSerializer::class)
     var createTime: LocalDateTime?,
     @ColumnInfo(defaultValue = "0")
     var privacyType: Int = 0,

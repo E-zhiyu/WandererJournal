@@ -4,6 +4,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 /**
  * 角色别名实体类。
@@ -12,6 +14,8 @@ import androidx.room.PrimaryKey
  * @property roleId 角色 ID
  * @property alia 称呼
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "roleAlias",
     foreignKeys = [

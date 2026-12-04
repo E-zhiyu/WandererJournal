@@ -4,7 +4,10 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.wanderer.journal.data.backup.LocalDateTimeMillisSerializer
 import com.wanderer.journal.data.save.db.TypeConverter
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -20,6 +23,8 @@ import java.util.Locale
  * @property useCount 使用次数
  * @property latestUseTime 最后使用的时间
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "roles",
     indices = [
@@ -33,7 +38,7 @@ import java.util.Locale
         Index(value = ["latestUseTime"]),
     ],
 )
-data class RoleEntity @JvmOverloads constructor(
+data class RoleEntity (
     @PrimaryKey(autoGenerate = true)
     var roleId: Long = 0,
     var name: String?,
@@ -45,6 +50,7 @@ data class RoleEntity @JvmOverloads constructor(
     var relationship: Int,
     @ColumnInfo(defaultValue = "0")
     var useCount: Int = 0,
+    @Serializable(with = LocalDateTimeMillisSerializer::class)
     @ColumnInfo(defaultValue = "0")
     var latestUseTime: LocalDateTime? = TypeConverter.toLocalDateTime(0L),
 ) {

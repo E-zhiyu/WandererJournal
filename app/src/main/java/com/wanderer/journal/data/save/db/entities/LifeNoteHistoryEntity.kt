@@ -4,6 +4,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.wanderer.journal.data.backup.LocalDateTimeMillisSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.time.LocalDateTime
 
 /**
@@ -15,6 +18,8 @@ import java.time.LocalDateTime
  * @property elaboration 阐述
  * @property updateDateTime 更新时间
  */
+@Serializable
+@JsonIgnoreUnknownKeys
 @Entity(
     tableName = "lifeNoteHistories",
     foreignKeys = [
@@ -37,5 +42,6 @@ data class LifeNoteHistoryEntity(
     var noteId: Long,
     var insight: String?,
     var elaboration: String?,
+    @Serializable(with = LocalDateTimeMillisSerializer::class)
     var updateDateTime: LocalDateTime?,
 )
