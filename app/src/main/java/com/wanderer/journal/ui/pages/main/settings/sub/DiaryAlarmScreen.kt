@@ -118,28 +118,7 @@ fun DiaryAlarmScreen(
                             permissions = listOf(PermissionLists.getScheduleExactAlarmPermission())
                         )
                     }
-                },
-//                shouldCheckedChange = { checked ->
-//                    !checked || XXPermissions.isGrantedPermission(
-//                        context,
-//                        PermissionLists.getScheduleExactAlarmPermission()
-//                    )
-//                },
-//                onCheckedChangeIntercepted = {
-//                    permissionRequest = PermissionRequest.Common(
-//                        descriptionFun = { "该功能需要精确闹钟权限，是否前往授权？" },
-//                        onAllGranted = {
-//                            vm.setSwitchOpen(true)
-//                        },
-//                        onRequested = { grantedList, _ ->
-//                            if (grantedList.isNotEmpty()) {
-//                                vm.setSwitchOpen(true)
-//                                scope.launch { snackMessageChannel.send("权限已授予，已开启日记提醒功能。") }
-//                            }
-//                        },
-//                        permissions = listOf(PermissionLists.getScheduleExactAlarmPermission())
-//                    )
-//                }
+                }
             )
         }
 
