@@ -8,14 +8,13 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
-import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
+import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.util.Optional
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DiaryDao {
@@ -148,18 +147,13 @@ interface DiaryDao {
         deleteDiaryByDate(targetDate)
 
         // 实例化新的日记并写入
-        val newDiary = DiaryEntity(diaryDate = targetDate)
-        newDiary.diaryId = diaryId
+        val newDiary = DiaryEntity(diaryId = diaryId, diaryDate = targetDate)
         updateDiary(newDiary)
 
         // 构建新段落列表并写入
         val originParagraphList = paragraphDao.getParagraphByDiaryId(diaryId)
         val newParagraphList = originParagraphList.map { paragraph ->
-            // 计算得到新的时间并更新（创建时间缺失时保持原样）
-            val createTime = paragraph.createTime ?: return@map paragraph
-            val time = createTime.toLocalTime()
-            paragraph.createTime = targetDate.atTime(time)
-            paragraph
+            paragraph.copy(createTime = paragraph.createTime)
         }
         paragraphDao.updateParagraph(newParagraphList)
     }

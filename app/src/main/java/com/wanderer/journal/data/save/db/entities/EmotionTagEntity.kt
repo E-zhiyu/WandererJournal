@@ -22,8 +22,8 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 )
 data class EmotionTagEntity(
     @PrimaryKey(autoGenerate = true)
-    var emotionId: Long = 0,
-    var name: String?,
-    var description: String?,
-    var type: Int,
+    val emotionId: Long = 0,
+    val name: String,
+    val description: String,
+    val type: Int,
 )

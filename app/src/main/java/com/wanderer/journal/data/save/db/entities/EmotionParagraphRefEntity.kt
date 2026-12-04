@@ -39,7 +39,7 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
     ],
 )
 data class EmotionParagraphRefEntity(
-    var paragraphId: Long,
-    var emotionId: Long,
-    var degree: Int,
+    val paragraphId: Long,
+    val emotionId: Long,
+    val degree: Int,
 )

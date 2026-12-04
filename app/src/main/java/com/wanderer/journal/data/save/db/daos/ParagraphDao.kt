@@ -22,11 +22,10 @@ import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnion
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
+import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.util.HashSet
 import java.util.Optional
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ParagraphDao {
@@ -290,7 +289,7 @@ interface ParagraphDao {
      *
      * @param startDate 写日记界面的起始日期
      * @param paragraph 新段落实例
-     * @param mediaList 该段落新添加的媒体列表
+     * @param mediaUriList 该段落新添加的媒体的 [Uri] 列表
      * @param locationPair 段落的位置信息
      * @param isHiddenParagraphShown 隐藏的段落是否显示
      * @param mediaDao 媒体 Dao 类
@@ -300,15 +299,13 @@ interface ParagraphDao {
     fun addParagraph(
         startDate: LocalDate,
         paragraph: ParagraphEntity?,
-        mediaList: List<MediaEntity>,
+        mediaUriList: List<Uri>,
         locationPair: Pair<Boolean, Location>?,
         isHiddenParagraphShown: Boolean,
         mediaDao: MediaDao?,
     ): Int {
         if (paragraph == null || mediaDao == null) return -1
-
-        // 创建时间缺失时退化为当前时间，仅用于计算插入位置
-        val createTime = paragraph.createTime ?: LocalDateTime.now()
+        val createTime = paragraph.createTime
 
         // 获取从起始日期开始，有多少个段落日期小于等于该段落
         val earlierThanNewParagraph = getNewParagraphPosition(
@@ -328,19 +325,23 @@ interface ParagraphDao {
         val paragraphId = insertParagraph(paragraph)
 
         // 插入新媒体
-        mediaList.forEach { media -> media.parentParagraphId = paragraphId }
-        mediaDao.insertMedia(mediaList)
+        mediaDao.insertMedia(mediaUriList.map {
+            MediaEntity(
+                fileUri = it,
+                parentParagraphId = paragraphId
+            )
+        })
 
         // 插入位置信息
         if (locationPair != null) {
             val location = locationPair.second
             val locationEntity = LocationEntity(
-                paragraphId,
-                location.latitude,
-                location.longitude,
-                location.altitude,
-                locationPair.first,
-                location.provider,
+                paragraphId = paragraphId,
+                latitude = location.latitude,
+                longitude = location.longitude,
+                altitude = location.altitude,
+                isFineLocation = locationPair.first,
+                provider = location.provider,
             )
             insertLocation(locationEntity)
         }
@@ -514,29 +515,6 @@ interface ParagraphDao {
      */
     @Query("DELETE FROM paragraphs WHERE createTime >= :start AND createTime < :end")
     fun deleteParagraphByDateRange(start: LocalDate, end: LocalDate)
-
-    @Transaction
-    fun addDiaryWithParagraphs(
-        date: LocalDate,
-        paragraphList: List<ParagraphEntity>?,
-        diaryDao: DiaryDao,
-    ) {
-        if (paragraphList.isNullOrEmpty()) return
-
-        // 获取或创建日记 ID
-        val diaryId = diaryDao.getOrCreateDiaryIdByDate(date) ?: return
-
-        // 删除当天的日记内容
-        deleteParagraphByDateRange(date, date.plusDays(1))
-
-        // 为所有段落关联最新的 ID（防止解析时 ID 还没生成）
-        for (paragraph in paragraphList) {
-            paragraph.parentDiaryId = diaryId
-        }
-
-        // 批量插入段落
-        insertParagraphWhenImportingDiary(paragraphList)
-    }
 
     /**
      * 更新段落的隐私类别。

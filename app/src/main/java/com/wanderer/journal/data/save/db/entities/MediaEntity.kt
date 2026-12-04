@@ -36,10 +36,10 @@ import java.util.Objects
 )
 data class MediaEntity(
     @PrimaryKey(autoGenerate = true)
-    var mediaId: Long = 0,
+    val mediaId: Long = 0,
     @Serializable(with = UriSerializer::class)
-    var fileUri: Uri?,
-    var parentParagraphId: Long,
+    val fileUri: Uri,
+    val parentParagraphId: Long,
 ) {
     /**
      * 获取与 Uri 相关的哈希值作为适配器多选的 ID，由于不含主键，因此还适用于临时媒体文件阶段。
@@ -52,8 +52,10 @@ data class MediaEntity(
      * 仅比较媒体文件的 [Uri]，与主键、所属段落无关。
      */
     override fun equals(other: Any?): Boolean {
-        if (other == null || javaClass != other.javaClass) return false
-        return Objects.equals(fileUri, (other as MediaEntity).fileUri)
+        return !(other == null || javaClass != other.javaClass) && Objects.equals(
+            fileUri,
+            (other as MediaEntity).fileUri
+        )
     }
 
     override fun hashCode(): Int = Objects.hashCode(fileUri)

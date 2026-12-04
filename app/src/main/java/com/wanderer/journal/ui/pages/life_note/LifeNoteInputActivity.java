@@ -194,14 +194,12 @@ public class LifeNoteInputActivity extends AppCompatActivity {
         String insight = String.valueOf(binding.insightInput.getText()).trim();
         String elaboration = String.valueOf(binding.elaborationInput.getText()).trim();
 
-        //实例化数据实体
-        LocalDateTime dateTime = LocalDateTime.now();
-        LifeNoteEntity lifeNote = new LifeNoteEntity(0, insight, elaboration, dateTime);
-
         //更新数据库
+        LocalDateTime dateTime = LocalDateTime.now();
         DiaryDb db = DiaryDb.getInstance(this);
         LifeNoteInputViewModel inputViewModel = new ViewModelProvider(this).get(LifeNoteInputViewModel.class);
         if (inputViewModel.getLifeNoteModel() == null) {
+            LifeNoteEntity lifeNote = new LifeNoteEntity(0, insight, elaboration, dateTime);
             disposable.add(db.lifeNoteDao().insertLifeNote(lifeNote)
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribeOn(Schedulers.io())
@@ -214,7 +212,7 @@ public class LifeNoteInputActivity extends AppCompatActivity {
                     )
             );
         } else {
-            lifeNote.setNoteId(inputViewModel.getLifeNoteModel().getNoteId());
+            LifeNoteEntity lifeNote = new LifeNoteEntity(inputViewModel.getLifeNoteModel().getNoteId(), insight, elaboration, dateTime);
             disposable.add(LifeNoteService.modifyLifeNoteCompletable(db, lifeNote)
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribeOn(Schedulers.io())

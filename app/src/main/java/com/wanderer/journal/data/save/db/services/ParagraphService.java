@@ -36,7 +36,7 @@ public class ParagraphService {
      *
      * @param startDate              写日记界面的起始日期
      * @param paragraph              新段落实体
-     * @param mediaList              媒体列表
+     * @param mediaUriList              媒体 [Uri] 列表
      * @param location               段落的位置信息
      * @param isHiddenParagraphShown 隐藏的段落是否显示
      * @param context                上下文
@@ -45,12 +45,12 @@ public class ParagraphService {
     public static Single<Integer> addParagraph(
             LocalDate startDate,
             @NonNull ParagraphEntity paragraph,
-            List<MediaEntity> mediaList,
+            List<Uri> mediaUriList,
             @Nullable Location location,
             boolean isHiddenParagraphShown,
             Context context
     ) {
-        paragraph.setContent(paragraph.getContent().trim());
+//        paragraph.setContent(paragraph.getContent().trim());
         return Single.fromCallable(() -> {
             DiaryDb db = DiaryDb.getInstance(context);
             if (!paragraph.getContent().isEmpty()) {
@@ -63,7 +63,7 @@ public class ParagraphService {
                 }
 
                 ParagraphDao paragraphDao = db.paragraphDao();
-                return paragraphDao.addParagraph(startDate, paragraph, mediaList, locationPair, isHiddenParagraphShown, db.mediaDao());
+                return paragraphDao.addParagraph(startDate, paragraph, mediaUriList, locationPair, isHiddenParagraphShown, db.mediaDao());
             } else {
                 return -1;
             }

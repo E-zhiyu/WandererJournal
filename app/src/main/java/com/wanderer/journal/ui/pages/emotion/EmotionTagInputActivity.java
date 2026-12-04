@@ -180,14 +180,11 @@ public class EmotionTagInputActivity extends AppCompatActivity {
         String name = String.valueOf(binding.nameInput.getText()).trim();
         String description = String.valueOf(binding.descriptionInput.getText()).trim();
 
-        //实例化情绪标签并获取Dao接口
-        EmotionTagEntity emotionTag = new EmotionTagEntity(0, name, description, emotionType.ordinal());
-        EmotionTagDao dao = DiaryDb.getInstance(this).emotionTagDao();
-
         //保存到数据库
+        EmotionTagDao dao = DiaryDb.getInstance(this).emotionTagDao();
         EmotionTagInputViewModel inputViewModel = new ViewModelProvider(this).get(EmotionTagInputViewModel.class);
         if (inputViewModel.getEmotionTag() != null) {
-            emotionTag.setEmotionId(inputViewModel.getEmotionTag().getEmotionId());
+            EmotionTagEntity emotionTag = new EmotionTagEntity(inputViewModel.getEmotionTag().getEmotionId(), name, description, emotionType.ordinal());
             disposable.add(dao.updateEmotionTagCompletable(emotionTag)
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribeOn(Schedulers.io())
@@ -200,6 +197,7 @@ public class EmotionTagInputActivity extends AppCompatActivity {
                     )
             );
         } else {
+            EmotionTagEntity emotionTag = new EmotionTagEntity(0, name, description, emotionType.ordinal());
             disposable.add(dao.insertEmotionTagCompletable(emotionTag)
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribeOn(Schedulers.io())

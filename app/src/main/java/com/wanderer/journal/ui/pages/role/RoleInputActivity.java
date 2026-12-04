@@ -29,6 +29,7 @@ import com.wanderer.journal.helpers.appearance.AppearanceHelper;
 import com.wanderer.journal.ui.others.adapters.NoFilteringArrayAdapter;
 import com.wanderer.journal.ui.others.dialogs.EditTextDialogBuilder;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -265,12 +266,8 @@ public class RoleInputActivity extends AppCompatActivity {
         }
 
         //插入数据
-        RoleEntity role = new RoleEntity(0, name, displayName, identity, impression, relationship);
         RoleInputViewModel inputViewModel = new ViewModelProvider(this).get(RoleInputViewModel.class);
-
-        role.setRoleId(
-                inputViewModel.getRoleModel() == null ? 0 : inputViewModel.getRoleModel().getRole().getRoleId()
-        );  //设置传递过来的角色 ID
+        RoleEntity role = new RoleEntity(inputViewModel.getRoleModel() == null ? 0 : inputViewModel.getRoleModel().getRole().getRoleId(), name, displayName, identity, impression, relationship, 0, LocalDateTime.now());
         DiaryDb db = DiaryDb.getInstance(this);
         disposable.add(db.roleDao().getRoleCountWithSameNameSingle(name, role.getRoleId())
                 .observeOn(AndroidSchedulers.mainThread())

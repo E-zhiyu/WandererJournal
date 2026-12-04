@@ -1,7 +1,7 @@
 package com.wanderer.journal.data.backup.maps
 
-import com.wanderer.journal.data.backup.pojo.RoleAliaPojo
-import com.wanderer.journal.data.backup.pojo.RolePojo
+import com.wanderer.journal.data.save.db.entities.RoleAliaEntity
+import com.wanderer.journal.data.save.db.entities.RoleEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
@@ -11,6 +11,6 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @Serializable
 @JsonIgnoreUnknownKeys
 data class RoleDataMap(
-    val roleList: List<RolePojo>? = null,           // 角色列表
-    val roleAliaList: List<RoleAliaPojo>? = null,   // 角色别称
+    val roleList: List<RoleEntity>? = null,           // 角色列表
+    val roleAliaList: List<RoleAliaEntity>? = null,   // 角色别称
 )

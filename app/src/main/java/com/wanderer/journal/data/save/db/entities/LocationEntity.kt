@@ -32,18 +32,19 @@ import java.util.Objects
     ],
 )
 data class LocationEntity(
-    var paragraphId: Long,
-    var latitude: Double,
-    var longitude: Double,
-    var altitude: Double,
+    val paragraphId: Long,
+    val latitude: Double,
+    val longitude: Double,
+    val altitude: Double,
     @ColumnInfo(defaultValue = "1")
-    var isFineLocation: Boolean,
+    val isFineLocation: Boolean,
     @ColumnInfo(defaultValue = "")
-    var provider: String?,
+    val provider: String?,
 ) {
     /**
      * 仅比较位置信息本身，与所属段落无关。
      */
+    // TODO:完全重构写日记和读日记后，可将这两个方法移除
     override fun equals(other: Any?): Boolean {
         if (other == null || javaClass != other.javaClass) return false
         val location = other as LocationEntity

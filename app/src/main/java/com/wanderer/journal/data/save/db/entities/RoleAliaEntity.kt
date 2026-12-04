@@ -33,7 +33,7 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 )
 data class RoleAliaEntity(
     @PrimaryKey(autoGenerate = true)
-    var aliaId: Long = 0,
-    var roleId: Long,
-    var alia: String?,
+    val aliaId: Long = 0,
+    val roleId: Long,
+    val alia: String,
 )

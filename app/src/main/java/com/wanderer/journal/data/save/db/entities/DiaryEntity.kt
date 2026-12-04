@@ -22,7 +22,7 @@ import java.time.LocalDate
 )
 data class DiaryEntity(
     @PrimaryKey(autoGenerate = true)
-    var diaryId: Long = 0,
+    val diaryId: Long = 0,
     @Serializable(with = LocalDateMillisSerializer::class)
-    var diaryDate: LocalDate?,
+    val diaryDate: LocalDate,
 )

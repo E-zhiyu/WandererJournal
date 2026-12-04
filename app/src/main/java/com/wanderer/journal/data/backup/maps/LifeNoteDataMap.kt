@@ -1,7 +1,7 @@
 package com.wanderer.journal.data.backup.maps
 
-import com.wanderer.journal.data.backup.pojo.LifeNoteHistoryPojo
-import com.wanderer.journal.data.backup.pojo.LifeNotePojo
+import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
+import com.wanderer.journal.data.save.db.entities.LifeNoteHistoryEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
@@ -11,6 +11,6 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @Serializable
 @JsonIgnoreUnknownKeys
 data class LifeNoteDataMap(
-    val lifeNoteList: List<LifeNotePojo>? = null,               // 人生笔记
-    val lifeNoteHistoryList: List<LifeNoteHistoryPojo>? = null, // 人生笔记历史
+    val lifeNoteList: List<LifeNoteEntity>? = null,               // 人生笔记
+    val lifeNoteHistoryList: List<LifeNoteHistoryEntity>? = null, // 人生笔记历史
 )

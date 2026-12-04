@@ -13,8 +13,8 @@ import com.wanderer.journal.data.save.db.entities.composite.union.RoleEntityUnio
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
-import java.util.Optional
 import kotlinx.coroutines.flow.Flow
+import java.util.Optional
 
 @Dao
 interface RoleDao {
@@ -36,12 +36,12 @@ interface RoleDao {
     @Transaction
     @Query(
         "SELECT * FROM roles " +
-            "WHERE :filterSearchKeyword = 0 " +
-            "OR name LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
-            "OR identity LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
-            "OR impression LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
-            "OR EXISTS (SELECT 1 FROM roleAlias WHERE roleAlias.roleId = roles.roleId AND alia LIKE '%' || :safeKeyword || '%' ESCAPE '/') " +
-            "ORDER BY relationship DESC"
+                "WHERE :filterSearchKeyword = 0 " +
+                "OR name LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
+                "OR identity LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
+                "OR impression LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
+                "OR EXISTS (SELECT 1 FROM roleAlias WHERE roleAlias.roleId = roles.roleId AND alia LIKE '%' || :safeKeyword || '%' ESCAPE '/') " +
+                "ORDER BY relationship DESC"
     )
     fun getAllRoleWithSearchFlowable(
         safeKeyword: String,
@@ -72,9 +72,9 @@ interface RoleDao {
      */
     @Query(
         "UPDATE roles SET " +
-            "useCount = useCount + 1, " +
-            "latestUseTime = CAST(unixepoch('subsec') AS INTEGER) " +
-            "WHERE roleId = :roleId"
+                "useCount = useCount + 1, " +
+                "latestUseTime = CAST(unixepoch('subsec') AS INTEGER) " +
+                "WHERE roleId = :roleId"
     )
     fun updateRoleUseData(roleId: Long): Completable
 
@@ -148,7 +148,7 @@ interface RoleDao {
      */
     @Query(
         "UPDATE paragraphs SET content = REPLACE(content, '[role_ref:@' || :oldRefName || '](' || :roleId || ')', '[role_ref:@' || :newRefName || '](' || :roleId || ')') " +
-            "WHERE content LIKE '%[role_ref:@' || :oldRefName || '](' || :roleId || ')%'"
+                "WHERE content LIKE '%[role_ref:@' || :oldRefName || '](' || :roleId || ')%'"
     )
     fun renameInParagraph(oldRefName: String, newRefName: String, roleId: Long)
 
@@ -188,9 +188,7 @@ interface RoleDao {
         val oldDisplayName = oldRole.displayName
 
         // 更新角色
-        role.latestUseTime = oldRole.latestUseTime
-        role.useCount = oldRole.useCount
-        updateRole(role)
+        updateRole(role.copy(latestUseTime = oldRole.latestUseTime, useCount = oldRole.useCount))
 
         // 先删除旧的别名
         deleteAliasByRoleId(roleId)
@@ -238,7 +236,7 @@ interface RoleDao {
      */
     @Query(
         "UPDATE paragraphs SET content = REPLACE(content, '[role_ref:@'|| :roleName || '](' || :roleId || ')', '@' || :roleName) " +
-            "WHERE content LIKE '%[role_ref:@%](' || :roleId || ')%'"
+                "WHERE content LIKE '%[role_ref:@%](' || :roleId || ')%'"
     )
     fun washRoleRefInParagraph(roleId: Long, roleName: String)
 

@@ -38,13 +38,13 @@ import java.time.LocalDateTime
         Index("privacyType"),
     ],
 )
-data class ParagraphEntity @JvmOverloads constructor(
+data class ParagraphEntity(
     @PrimaryKey(autoGenerate = true)
-    var paragraphId: Long = 0,
-    var parentDiaryId: Long,
-    var content: String?,
+    val paragraphId: Long = 0,
+    val parentDiaryId: Long,
+    val content: String,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
-    var createTime: LocalDateTime?,
+    val createTime: LocalDateTime,
     @ColumnInfo(defaultValue = "0")
-    var privacyType: Int = 0,
+    val privacyType: Int = 0,
 )

@@ -40,19 +40,19 @@ import java.util.Locale
 )
 data class RoleEntity (
     @PrimaryKey(autoGenerate = true)
-    var roleId: Long = 0,
-    var name: String?,
+    val roleId: Long = 0,
+    val name: String,
     @ColumnInfo(defaultValue = "")
-    var displayName: String?,
-    var identity: String?,
-    var impression: String?,
+    val displayName: String,
+    val identity: String,
+    val impression: String,
     @ColumnInfo(defaultValue = "2")
-    var relationship: Int,
+    val relationship: Int,
     @ColumnInfo(defaultValue = "0")
-    var useCount: Int = 0,
+    val useCount: Int = 0,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
     @ColumnInfo(defaultValue = "0")
-    var latestUseTime: LocalDateTime? = TypeConverter.toLocalDateTime(0L),
+    val latestUseTime: LocalDateTime? = TypeConverter.toLocalDateTime(0L),
 ) {
     /**
      * 生成用于界面展示的角色名称。
@@ -63,8 +63,8 @@ data class RoleEntity (
      */
     fun generateDisplayName(): String {
         val display = displayName
-        return if (display.isNullOrEmpty()) {
-            name ?: ""
+        return if (display.isEmpty()) {
+            name
         } else {
             String.format(Locale.getDefault(), "%s (%s)", display, name)
         }

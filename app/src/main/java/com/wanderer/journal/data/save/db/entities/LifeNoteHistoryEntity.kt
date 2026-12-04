@@ -38,10 +38,10 @@ import java.time.LocalDateTime
 )
 data class LifeNoteHistoryEntity(
     @PrimaryKey(autoGenerate = true)
-    var historyId: Long = 0,
-    var noteId: Long,
-    var insight: String?,
-    var elaboration: String?,
+    val historyId: Long = 0,
+    val noteId: Long,
+    val insight: String,
+    val elaboration: String,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
-    var updateDateTime: LocalDateTime?,
+    val updateDateTime: LocalDateTime?,
 )

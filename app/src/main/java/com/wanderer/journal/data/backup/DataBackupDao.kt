@@ -1,16 +1,17 @@
 package com.wanderer.journal.data.backup
 
 import android.content.Context
+import androidx.core.net.toUri
 import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.data.backup.maps.DiaryDataMap
 import com.wanderer.journal.data.backup.maps.LifeNoteDataMap
 import com.wanderer.journal.data.backup.maps.RoleDataMap
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.daos.BackupDao
-import java.util.Locale
-import java.util.concurrent.Callable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
+import java.util.concurrent.Callable
 
 /**
  * 备份数据的导入导出器。
@@ -27,14 +28,12 @@ class DataBackupDao(private val db: DiaryDb) {
     suspend fun exportDiaryData(): DiaryDataMap = withContext(Dispatchers.IO) {
         inTransaction {
             DiaryDataMap(
-                diaryList = EntityPojoMapper.toDiaryPojoList(dao.readDiaryData()),
-                paragraphList = EntityPojoMapper.toParagraphPojoList(dao.readParagraphData()),
-                mediaList = EntityPojoMapper.toMediaPojoList(dao.readMediaData()),
-                locationList = EntityPojoMapper.toLocationPojoList(dao.readLocationData()),
-                emotionTagList = EntityPojoMapper.toEmotionTagPojoList(dao.readEmotionData()),
-                emotionParagraphRefList = EntityPojoMapper.toEmotionParagraphRefPojoList(
-                    dao.readEmotionRefData()
-                ),
+                diaryList = dao.readDiaryData(),
+                paragraphList = dao.readParagraphData(),
+                mediaList = dao.readMediaData(),
+                locationList = dao.readLocationData(),
+                emotionTagList = dao.readEmotionData(),
+                emotionParagraphRefList = dao.readEmotionRefData(),
             )
         }
     }
@@ -60,7 +59,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入日记数据
                 try {
                     data.diaryList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeDiaryData(EntityPojoMapper.toDiaryEntityList(it))
+                        dao.writeDiaryData(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -69,7 +68,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入段落数据
                 try {
                     data.paragraphList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeParagraphData(EntityPojoMapper.toParagraphEntityList(it))
+                        dao.writeParagraphData(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -87,11 +86,13 @@ class DataBackupDao(private val db: DiaryDb) {
                         val packagePathRegex = Regex("Android/data/([^/]+)/files/")
                         val uriConvertedPojoList = mediaPojoList.map { media ->
                             media.copy(
-                                fileUri = media.fileUri?.replace(packagePathRegex, replacement)
+                                fileUri = media.fileUri.toString()
+                                    .replace(packagePathRegex, replacement)
+                                    .toUri()
                             )
                         }
 
-                        dao.writeMediaData(EntityPojoMapper.toMediaEntityList(uriConvertedPojoList))
+                        dao.writeMediaData(uriConvertedPojoList)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -100,7 +101,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入位置数据
                 try {
                     data.locationList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeLocationData(EntityPojoMapper.toLocationEntityList(it))
+                        dao.writeLocationData(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -109,7 +110,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入情绪标签数据
                 try {
                     data.emotionTagList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeEmotionTagData(EntityPojoMapper.toEmotionTagEntityList(it))
+                        dao.writeEmotionTagData(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -118,9 +119,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入情绪标签与段落关系数据
                 try {
                     data.emotionParagraphRefList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeEmotionParagraphRefData(
-                            EntityPojoMapper.toEmotionParagraphRefEntityList(it)
-                        )
+                        dao.writeEmotionParagraphRefData(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -141,8 +140,8 @@ class DataBackupDao(private val db: DiaryDb) {
     suspend fun exportRoleData(): RoleDataMap = withContext(Dispatchers.IO) {
         inTransaction {
             RoleDataMap(
-                roleList = EntityPojoMapper.toRolePojoList(dao.readRoleData()),
-                roleAliaList = EntityPojoMapper.toRoleAliaPojoList(dao.readRoleAliaData()),
+                roleList = dao.readRoleData(),
+                roleAliaList = dao.readRoleAliaData(),
             )
         }
     }
@@ -163,7 +162,7 @@ class DataBackupDao(private val db: DiaryDb) {
             // 导入角色数据
             try {
                 data.roleList?.takeIf { it.isNotEmpty() }?.let {
-                    dao.writeRoleData(EntityPojoMapper.toRoleEntityList(it))
+                    dao.writeRoleData(it)
                 }
             } catch (e: Exception) {
                 exceptionList.add(e)
@@ -172,7 +171,7 @@ class DataBackupDao(private val db: DiaryDb) {
             // 导入角色别名数据
             try {
                 data.roleAliaList?.takeIf { it.isNotEmpty() }?.let {
-                    dao.writeRoleAliaList(EntityPojoMapper.toRoleAliaEntityList(it))
+                    dao.writeRoleAliaList(it)
                 }
             } catch (e: Exception) {
                 exceptionList.add(e)
@@ -193,10 +192,8 @@ class DataBackupDao(private val db: DiaryDb) {
     suspend fun exportLifeNoteData(): LifeNoteDataMap = withContext(Dispatchers.IO) {
         inTransaction {
             LifeNoteDataMap(
-                lifeNoteList = EntityPojoMapper.toLifeNotePojoList(dao.readLifeNoteData()),
-                lifeNoteHistoryList = EntityPojoMapper.toLifeNoteHistoryPojoList(
-                    dao.readLifeNoteHistoryData()
-                ),
+                lifeNoteList = dao.readLifeNoteData(),
+                lifeNoteHistoryList = dao.readLifeNoteHistoryData(),
             )
         }
     }
@@ -218,7 +215,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入人生笔记数据
                 try {
                     data.lifeNoteList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeLifeNote(EntityPojoMapper.toLifeNoteEntityList(it))
+                        dao.writeLifeNote(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)
@@ -227,7 +224,7 @@ class DataBackupDao(private val db: DiaryDb) {
                 // 导入人生笔记历史记录数据
                 try {
                     data.lifeNoteHistoryList?.takeIf { it.isNotEmpty() }?.let {
-                        dao.writeLifeNoteHistory(EntityPojoMapper.toLifeNoteHistoryEntityList(it))
+                        dao.writeLifeNoteHistory(it)
                     }
                 } catch (e: Exception) {
                     exceptionList.add(e)

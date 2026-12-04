@@ -1221,9 +1221,7 @@ public class WriteActivity extends AppCompatActivity {
                             dialog.dismiss();
 
                             //排除移动失败的文件
-                            List<MediaEntity> succeedMediaList = resultList.stream()
-                                    .filter(mediaEntity -> mediaEntity.getFileUri() != null)
-                                    .collect(Collectors.toList());
+                            List<MediaEntity> succeedMediaList = new ArrayList<>(resultList);
 
                             saveData(content, succeedMediaList, location);
                         }
@@ -1259,7 +1257,8 @@ public class WriteActivity extends AppCompatActivity {
                                 0,  //主键由数据库自动分配
                                 diaryId,
                                 content.trim(),
-                                paragraphDateTime
+                                paragraphDateTime,
+                                0
                         );
 
                         //获取传递的起始日期
@@ -1272,10 +1271,13 @@ public class WriteActivity extends AppCompatActivity {
                         }
 
                         //返回查询到的下标
+                        List<Uri> uriList = mediaEntityList.stream()
+                                .map(MediaEntity::getFileUri)
+                                .collect(Collectors.toList());
                         return ParagraphService.addParagraph(
                                 startDate,
                                 paragraph,
-                                mediaEntityList,
+                                uriList,
                                 location,
                                 viewModel.isHiddenParagraphShown(),
                                 this
@@ -1305,12 +1307,12 @@ public class WriteActivity extends AppCompatActivity {
             //生成更新后的段落实例
             ParagraphEntity oldParagraph = modifyingPair.first.getParagraph();
             ParagraphEntity paragraph = new ParagraphEntity(
-                    0,  //主键由数据库自动分配
+                    oldParagraph.getParagraphId(),
                     oldParagraph.getParentDiaryId(),
                     content,
-                    oldParagraph.getCreateTime()
+                    oldParagraph.getCreateTime(),
+                    0
             );
-            paragraph.setParagraphId(oldParagraph.getParagraphId());
 
             //保存数据
             disposable.add(ParagraphService.modifyParagraph(paragraph, mediaEntityList, location, this)

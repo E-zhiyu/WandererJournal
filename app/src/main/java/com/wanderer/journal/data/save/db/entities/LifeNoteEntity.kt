@@ -29,9 +29,9 @@ import java.time.LocalDateTime
 )
 data class LifeNoteEntity(
     @PrimaryKey(autoGenerate = true)
-    var noteId: Long = 0,
-    var insight: String?,
-    var elaboration: String?,
+    val noteId: Long = 0,
+    val insight: String,
+    val elaboration: String,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
-    var dateTime: LocalDateTime?,
+    val dateTime: LocalDateTime?,
 )
