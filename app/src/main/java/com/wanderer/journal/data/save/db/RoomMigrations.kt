@@ -5,7 +5,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 object RoomMigrations {
     // 情绪标签添加分类字段
-    @JvmField
     val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE emotionTags ADD COLUMN type INTEGER NOT NULL DEFAULT 1")
@@ -13,7 +12,6 @@ object RoomMigrations {
     }
 
     // 段落表添加段落 ID 的索引
-    @JvmField
     val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_paragraphs_paragraphId` ON `paragraphs` (`paragraphId`)")
@@ -21,7 +19,6 @@ object RoomMigrations {
     }
 
     // 媒体表添加媒体 ID 的索引
-    @JvmField
     val MIGRATION_3_4: Migration = object : Migration(3, 4) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_medias_mediaId` ON `medias` (`mediaId`)")
@@ -29,7 +26,6 @@ object RoomMigrations {
     }
 
     // 添加角色表和角色别名表
-    @JvmField
     val MIGRATION_4_5: Migration = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS `roles` (`roleId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT, `identity` TEXT, `impression` TEXT, `relationship` INTEGER NOT NULL DEFAULT 2)")
@@ -45,7 +41,6 @@ object RoomMigrations {
     }
 
     // 添加角色使用次数字段、显示名称字段
-    @JvmField
     val MIGRATION_5_6: Migration = object : Migration(5, 6) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE roles ADD COLUMN useCount INTEGER NOT NULL DEFAULT 0")
@@ -56,7 +51,6 @@ object RoomMigrations {
     }
 
     // 添加人生笔记实体及其修改历史表
-    @JvmField
     val MIGRATION_6_7: Migration = object : Migration(6, 7) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS `lifeNotes` (`noteId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `insight` TEXT, `elaboration` TEXT, `dateTime` INTEGER)")
@@ -72,7 +66,6 @@ object RoomMigrations {
     }
 
     // 角色添加最后使用时间字段
-    @JvmField
     val MIGRATION_7_8: Migration = object : Migration(7, 8) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE roles ADD COLUMN latestUseTime INTEGER DEFAULT 0")
@@ -81,7 +74,6 @@ object RoomMigrations {
     }
 
     // 添加段落隐私种类字段
-    @JvmField
     val MIGRATION_8_9: Migration = object : Migration(8, 9) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE paragraphs ADD COLUMN privacyType INTEGER NOT NULL DEFAULT 0")
@@ -90,7 +82,6 @@ object RoomMigrations {
     }
 
     // 添加位置信息表
-    @JvmField
     val MIGRATION_9_10: Migration = object : Migration(9, 10) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS `locations` (`paragraphId` INTEGER NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `altitude` REAL NOT NULL, PRIMARY KEY(`paragraphId`), FOREIGN KEY(`paragraphId`) REFERENCES `paragraphs`(`paragraphId`) ON UPDATE NO ACTION ON DELETE CASCADE )")
@@ -98,11 +89,18 @@ object RoomMigrations {
     }
 
     // 位置表添加 provider 和 isFineLocation 列
-    @JvmField
     val MIGRATION_10_11: Migration = object : Migration(10, 11) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE locations ADD COLUMN `isFineLocation` INTEGER NOT NULL DEFAULT 1")
             db.execSQL("ALTER TABLE locations ADD COLUMN `provider` TEXT DEFAULT ''")
+        }
+    }
+
+    // TODO:Kotlin 重构数据库实体类后部分字段是否可为 null 的调整
+    // TODO:将段落时间改为 LocalTime，并只保存从0点开始经过的毫秒数
+    val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+
         }
     }
 }
