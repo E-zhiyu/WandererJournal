@@ -2,6 +2,7 @@ package com.wanderer.journal.data.backup
 
 import android.net.Uri
 import androidx.core.net.toUri
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -36,22 +37,32 @@ class UriSerializer : KSerializer<Uri> {
  *
  * 实现 [LocalDate] 与 [Long] 毫秒级时间戳的互相转换
  */
-object LocalDateMillisSerializer : KSerializer<LocalDate> {
+object LocalDateMillisSerializer : KSerializer<LocalDate?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.LONG)
 
-    override fun serialize(encoder: Encoder, value: LocalDate) {
-        val millis = value.atStartOfDay(ZoneOffset.UTC)
-            .toInstant()
-            .toEpochMilli()
-        encoder.encodeLong(millis)
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: LocalDate?) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
+            val millis = value.atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+            encoder.encodeLong(millis)
+        }
     }
 
-    override fun deserialize(decoder: Decoder): LocalDate {
-        val millis = decoder.decodeLong()
-        return Instant.ofEpochMilli(millis)
-            .atZone(ZoneOffset.UTC)
-            .toLocalDate()
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun deserialize(decoder: Decoder): LocalDate? {
+        return if (decoder.decodeNotNullMark()) {
+            val millis = decoder.decodeLong()
+            Instant.ofEpochMilli(millis)
+                .atZone(ZoneOffset.UTC)
+                .toLocalDate()
+        } else {
+            decoder.decodeNull()
+        }
     }
 }
 
@@ -60,19 +71,29 @@ object LocalDateMillisSerializer : KSerializer<LocalDate> {
  *
  * 实现 [LocalDateTime] 与 [Long] 毫秒级时间戳的互相转换
  */
-object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime> {
+object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.LONG)
 
-    override fun serialize(encoder: Encoder, value: LocalDateTime) {
-        val millis = value
-            .toInstant(ZoneOffset.UTC)
-            .toEpochMilli()
-        encoder.encodeLong(millis)
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: LocalDateTime?) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
+            val millis = value
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
+            encoder.encodeLong(millis)
+        }
     }
 
-    override fun deserialize(decoder: Decoder): LocalDateTime {
-        val millis = decoder.decodeLong()
-        return LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneOffset.UTC)
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun deserialize(decoder: Decoder): LocalDateTime? {
+        return if (decoder.decodeNotNullMark()) {
+            val millis = decoder.decodeLong()
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneOffset.UTC)
+        } else {
+            decoder.decodeNull()
+        }
     }
 }

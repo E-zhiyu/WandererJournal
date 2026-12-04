@@ -44,7 +44,7 @@ data class ParagraphEntity(
     val parentDiaryId: Long,
     val content: String,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
-    val createTime: LocalDateTime,
+    val createTime: LocalDateTime?,
     @ColumnInfo(defaultValue = "0")
     val privacyType: Int = 0,
 )

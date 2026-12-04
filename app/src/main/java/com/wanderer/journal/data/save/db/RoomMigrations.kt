@@ -97,7 +97,6 @@ object RoomMigrations {
     }
 
     // TODO:Kotlin 重构数据库实体类后部分字段是否可为 null 的调整
-    // TODO:将段落时间改为 LocalTime，并只保存从0点开始经过的毫秒数
     val MIGRATION_11_12: Migration = object : Migration(11, 12) {
         override fun migrate(db: SupportSQLiteDatabase) {
 
