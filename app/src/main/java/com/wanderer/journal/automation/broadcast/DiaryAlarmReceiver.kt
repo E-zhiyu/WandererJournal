@@ -1,112 +1,140 @@
-package com.wanderer.journal.automation.broadcast;
+package com.wanderer.journal.automation.broadcast
 
-import android.Manifest;
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.util.Log;
+import android.Manifest
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.util.Log
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.TaskStackBuilder
+import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.enums.ChannelInfo
+import com.wanderer.journal.auxiliary.enums.intent.NotificationID
+import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
+import com.wanderer.journal.auxiliary.enums.unique.LogTags
+import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.store.diaryAlarmStore
+import com.wanderer.journal.helpers.NotificationHelper
+import com.wanderer.journal.helpers.time.AlarmHelper
+import com.wanderer.journal.ui.pages.diary.write.WriteActivity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
-import androidx.core.app.ActivityCompat;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.TaskStackBuilder;
+private val TAG = LogTags.DIARY_ALARM_RECEIVER.n()
 
-import com.wanderer.journal.R;
-import com.wanderer.journal.auxiliary.enums.ChannelInfo;
-import com.wanderer.journal.auxiliary.enums.intent.NotificationID;
-import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode;
-import com.wanderer.journal.auxiliary.enums.unique.LogTags;
-import com.wanderer.journal.data.save.db.DiaryDb;
-import com.wanderer.journal.data.save.db.daos.ParagraphDao;
-import com.wanderer.journal.data.save.preference.DiaryAlarmPreference;
-import com.wanderer.journal.helpers.ExceptionHelper;
-import com.wanderer.journal.helpers.NotificationHelper;
-import com.wanderer.journal.helpers.time.AlarmHelper;
-import com.wanderer.journal.ui.pages.diary.write.WriteActivity;
+/**
+ * 日记提醒广播接收器。
+ *
+ * 检查当天是否写过日记，没写则发送提醒通知，并安排下一次提醒。
+ * 开关状态从 [diaryAlarmStore] 读取，异步逻辑通过 [goAsync] + 协程完成，
+ * 不再依赖 RxJava。
+ */
+class DiaryAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Log.d(TAG, "日记提醒接收器已触发")
 
-import java.time.LocalDate;
+        // 广播接收器的 onReceive 结束后进程随时可能被回收，
+        // 因此需要 goAsync 把生命周期延长到协程执行完毕
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                // 没有打开开关直接结束（开关状态来自 DataStore）
+                if (!context.diaryAlarmStore.data.first().switch) {
+                    Log.d(TAG, "日记提醒功能未开启，跳过本次提醒")
+                    return@launch
+                }
 
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
-import io.reactivex.rxjava3.schedulers.Schedulers;
+                // 检查日记并决定是否发送通知
+                checkTodayDiary(context)
 
-public class DiaryAlarmReceiver extends BroadcastReceiver {
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        Log.d(LogTags.DIARY_ALARM_RECEIVER.n(), "日记提醒接收器已触发");
-
-        //没有打开开关直接结束
-        if (!DiaryAlarmPreference.getSwitchStat(context)) {
-            return;
+                // 安排下一个闹钟（检查失败也要安排，否则提醒链会断掉）
+                AlarmHelper.setDiaryAlarm(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 广播接收器没有界面，出错时只记录日志
+                Log.e(TAG, "安排下一次日记提醒失败\n${e.message}")
+            } finally {
+                // 释放广播生命周期，通知系统可以回收了
+                pendingResult.finish()
+            }
         }
-
-        // 建立一个临时性的 CompositeDisposable
-        final PendingResult pendingResult = goAsync();
-        final CompositeDisposable disposable = new CompositeDisposable();
-
-        //检查日记并决定是否发送通知
-        LocalDate now = LocalDate.now();
-        LocalDate tomorrow = now.plusDays(1);
-        ParagraphDao paragraphDao = DiaryDb.getInstance(context).paragraphDao();
-        disposable.add(paragraphDao.getParagraphCountByDateRange(now, tomorrow)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribeOn(Schedulers.io())
-                .doFinally(() -> {
-                    disposable.dispose(); // 释放订阅关系
-                    pendingResult.finish(); // 释放广播生命周期，通知系统可以回收了
-                })
-                .subscribe(
-                        count -> {
-                            if (count == 0) {
-                                Log.d(LogTags.DIARY_ALARM_RECEIVER.n(), "当天没有日记，正在发送通知……");
-                                sendNotification(context);
-                            }
-                        },
-                        e -> ExceptionHelper.showExceptionDialog(context, e)
-                )
-        );
-
-        //安排下一个闹钟
-        AlarmHelper.setDiaryAlarm(context);
     }
 
     /**
-     * 发送日记提醒通知
+     * 检查当天是否写过日记，没写则发送提醒通知。
+     *
+     * 查询失败时只记录日志，不影响调用方继续安排下一次提醒。
      *
      * @param context 上下文
      */
-    private void sendNotification(Context context) {
-        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return;
+    private fun checkTodayDiary(context: Context) {
+        try {
+            val now = LocalDate.now()
+            val count = DiaryDb.getInstance(context).paragraphDao()
+                .getParagraphCountByDateRange(now, now.plusDays(1))
+            if (count == 0) {
+                Log.d(TAG, "当天没有日记，正在发送通知……")
+                sendNotification(context)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 广播接收器没有界面，出错时只记录日志
+            Log.e(TAG, "检查当天日记失败\n${e.message}")
+        }
+    }
+
+    /**
+     * 发送日记提醒通知。
+     *
+     * @param context 上下文
+     */
+    private fun sendNotification(context: Context) {
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.d(TAG, "没有通知权限，跳过发送提醒通知")
+            return
         }
 
-        //生成点击跳转的 Intent 和 PendingIntent
-        Intent skip2Write = new Intent(context, WriteActivity.class);
-        skip2Write.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);    //如果任务栈有重复的界面，清理任务栈中重复界面上面的界面
-        PendingIntent contentIntent = TaskStackBuilder.create(context)
-                .addNextIntentWithParentStack(skip2Write)
-                .getPendingIntent(
-                        PendingRequestCode.TO_WRITE_DIARY.ordinal(),
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
+        // 生成点击跳转的 Intent 和 PendingIntent
+        val skipToWrite = Intent(context, WriteActivity::class.java).apply {
+            // 如果任务栈有重复的界面，清理任务栈中重复界面上面的界面
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val contentIntent = TaskStackBuilder.create(context)
+            .addNextIntentWithParentStack(skipToWrite)
+            .getPendingIntent(
+                PendingRequestCode.TO_WRITE_DIARY.ordinal,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            ) ?: return
 
-        //构建通知
-        String channelID = ChannelInfo.DIARY_ALARM.getId();
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("日记提醒")
-                .setContentText("今天还未写日记，点击跳转写日记界面")
-                .setContentIntent(contentIntent)
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ALARM);
+        // 构建通知
+        val builder = NotificationCompat.Builder(context, ChannelInfo.DIARY_ALARM.id)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("日记提醒")
+            .setContentText("今天还未写日记，点击跳转写日记界面")
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
 
-        //发送通知
+        // 发送通知
         NotificationHelper.sendNotification(
-                NotificationID.DIARY_ALARM.ordinal(),
-                builder,
-                context
-        );
+            NotificationID.DIARY_ALARM.ordinal,
+            builder,
+            context
+        )
     }
 }

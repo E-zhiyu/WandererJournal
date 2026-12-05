@@ -104,7 +104,7 @@ fun DiaryAlarmScreen(
                         )
                     ) {
                         if (checked) {
-                            AlarmHelper.setDiaryAlarm(context)
+                            scope.launch { AlarmHelper.setDiaryAlarm(context) }
                         } else {
                             AlarmHelper.cancelDiaryAlarm(context)
                         }
@@ -113,12 +113,12 @@ fun DiaryAlarmScreen(
                         permissionRequest = PermissionRequest.Common(
                             descriptionFun = { "该功能需要精确闹钟权限，是否前往授权？" },
                             onAllGranted = {
-                                AlarmHelper.setDiaryAlarm(context)
+                                scope.launch { AlarmHelper.setDiaryAlarm(context) }
                                 vm.setSwitchOpen(true)
                             },
                             onRequested = { grantedList, _ ->
                                 if (grantedList.isNotEmpty()) {
-                                    AlarmHelper.setDiaryAlarm(context)
+                                    scope.launch { AlarmHelper.setDiaryAlarm(context) }
                                     vm.setSwitchOpen(true)
                                     scope.launch { snackMessageChannel.send("权限已授予，已开启日记提醒功能。") }
                                 }
@@ -148,16 +148,15 @@ fun DiaryAlarmScreen(
                 Spacer(modifier = Modifier.height(Interval.DefaultPadding))
                 SettingCategoryTitle(stringResource(R.string.alarm_time))
                 FlowRow {
-                    val sortedTime = alarmSettings.alarmTimeList.toMutableList()
-                    sortedTime.sort()
-                    sortedTime.forEach { timeMillis ->
+                    val sortedTime = alarmSettings.alarmTimeList.sorted()
+                    sortedTime.forEach { seconds ->
                         InputChip(
                             modifier = Modifier.padding(horizontal = Interval.ChipPadding),
                             selected = false,
                             onClick = {},
                             label = {
-                                val hour = timeMillis / 3600
-                                val minute = (timeMillis / 60) % 60
+                                val hour = seconds / 3600
+                                val minute = (seconds / 60) % 60
                                 Text(
                                     String.format(
                                         LocalLocale.current.platformLocale,
@@ -170,7 +169,7 @@ fun DiaryAlarmScreen(
                             trailingIcon = {
                                 IconButton(
                                     modifier = Modifier.size(Size.bodySmallIcon),
-                                    onClick = { vm.removeAlarmTime(timeMillis) }
+                                    onClick = { vm.removeAlarmTime(seconds) }
                                 ) {
                                     Icon(
                                         modifier = Modifier.size(Size.bodySmallIcon),

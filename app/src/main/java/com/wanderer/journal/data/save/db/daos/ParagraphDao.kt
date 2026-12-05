@@ -106,7 +106,7 @@ interface ParagraphDao {
         WHERE d.diaryDate >= :start AND d.diaryDate < :end
         """
     )
-    fun getParagraphCountByDateRange(start: LocalDate, end: LocalDate): Single<Int>
+    fun getParagraphCountByDateRange(start: LocalDate, end: LocalDate): Int
 
     /**
      * 获取分页中需要跳转到的日记的段落的下标（所有段落都被读取到分页中的情况）。
