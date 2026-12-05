@@ -69,7 +69,7 @@ public class ParagraphListAdapter extends ListAdapter<ParagraphUiModel, Recycler
                 LocationEntity oldLocation = ((ParagraphUiModel.Item) oldItem).model.getLocation();
                 LocationEntity newLocation = ((ParagraphUiModel.Item) newItem).model.getLocation();
                 return oldParagraph.getContent().equals(newParagraph.getContent()) &&
-                        oldParagraph.getCreateTime().isEqual(newParagraph.getCreateTime()) &&
+                        Objects.equals(oldParagraph.getCreateTime(), newParagraph.getCreateTime()) &&
                         oldEmotionList.equals(newEmotionList) &&
                         oldMediaList.equals(newMediaList) &&
                         Objects.equals(oldLocation, newLocation);
@@ -95,7 +95,7 @@ public class ParagraphListAdapter extends ListAdapter<ParagraphUiModel, Recycler
         if (model instanceof ParagraphUiModel.Separator) {
             return ((ParagraphUiModel.Separator) model).date.format(CustomDateTimeFormatter.DateWithWeek);
         } else if (model instanceof ParagraphUiModel.Item) {
-            return ((ParagraphUiModel.Item) model).model.getParagraph().getCreateTime().format(CustomDateTimeFormatter.DateWithWeek);
+            return ((ParagraphUiModel.Item) model).model.getDateTime().format(CustomDateTimeFormatter.DateWithWeek);
         } else {
             return context.getString(R.string.not_applicable);
         }
@@ -305,7 +305,7 @@ public class ParagraphListAdapter extends ListAdapter<ParagraphUiModel, Recycler
             }
 
             //时间
-            LocalDateTime dateTime = paragraph.getCreateTime();
+            LocalDateTime dateTime = dataModel.getDateTime();
             itemHolder.binding.dateTimeText.setText(dateTime.format(CustomDateTimeFormatter.Time));
 
             //设置圆角

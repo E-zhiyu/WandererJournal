@@ -1244,7 +1244,7 @@ public class WriteActivity extends AppCompatActivity {
     private void saveData(String content, List<MediaEntity> mediaEntityList, @Nullable Location location) {
         //生成段落各属性
         LocalDate diaryDate = getParentDiaryDate();
-        LocalDateTime paragraphDateTime = diaryDate.atTime(LocalTime.now());
+        LocalTime paragraphTime = LocalTime.now();
 
         //保存数据
         WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
@@ -1257,7 +1257,7 @@ public class WriteActivity extends AppCompatActivity {
                                 0,  //主键由数据库自动分配
                                 diaryId,
                                 content.trim(),
-                                paragraphDateTime,
+                                paragraphTime,
                                 0
                         );
 
@@ -1464,9 +1464,7 @@ public class WriteActivity extends AppCompatActivity {
                     //获取选择的时间
                     int hour = timePicker.getHour();
                     int minute = timePicker.getMinute();
-                    LocalDateTime newDateTime = paragraph.getCreateTime()
-                            .withHour(hour)
-                            .withMinute(minute);
+                    LocalTime newTime = LocalTime.of(hour, minute);
 
                     //获取传递的起始日期
                     LocalDate startDate;
@@ -1483,7 +1481,7 @@ public class WriteActivity extends AppCompatActivity {
                     disposable.add(ParagraphService.modifyCreateTime(
                                             paragraph.getParagraphId(),
                                             startDate,
-                                            newDateTime,
+                                            newTime,
                                             viewModel.isHiddenParagraphShown(),
                                             db
                                     )

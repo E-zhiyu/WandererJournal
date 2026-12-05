@@ -181,10 +181,8 @@ public class WriteViewModel extends ViewModel {
                 itemPagingData, executor, (before, after) -> {
                     if (after == null) return null;
 
-                    if (before == null || !isSameDay(before.model.getParagraph().getCreateTime(), after.model.getParagraph().getCreateTime())) {
-                        return new ParagraphUiModel.Separator(
-                                after.model.getParagraph().getCreateTime().toLocalDate()
-                        );
+                    if (before == null || !isSameDay(before.model.getDateTime(), after.model.getDateTime())) {
+                        return new ParagraphUiModel.Separator(after.model.getDate());
                     }
                     return null;
                 });

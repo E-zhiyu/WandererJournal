@@ -268,9 +268,7 @@ public class SharePreviewActivity extends AppCompatActivity {
         }
 
         //第一个位置插入日期分隔符
-        uiModelList.add(new ParagraphUiModel.Separator(
-                paragraphList.get(0).getParagraph().getCreateTime().toLocalDate())
-        );
+        uiModelList.add(new ParagraphUiModel.Separator(paragraphList.get(0).getDate()));
 
         //遍历插入段落和剩下的分隔符
         for (int i = 0; i < paragraphList.size(); i++) {
@@ -282,8 +280,8 @@ public class SharePreviewActivity extends AppCompatActivity {
             uiModelList.add(new ParagraphUiModel.Item(current));
 
             //获取日期
-            LocalDateTime currentTime = current.getParagraph().getCreateTime();
-            LocalDateTime nextTime = next == null ? null : next.getParagraph().getCreateTime();
+            LocalDateTime currentTime = current.getDateTime();
+            LocalDateTime nextTime = next == null ? null : next.getDateTime();
 
             //比较日期并判断是否需要插入分隔符
             if (nextTime != null && !currentTime.toLocalDate().isEqual(nextTime.toLocalDate())) {
@@ -401,7 +399,7 @@ public class SharePreviewActivity extends AppCompatActivity {
 
                     //添加时间字段
                     if (enableTime) {
-                        String time = paragraph.getCreateTime().format(CustomDateTimeFormatter.Time);
+                        String time = entityModel.getDateTime().format(CustomDateTimeFormatter.Time);
                         builder.append(",");
                         builder.append("\"time\":");
                         builder.append("\"").append(time).append("\"");

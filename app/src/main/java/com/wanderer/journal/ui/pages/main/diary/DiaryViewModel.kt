@@ -81,7 +81,7 @@ class DiaryViewModel(context: Context) : ViewModel() {
     fun updateDiaryDate(diary: DiaryEntity, targetDate: LocalDate) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                db.diaryDao().modifyDiaryDate(diary.diaryId, targetDate, db.paragraphDao())
+                db.diaryDao().modifyDiaryDate(diary.diaryId, targetDate)
                 _events.value = DiaryUiEvent.Toast("日期更新完毕")
             } catch (e: Exception) {
                 _events.value = DiaryUiEvent.Error(e)

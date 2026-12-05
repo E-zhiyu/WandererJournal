@@ -80,6 +80,7 @@ import com.wanderer.journal.ui.pages.share.SharePreviewActivity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -433,7 +434,7 @@ public class ReadActivity extends AppCompatActivity {
                             if (model instanceof ParagraphUiModel.Separator) {
                                 currentDisplayDate = ((ParagraphUiModel.Separator) model).date;
                             } else if (model instanceof ParagraphUiModel.Item) {
-                                currentDisplayDate = ((ParagraphUiModel.Item) model).model.getParagraph().getCreateTime().toLocalDate();
+                                currentDisplayDate = ((ParagraphUiModel.Item) model).model.getDate();
                             } else {
                                 currentDisplayDate = LocalDate.now();
                             }
@@ -887,7 +888,7 @@ public class ReadActivity extends AppCompatActivity {
                 Intent skip2Write = new Intent(ReadActivity.this, WriteActivity.class);
                 Bundle bundle = new Bundle();
 
-                Long initDate = TypeConverter.fromLocalDateTime(paragraph.getCreateTime());
+                Long initDate = TypeConverter.fromLocalDate(model.getDate());
                 if (initDate != null) {
                     bundle.putLong(KeyStrings.INIT_DATE.v(), initDate); //段落所在的日期
                 }
@@ -941,9 +942,7 @@ public class ReadActivity extends AppCompatActivity {
                 timePicker -> {
                     int hour = timePicker.getHour();
                     int minute = timePicker.getMinute();
-                    LocalDateTime newDateTime = paragraph.getCreateTime()
-                            .withHour(hour)
-                            .withMinute(minute);
+                    LocalTime newTime = LocalTime.of(hour, minute);
 
                     DiaryDb db = DiaryDb.getInstance(this);
                     disposable.add(db.diaryDao().getEarliestDiaryDateSingle()
@@ -954,7 +953,7 @@ public class ReadActivity extends AppCompatActivity {
                                 return ParagraphService.modifyCreateTime(
                                         paragraph.getParagraphId(),
                                         startDate,
-                                        newDateTime,
+                                        newTime,
                                         conditions.isHiddenShown,
                                         db
                                 );

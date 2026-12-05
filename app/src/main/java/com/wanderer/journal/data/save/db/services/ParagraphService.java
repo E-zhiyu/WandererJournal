@@ -21,6 +21,7 @@ import com.wanderer.journal.helpers.file.FileHelper;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -120,7 +121,7 @@ public class ParagraphService {
     public static Single<Integer> modifyCreateTime(
             long paragraphId,
             LocalDate startDate,
-            LocalDateTime newCreateTime,
+            LocalTime newCreateTime,
             boolean isHiddenParagraphShown,
             DiaryDb db
     ) {

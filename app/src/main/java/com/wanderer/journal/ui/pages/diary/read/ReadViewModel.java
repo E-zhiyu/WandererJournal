@@ -97,11 +97,11 @@ public class ReadViewModel extends ViewModel {
                 itemPagingData, executor, (before, after) -> {
                     if (after == null) return null;
 
-                    LocalDate afterDate = after.model.getParagraph().getCreateTime().toLocalDate();
+                    LocalDate afterDate = after.model.getDate();
                     if (before == null) {
                         return new ParagraphUiModel.Separator(afterDate);
                     }
-                    LocalDate beforeDate = before.model.getParagraph().getCreateTime().toLocalDate();
+                    LocalDate beforeDate = before.model.getDate();
                     if (!beforeDate.isEqual(afterDate)) {
                         return new ParagraphUiModel.Separator(afterDate);
                     }

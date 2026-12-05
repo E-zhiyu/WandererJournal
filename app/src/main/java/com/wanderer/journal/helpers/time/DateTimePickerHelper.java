@@ -20,6 +20,7 @@ import com.wanderer.journal.auxiliary.enums.unique.TagStrings;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 
 public class DateTimePickerHelper {
@@ -193,7 +194,7 @@ public class DateTimePickerHelper {
      * @param listener        确定按钮的监听器
      */
     public static void selectTime(
-            LocalDateTime dateTime,
+            LocalTime dateTime,
             FragmentManager fragmentManager,
             OnTimePickerPositiveBtnClickedListener listener
     ) {

@@ -135,27 +135,20 @@ interface DiaryDao {
     /**
      * 更新日记日期。
      *
+     * 段落只保存时刻，日期完全由所属日记决定，因此这里只需要更新日记的日期，
+     * 段落无需同步修改。
+     *
      * @param diaryId 原始日记的日记编号
      * @param targetDate 需要更改到的日期
-     * @param paragraphDao 段落查询接口
      */
     @Transaction
-    fun modifyDiaryDate(diaryId: Long, targetDate: LocalDate, paragraphDao: ParagraphDao?) {
-        if (paragraphDao == null) return
-
+    fun modifyDiaryDate(diaryId: Long, targetDate: LocalDate) {
         // 先删除目标日期的日记
         deleteDiaryByDate(targetDate)
 
         // 实例化新的日记并写入
         val newDiary = DiaryEntity(diaryId = diaryId, diaryDate = targetDate)
         updateDiary(newDiary)
-
-        // 构建新段落列表并写入
-        val originParagraphList = paragraphDao.getParagraphByDiaryId(diaryId)
-        val newParagraphList = originParagraphList.map { paragraph ->
-            paragraph.copy(createTime = paragraph.createTime)
-        }
-        paragraphDao.updateParagraph(newParagraphList)
     }
 
     /**

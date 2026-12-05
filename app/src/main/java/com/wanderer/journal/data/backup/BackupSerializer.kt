@@ -12,6 +12,7 @@ import kotlinx.serialization.encoding.Encoder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 /**
@@ -37,32 +38,22 @@ class UriSerializer : KSerializer<Uri> {
  *
  * 实现 [LocalDate] 与 [Long] 毫秒级时间戳的互相转换
  */
-object LocalDateMillisSerializer : KSerializer<LocalDate?> {
+object LocalDateMillisSerializer : KSerializer<LocalDate> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.LONG)
 
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun serialize(encoder: Encoder, value: LocalDate?) {
-        if (value == null) {
-            encoder.encodeNull()
-        } else {
-            val millis = value.atStartOfDay(ZoneOffset.UTC)
-                .toInstant()
-                .toEpochMilli()
-            encoder.encodeLong(millis)
-        }
+    override fun serialize(encoder: Encoder, value: LocalDate) {
+        val millis = value.atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+        encoder.encodeLong(millis)
     }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun deserialize(decoder: Decoder): LocalDate? {
-        return if (decoder.decodeNotNullMark()) {
-            val millis = decoder.decodeLong()
-            Instant.ofEpochMilli(millis)
-                .atZone(ZoneOffset.UTC)
-                .toLocalDate()
-        } else {
-            decoder.decodeNull()
-        }
+    override fun deserialize(decoder: Decoder): LocalDate {
+        val millis = decoder.decodeLong()
+        return Instant.ofEpochMilli(millis)
+            .atZone(ZoneOffset.UTC)
+            .toLocalDate()
     }
 }
 
@@ -92,6 +83,41 @@ object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime?> {
         return if (decoder.decodeNotNullMark()) {
             val millis = decoder.decodeLong()
             LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneOffset.UTC)
+        } else {
+            decoder.decodeNull()
+        }
+    }
+}
+
+/**
+ * [LocalTime] 的序列化器。
+ *
+ * 实现 [LocalTime] 与当日毫秒偏移量（0 ~ 86399999）的互相转换。
+ *
+ * 段落的日期部分由所属日记的 `diaryDate` 提供，因此这里只保存时刻。
+ * 反序列化时对越界的毫秒数按当日取模处理，以便读取旧版本备份文件中
+ * 保存的完整时间戳。
+ */
+object LocalTimeMillisSerializer : KSerializer<LocalTime?> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("LocalTime", PrimitiveKind.LONG)
+
+    private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: LocalTime?) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
+            encoder.encodeLong(value.toNanoOfDay() / 1_000_000)
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun deserialize(decoder: Decoder): LocalTime? {
+        return if (decoder.decodeNotNullMark()) {
+            val millis = decoder.decodeLong()
+            LocalTime.ofNanoOfDay(Math.floorMod(millis, MILLIS_PER_DAY) * 1_000_000)
         } else {
             decoder.decodeNull()
         }

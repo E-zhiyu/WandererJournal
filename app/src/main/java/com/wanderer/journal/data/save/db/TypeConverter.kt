@@ -6,9 +6,14 @@ import androidx.room.TypeConverter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 object TypeConverter {
+    /**
+     * 一天的毫秒数。
+     */
+    private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
     /**
      * 将 [Uri] 转换为字符串。
      *
@@ -70,4 +75,32 @@ object TypeConverter {
     @JvmStatic
     fun toLocalDate(timestamp: Long?): LocalDate? =
         timestamp?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+
+    /**
+     * 将 [LocalTime] 类型转换为当日的毫秒偏移量。
+     *
+     * 段落只保存时刻，日期部分由所属日记的 `diaryDate` 提供，
+     * 两者相加即可还原出段落的完整时间戳。
+     *
+     * @param time 需要转换的 [LocalTime] 对象
+     * @return 当日零时起的毫秒偏移量（0 ~ 86399999）；入参为 null 时返回 null
+     */
+    @TypeConverter
+    @JvmStatic
+    fun fromLocalTime(time: LocalTime?): Long? =
+        time?.let { it.toNanoOfDay() / 1_000_000 }
+
+    /**
+     * 将当日的毫秒偏移量转换为 [LocalTime] 类型。
+     *
+     * @param millisOfDay 当日零时起的毫秒偏移量
+     * @return 转换后的 [LocalTime] 对象；入参为 null 时返回 null
+     */
+    @TypeConverter
+    @JvmStatic
+    fun toLocalTime(millisOfDay: Long?): LocalTime? =
+        millisOfDay?.let {
+            // 兼容旧数据：越界的毫秒数按当日取模处理，避免转换时抛出异常
+            LocalTime.ofNanoOfDay(Math.floorMod(it, MILLIS_PER_DAY) * 1_000_000)
+        }
 }

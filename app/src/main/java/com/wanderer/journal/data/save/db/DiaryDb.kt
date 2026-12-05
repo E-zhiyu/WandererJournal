@@ -37,7 +37,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
         LifeNoteEntity::class,
         LifeNoteHistoryEntity::class,
     ],
-    version = 11,
+    version = 12,
 )
 @TypeConverters(
     TypeConverter::class
@@ -94,6 +94,7 @@ abstract class DiaryDb : RoomDatabase() {
                         RoomMigrations.MIGRATION_8_9,
                         RoomMigrations.MIGRATION_9_10,
                         RoomMigrations.MIGRATION_10_11,
+                        RoomMigrations.MIGRATION_11_12,
                     )
                     .build()
                     .also { INSTANCE = it }

@@ -25,6 +25,7 @@ import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.Optional
 
 @Dao
@@ -40,15 +41,19 @@ interface ParagraphDao {
     /**
      * 读取所有段落并支持局部加载。
      *
+     * 段落的日期来自所属日记的 `diaryDate`，时刻来自 `createTime`，
+     * 两者组合后才是一次完整的记录时间。
+     *
      * @param show 是否显示被隐藏的日记段落
      * @return 可局部加载的日记段落列表
      */
     @Transaction
     @Query(
         """
-        SELECT * FROM paragraphs
-        WHERE (:show OR privacyType != 2)
-        ORDER BY createTime
+        SELECT p.* FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE (:show OR p.privacyType != 2)
+        ORDER BY d.diaryDate, COALESCE(p.createTime, 0), p.paragraphId
         """
     )
     fun getAllParagraphPagingSource(show: Boolean): PagingSource<Int, ParagraphUnionModel>
@@ -64,9 +69,11 @@ interface ParagraphDao {
     @Transaction
     @Query(
         """
-        SELECT * FROM paragraphs
-        WHERE createTime >= :start AND createTime < :end AND (:isAuthed OR privacyType != 2)
-        ORDER BY createTime, paragraphId
+        SELECT p.* FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate >= :start AND d.diaryDate < :end
+          AND (:isAuthed OR p.privacyType != 2)
+        ORDER BY d.diaryDate, COALESCE(p.createTime, 0), p.paragraphId
         """
     )
     fun getParagraphPagingSourceInDateRange(
@@ -92,7 +99,13 @@ interface ParagraphDao {
      * @param end 结束日期（不包含）
      * @return 该时间段内的段落数量
      */
-    @Query("SELECT COUNT(*) FROM paragraphs WHERE createTime >= :start AND createTime < :end")
+    @Query(
+        """
+        SELECT COUNT(*) FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate >= :start AND d.diaryDate < :end
+        """
+    )
     fun getParagraphCountByDateRange(start: LocalDate, end: LocalDate): Single<Int>
 
     /**
@@ -107,7 +120,9 @@ interface ParagraphDao {
         (SELECT COUNT(*) FROM diaries WHERE diaryDate < :date AND (
            SELECT COUNT(*) FROM paragraphs WHERE parentDiaryId = diaryId AND (:isAuthed OR privacyType != 2)
         ) > 0) +
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime < :date AND (:isAuthed OR privacyType != 2))
+        (SELECT COUNT(*) FROM paragraphs AS p
+           INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+           WHERE d.diaryDate < :date AND (:isAuthed OR p.privacyType != 2))
         """
     )
     fun getAdjustedPositionSingle(date: LocalDate, isAuthed: Boolean): Single<Int>
@@ -131,18 +146,24 @@ interface ParagraphDao {
     @Query(
         """
         WITH params AS (
-            SELECT createTime FROM paragraphs WHERE paragraphId = :paragraphId
+            SELECT d.diaryDate + COALESCE(p.createTime, 0) AS dateTime
+            FROM paragraphs AS p
+            INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+            WHERE p.paragraphId = :paragraphId
         )
         SELECT paragraphCount + diaryCount FROM (SELECT
            (SELECT COUNT(*)
-               FROM paragraphs, params
-               WHERE paragraphs.createTime <= params.createTime
-                   AND (:isHiddenShown OR privacyType != 2)
+               FROM paragraphs AS p
+               INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+               CROSS JOIN params
+               WHERE d.diaryDate + COALESCE(p.createTime, 0) <= params.dateTime
+                   AND (:isHiddenShown OR p.privacyType != 2)
            ) AS paragraphCount,
            (SELECT COUNT(*)
-               FROM diaries, params
-               WHERE diaries.diaryDate <= params.createTime
-                   AND EXISTS (SELECT 1 FROM paragraphs WHERE parentDiaryId = diaryId AND (:isHiddenShown OR privacyType != 2))
+               FROM diaries
+               CROSS JOIN params
+               WHERE diaries.diaryDate <= params.dateTime
+                   AND EXISTS (SELECT 1 FROM paragraphs AS p2 WHERE p2.parentDiaryId = diaryId AND (:isHiddenShown OR p2.privacyType != 2))
            ) AS diaryCount
         )
         """
@@ -158,9 +179,10 @@ interface ParagraphDao {
      */
     @Query(
         """
-        SELECT paragraphId FROM paragraphs
-        WHERE createTime >= :date AND (:isHiddenParagraphShown OR privacyType != 2)
-        ORDER BY createTime ASC
+        SELECT p.paragraphId FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate >= :date AND (:isHiddenParagraphShown OR p.privacyType != 2)
+        ORDER BY d.diaryDate ASC, COALESCE(p.createTime, 0) ASC, p.paragraphId ASC
         LIMIT 1
         """
     )
@@ -231,10 +253,12 @@ interface ParagraphDao {
     @Query(
         """
         SELECT COALESCE(AVG(length), 0) FROM (
-        SELECT TOTAL(LENGTH(content)) AS length
-        FROM paragraphs
-        WHERE createTime >= :start AND createTime < :end
-        GROUP BY parentDiaryId
+        SELECT TOTAL(LENGTH(p.content)) AS length
+        FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate + COALESCE(p.createTime, 0) >= :start
+          AND d.diaryDate + COALESCE(p.createTime, 0) < :end
+        GROUP BY p.parentDiaryId
         )
         """
     )
@@ -262,11 +286,12 @@ interface ParagraphDao {
      */
     @Query(
         """
-        SELECT COUNT(*) FROM paragraphs
-        WHERE createTime >= :startDate
-           AND createTime <= :paragraphTime
-           AND paragraphId != :paragraphId
-           AND (:isAuthed OR privacyType != 2)
+        SELECT COUNT(*) FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate + COALESCE(p.createTime, 0) >= :startDate
+           AND d.diaryDate + COALESCE(p.createTime, 0) <= :paragraphTime
+           AND p.paragraphId != :paragraphId
+           AND (:isAuthed OR p.privacyType != 2)
         """
     )
     fun getNewParagraphPosition(
@@ -275,6 +300,30 @@ interface ParagraphDao {
         paragraphId: Long,
         isAuthed: Int,
     ): Int
+
+    /**
+     * 获取指定日记的日期。
+     *
+     * @param diaryId 日记 ID
+     * @return 该日记的日期；日记不存在时返回 null
+     */
+    @Query("SELECT diaryDate FROM diaries WHERE diaryId = :diaryId")
+    fun getDiaryDateByDiaryId(diaryId: Long): LocalDate?
+
+    /**
+     * 获取指定段落所属日记的日期。
+     *
+     * @param paragraphId 段落 ID
+     * @return 该段落所属日记的日期；段落不存在时返回 null
+     */
+    @Query(
+        """
+        SELECT d.diaryDate FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE p.paragraphId = :paragraphId
+        """
+    )
+    fun getDiaryDateByParagraphId(paragraphId: Long): LocalDate?
 
     /**
      * 插入位置信息。
@@ -305,7 +354,10 @@ interface ParagraphDao {
         mediaDao: MediaDao?,
     ): Int {
         if (paragraph == null || mediaDao == null) return -1
-        val createTime = paragraph.createTime
+
+        // 段落只保存时刻，日期取自所属日记，组合后得到完整的记录时间
+        val diaryDate = getDiaryDateByDiaryId(paragraph.parentDiaryId) ?: startDate
+        val createTime = diaryDate.atTime(paragraph.createTime ?: LocalTime.MIDNIGHT)
 
         // 获取从起始日期开始，有多少个段落日期小于等于该段落
         val earlierThanNewParagraph = getNewParagraphPosition(
@@ -370,10 +422,10 @@ interface ParagraphDao {
      * 根据段落 ID 更新段落创建时间。
      *
      * @param paragraphId 需要更新的段落的 ID
-     * @param time 更新后的创建时间
+     * @param time 更新后的创建时刻
      */
     @Query("UPDATE paragraphs SET createTime = :time WHERE paragraphId = :paragraphId")
-    fun updateCreateTimeById(paragraphId: Long, time: LocalDateTime)
+    fun updateCreateTimeById(paragraphId: Long, time: LocalTime?)
 
     /**
      * 获取处于时间范围内的日记数量。
@@ -388,28 +440,34 @@ interface ParagraphDao {
     /**
      * 修改段落创建时间。
      *
+     * 段落只保存时刻，日期由所属日记决定，因此这里只更新 `createTime`。
+     *
      * @param startDate 列表中最开始的日期
-     * @param newCreateTime 修改后的创建时间
+     * @param newCreateTime 修改后的创建时刻
      * @param paragraphId 需要修改的段落的 ID
      * @param isHiddenParagraphShown 隐藏的段落是否显示
      * @return 修改后的段落在列表中的下标
      */
     fun modifyCreateTime(
         startDate: LocalDate,
-        newCreateTime: LocalDateTime,
+        newCreateTime: LocalTime?,
         paragraphId: Long,
         isHiddenParagraphShown: Boolean,
     ): Int {
+        // 段落所属日记的日期与新的时刻组合，得到完整的记录时间
+        val diaryDate = getDiaryDateByParagraphId(paragraphId) ?: startDate
+        val newDateTime = diaryDate.atTime(newCreateTime ?: LocalTime.MIDNIGHT)
+
         // 获取从起始日期开始，有多少个段落日期小于等于该段落
         val earlierThanNewParagraph = getNewParagraphPosition(
             startDate,
-            newCreateTime,
+            newDateTime,
             paragraphId,
             if (isHiddenParagraphShown) 1 else 0,
         )
 
         // 计算有几个日期分隔符
-        val dateSeparatorCount = getDiaryCountByTimeRange(startDate.atStartOfDay(), newCreateTime)
+        val dateSeparatorCount = getDiaryCountByTimeRange(startDate.atStartOfDay(), newDateTime)
 
         // 更新段落
         updateCreateTimeById(paragraphId, newCreateTime)
@@ -513,7 +571,13 @@ interface ParagraphDao {
      * @param start 起始日期（包含）
      * @param end 结束日期（不包含）
      */
-    @Query("DELETE FROM paragraphs WHERE createTime >= :start AND createTime < :end")
+    @Query(
+        """
+        DELETE FROM paragraphs WHERE parentDiaryId IN (
+            SELECT diaryId FROM diaries WHERE diaryDate >= :start AND diaryDate < :end
+        )
+        """
+    )
     fun deleteParagraphByDateRange(start: LocalDate, end: LocalDate)
 
     /**
@@ -529,6 +593,8 @@ interface ParagraphDao {
     /**
      * 获取段落总结数据。
      *
+     * `createTime` 保存的是当日毫秒偏移量，可直接用于时段划分。
+     *
      * @return 段落总结数据，包括段落长度和时间的总结数据
      */
     @Query(
@@ -538,13 +604,13 @@ interface ParagraphDao {
         (SELECT MIN(LENGTH(content)) FROM paragraphs) AS minLength,
         (SELECT AVG(LENGTH(content)) FROM paragraphs) AS avgLength,
         (SELECT COUNT(*) FROM paragraphs) AS totalCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 3600000 AND createTime % 86400000 < 18000000) AS weeHoursCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 18000000 AND createTime % 86400000 < 39600000) AS forenoonCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 39600000 AND createTime % 86400000 < 50400000) AS noonCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 50400000 AND createTime % 86400000 < 64800000) AS afternoonCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 64800000 AND createTime % 86400000 < 82800000) AS nightCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 >= 82800000 OR createTime % 86400000 < 3600000 AND createTime % 86400000 != 0) AS midnightCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime % 86400000 = 0) AS timeUnknownCount
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 3600000 AND createTime < 18000000) AS weeHoursCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 18000000 AND createTime < 39600000) AS forenoonCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 39600000 AND createTime < 50400000) AS noonCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 50400000 AND createTime < 64800000) AS afternoonCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 64800000 AND createTime < 82800000) AS nightCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 82800000 OR (createTime > 0 AND createTime < 3600000)) AS midnightCount,
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime IS NULL OR createTime = 0) AS timeUnknownCount
         """
     )
     fun getParagraphStatisticsFlowable(): Flowable<ParagraphStatistics>
