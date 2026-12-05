@@ -22,7 +22,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
  * `com.wanderer.journal.data.backup.DataBackupDao` 负责。
  */
 @Dao
-interface BackupDao {
+interface DataReadWriteDao {
     /**
      * 导出日记表。
      */

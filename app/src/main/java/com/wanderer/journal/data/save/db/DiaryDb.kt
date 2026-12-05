@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.wanderer.journal.data.backup.DataBackupDao
-import com.wanderer.journal.data.save.db.daos.BackupDao
+import com.wanderer.journal.data.save.db.daos.DataReadWriteDao
 import com.wanderer.journal.data.save.db.daos.DiaryDao
 import com.wanderer.journal.data.save.db.daos.EmotionTagDao
 import com.wanderer.journal.data.save.db.daos.LifeNoteDao
@@ -56,7 +56,7 @@ abstract class DiaryDb : RoomDatabase() {
     /**
      * 备份功能使用的原始数据库访问接口。
      */
-    abstract fun backupDao(): BackupDao
+    abstract fun backupDao(): DataReadWriteDao
 
     /**
      * 获取备份数据的导入导出器。

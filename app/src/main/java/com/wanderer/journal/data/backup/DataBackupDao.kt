@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.core.net.toUri
 import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.data.save.db.daos.BackupDao
+import com.wanderer.journal.data.save.db.daos.DataReadWriteDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -13,11 +13,11 @@ import java.util.concurrent.Callable
 /**
  * 备份数据的导入导出器。
  *
- * 直接数据库访问由 Kotlin 的 [BackupDao] 负责，
+ * 直接数据库访问由 Kotlin 的 [DataReadWriteDao] 负责，
  * 本类负责事务、实体转换等编排逻辑。
  */
 class DataBackupDao(private val db: DiaryDb) {
-    private val dao: BackupDao by lazy { db.backupDao() }
+    private val dao: DataReadWriteDao by lazy { db.backupDao() }
 
     /**
      * 导出“日记数据”选项对应的数据。
