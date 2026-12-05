@@ -43,6 +43,7 @@ import com.wanderer.journal.data.save.store.viewmodels.DiaryAlarmViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
 import com.wanderer.journal.helpers.permission.PermissionRequest
 import com.wanderer.journal.helpers.permission.isAutoStartDefined
+import com.wanderer.journal.helpers.time.AlarmHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.pages.main.settings.SettingCategoryTitle
@@ -102,15 +103,22 @@ fun DiaryAlarmScreen(
                             PermissionLists.getScheduleExactAlarmPermission()
                         )
                     ) {
+                        if (checked) {
+                            AlarmHelper.setDiaryAlarm(context)
+                        } else {
+                            AlarmHelper.cancelDiaryAlarm(context)
+                        }
                         vm.setSwitchOpen(checked)
                     } else {
                         permissionRequest = PermissionRequest.Common(
                             descriptionFun = { "该功能需要精确闹钟权限，是否前往授权？" },
                             onAllGranted = {
+                                AlarmHelper.setDiaryAlarm(context)
                                 vm.setSwitchOpen(true)
                             },
                             onRequested = { grantedList, _ ->
                                 if (grantedList.isNotEmpty()) {
+                                    AlarmHelper.setDiaryAlarm(context)
                                     vm.setSwitchOpen(true)
                                     scope.launch { snackMessageChannel.send("权限已授予，已开启日记提醒功能。") }
                                 }
