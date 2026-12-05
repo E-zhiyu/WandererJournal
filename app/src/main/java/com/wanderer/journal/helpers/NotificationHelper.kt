@@ -19,7 +19,7 @@ object NotificationHelper {
         val notificationManager =
             context.getSystemService(NotificationManager::class.java) ?: return
         ChannelInfo.entries.forEach { info ->
-            notificationManager.createNotificationChannel(info.notificationChannel)
+            notificationManager.createNotificationChannel(info.getNotificationChannel())
         }
     }
 

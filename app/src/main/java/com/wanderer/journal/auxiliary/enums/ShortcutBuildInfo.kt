@@ -1,80 +1,48 @@
-package com.wanderer.journal.auxiliary.enums;
+package com.wanderer.journal.auxiliary.enums
 
-import android.content.Context;
-import android.content.Intent;
+import android.content.Context
+import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.wanderer.journal.R
+import com.wanderer.journal.ui.pages.diary.read.ReadActivity
+import com.wanderer.journal.ui.pages.diary.write.WriteActivity
 
-import androidx.annotation.DrawableRes;
-import androidx.annotation.StringRes;
-
-import com.wanderer.journal.R;
-import com.wanderer.journal.ui.pages.diary.read.ReadActivity;
-import com.wanderer.journal.ui.pages.diary.write.WriteActivity;
-
-import java.util.function.Function;
-
-public enum ShortcutBuildInfo {
+enum class ShortcutBuildInfo(
+    @param:StringRes val shortLabelRes: Int,
+    val id: String,
+    @param:DrawableRes val iconRes: Int,
+    private val intentBuilder: (Context) -> Intent,
+    val isIncludeParent: Boolean,
+) {
     WRITE_DIARY(
-            R.string.write_diary,
-            "write_diary",
-            R.drawable.outline_ink_pen_24,
-            context -> {
-                Intent intent = new Intent(context, WriteActivity.class);
-                intent.setAction(Intent.ACTION_VIEW);
-                return intent;
-            },
-            true
+        shortLabelRes = R.string.write_diary,
+        id = "write_diary",
+        iconRes = R.drawable.outline_ink_pen_24,
+        intentBuilder = { context ->
+            Intent(context, WriteActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+            }
+        },
+        isIncludeParent = true,
     ),
     READ_DIARY(
-            R.string.read_diary,
-            "read_diary",
-            R.drawable.outline_undereye_24,
-            context -> {
-                Intent intent = new Intent(context, ReadActivity.class);
-                intent.setAction(Intent.ACTION_VIEW);
-                return intent;
-            },
-            true
+        shortLabelRes = R.string.read_diary,
+        id = "read_diary",
+        iconRes = R.drawable.outline_undereye_24,
+        intentBuilder = { context ->
+            Intent(context, ReadActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+            }
+        },
+        isIncludeParent = true,
     );
 
-    @StringRes
-    private final int shortLabelRes;
-    private final String id;
-    @DrawableRes
-    private final int iconRes;
-    private final Function<Context, Intent> intentBuilder;
-    private final boolean includeParent;
-
-    ShortcutBuildInfo(int shortLabelRes, String id, int iconRes, Function<Context, Intent> intentBuilder, boolean includeParent) {
-        this.shortLabelRes = shortLabelRes;
-        this.id = id;
-        this.iconRes = iconRes;
-        this.intentBuilder = intentBuilder;
-        this.includeParent = includeParent;
-    }
-
-    public int getShortLabelRes() {
-        return shortLabelRes;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public int getIconRes() {
-        return iconRes;
-    }
-
     /**
-     * 获取{@link Intent}对象
+     * 获取 [Intent] 对象
      *
      * @param context 上下文
-     * @return 点击快捷方式后触发的{@link Intent}
+     * @return 点击快捷方式后触发的 [Intent]
      */
-    public Intent getIntent(Context context) {
-        return intentBuilder.apply(context);
-    }
-
-    public boolean isIncludeParent() {
-        return includeParent;
-    }
+    fun getIntent(context: Context): Intent = intentBuilder(context)
 }
