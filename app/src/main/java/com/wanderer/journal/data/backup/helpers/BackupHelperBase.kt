@@ -6,7 +6,7 @@ import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.types.ImportDataVersionType
 import com.wanderer.journal.data.backup.BackupJson
-import com.wanderer.journal.data.backup.maps.DataInfoMap
+import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.helpers.file.readContent
 import com.wanderer.journal.helpers.file.writeContentToTempDataFile
 import com.wanderer.journal.helpers.getVersionCode

@@ -6,8 +6,8 @@ import android.util.Log
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.backup.BackupJson
+import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
-import com.wanderer.journal.data.backup.maps.DataInfoMap
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream

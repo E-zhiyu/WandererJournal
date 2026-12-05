@@ -3,7 +3,7 @@ package com.wanderer.journal.data.backup.helpers
 import android.content.Context
 import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
-import com.wanderer.journal.data.backup.maps.LifeNoteDataMap
+import com.wanderer.journal.data.backup.LifeNoteDataMap
 import com.wanderer.journal.data.save.db.DiaryDb
 
 /**
