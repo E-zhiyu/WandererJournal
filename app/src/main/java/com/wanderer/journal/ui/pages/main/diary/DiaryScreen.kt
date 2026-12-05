@@ -145,7 +145,7 @@ fun DiaryScreen(
         listState = listState,
         actions = {
             IconButton(onClick = {
-                val diaryYears = state.diaries.mapNotNull { it.diary.diaryDate?.year }.toSet()
+                val diaryYears = state.diaries.map { it.diary.diaryDate.year }.toSet()
                 val minYear: Int
                 val maxYear: Int
                 if (diaryYears.isNotEmpty()) {
@@ -393,7 +393,7 @@ fun DiaryListItem(
                     Modifier.weight(1f)
                 ) {
                     Text(
-                        text = item.diary.diaryDate?.format(CustomDateTimeFormatter.DateWithWeek) ?: "",
+                        text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek) ?: "",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     // 富文本摘要

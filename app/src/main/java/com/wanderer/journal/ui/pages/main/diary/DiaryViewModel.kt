@@ -99,7 +99,7 @@ class DiaryViewModel(context: Context) : ViewModel() {
             diariesFlow.collect { modelList ->
                 var position = 0
                 for (model in modelList) {
-                    if (model.diary.diaryDate?.isAfter(targetDate) != true) {
+                    if (!model.diary.diaryDate.isAfter(targetDate)) {
                         break
                     }
                     position++

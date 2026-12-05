@@ -76,7 +76,7 @@ class MediaListViewModel(application: Application) : AndroidViewModel(applicatio
                         .getAllMediaIdAndFileUris()
                 }
                 val idNameMap = savedMedias.associateBy(
-                    { it.fileUri?.lastPathSegment },
+                    { it.fileUri.lastPathSegment },
                     { it.mediaId }
                 )
 

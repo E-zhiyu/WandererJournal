@@ -55,8 +55,8 @@ interface MediaDao {
         deleteMedia(mediaEntityList)
 
         // 删除文件
-        for ((_, fileUri) in mediaEntityList) {
-            fileUri?.let { FileHelper.deleteFile(it, context) }
+        for (media in mediaEntityList) {
+            media.let { FileHelper.deleteFile(it.fileUri, context) }
         }
     }
 
