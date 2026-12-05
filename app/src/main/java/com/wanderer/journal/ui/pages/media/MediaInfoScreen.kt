@@ -24,8 +24,8 @@ import androidx.core.net.toUri
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.file.MediaDetail
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.file.MediaDetail
 import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.text.TextHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold

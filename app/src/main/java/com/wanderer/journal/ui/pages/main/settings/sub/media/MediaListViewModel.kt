@@ -3,8 +3,8 @@ package com.wanderer.journal.ui.pages.main.settings.sub.media
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.wanderer.journal.auxiliary.classes.file.MediaFileInfo
 import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.file.readMediaDir
 import kotlinx.coroutines.CancellationException

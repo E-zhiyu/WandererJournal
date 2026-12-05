@@ -17,8 +17,6 @@ import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleOwner
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
-import com.wanderer.journal.auxiliary.classes.file.MediaDetail
-import com.wanderer.journal.auxiliary.classes.file.MediaFileInfo
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.auxiliary.interfaces.ImageCompressCallback
@@ -43,6 +41,53 @@ import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.coroutines.resume
 
+/**
+ * 媒体文件信息
+ *
+ * @property uri              文件 Uri
+ * @property size             文件大小，单位 B
+ * @property name             文件名
+ * @property createdTimeStamp 创建时间的时间戳
+ */
+data class MediaFileInfo(
+    val uri: Uri,
+    val size: Long,
+    val name: String,
+    val createdTimeStamp: Long,
+)
+
+/**
+ * 媒体文件详细信息
+ *
+ * @param dateTime    创建日期（或最后编辑日期）
+ * @param size        文件大小，单位 B
+ * @param width       像素宽度
+ * @param height      像素高度
+ * @param fileName    文件名称
+ * @param device      拍摄设备
+ * @param aperture    光圈大小
+ * @param shutter     快门速度
+ * @param iso         ISO 值
+ * @param focalLength 焦距
+ * @param isFlashUsed 是否使用闪光灯
+ * @param latitude    纬度
+ * @param longitude   经度
+ */
+data class MediaDetail(
+    val dateTime: LocalDateTime? = null,
+    val size: Long = 0,
+    val width: Int = 0,
+    val height: Int = 0,
+    val fileName: String? = null,
+    val device: String? = null,
+    val aperture: Double = 0.0,
+    val shutter: Double = 0.0,
+    val iso: Int = 0,
+    val focalLength: Double = 0.0,
+    val isFlashUsed: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null
+)
 
 // ==================== WebView 截图 ====================
 

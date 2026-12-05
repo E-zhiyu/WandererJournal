@@ -10,7 +10,6 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
-import com.wanderer.journal.auxiliary.classes.file.TextFileData
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +27,17 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
+
+/**
+ * 文本文件数据
+ *
+ * @property content        文本内容
+ * @property lastModifyTime 最后编辑时间
+ */
+data class TextFileData(
+    val content: String,
+    val lastModifyTime: LocalDateTime,
+)
 
 private const val BACKUP_FILE_NAME = "Wanderer Journal Backup"
 
