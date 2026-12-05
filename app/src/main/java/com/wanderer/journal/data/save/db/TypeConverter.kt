@@ -12,8 +12,10 @@ import java.time.ZoneOffset
 object TypeConverter {
     /**
      * 一天的毫秒数。
+     *
+     * 有符号 32 位整型的最大值远大于该值，因此当日毫秒偏移量统一用 [Int] 表示。
      */
-    private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+    private const val MILLIS_PER_DAY = 24 * 60 * 60 * 1000
     /**
      * 将 [Uri] 转换为字符串。
      *
@@ -87,8 +89,8 @@ object TypeConverter {
      */
     @TypeConverter
     @JvmStatic
-    fun fromLocalTime(time: LocalTime?): Long? =
-        time?.let { it.toNanoOfDay() / 1_000_000 }
+    fun fromLocalTime(time: LocalTime?): Int? =
+        time?.let { (it.toNanoOfDay() / 1_000_000).toInt() }
 
     /**
      * 将当日的毫秒偏移量转换为 [LocalTime] 类型。
@@ -98,9 +100,9 @@ object TypeConverter {
      */
     @TypeConverter
     @JvmStatic
-    fun toLocalTime(millisOfDay: Long?): LocalTime? =
+    fun toLocalTime(millisOfDay: Int?): LocalTime? =
         millisOfDay?.let {
-            // 兼容旧数据：越界的毫秒数按当日取模处理，避免转换时抛出异常
-            LocalTime.ofNanoOfDay(Math.floorMod(it, MILLIS_PER_DAY) * 1_000_000)
+            // 兼容异常数据：越界的毫秒数按当日取模处理，避免转换时抛出异常
+            LocalTime.ofNanoOfDay(Math.floorMod(it, MILLIS_PER_DAY).toLong() * 1_000_000)
         }
 }

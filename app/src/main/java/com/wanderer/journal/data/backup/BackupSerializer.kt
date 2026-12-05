@@ -100,24 +100,31 @@ object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime?> {
  */
 object LocalTimeMillisSerializer : KSerializer<LocalTime?> {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("LocalTime", PrimitiveKind.LONG)
+        PrimitiveSerialDescriptor("LocalTime", PrimitiveKind.INT)
 
-    private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+    /**
+     * 一天的毫秒数。
+     *
+     * 有符号 32 位整型的最大值远大于该值，因此当日毫秒偏移量统一用 [Int] 表示。
+     */
+    private const val MILLIS_PER_DAY = 24 * 60 * 60 * 1000
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun serialize(encoder: Encoder, value: LocalTime?) {
         if (value == null) {
             encoder.encodeNull()
         } else {
-            encoder.encodeLong(value.toNanoOfDay() / 1_000_000)
+            encoder.encodeInt((value.toNanoOfDay() / 1_000_000).toInt())
         }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun deserialize(decoder: Decoder): LocalTime? {
         return if (decoder.decodeNotNullMark()) {
-            val millis = decoder.decodeLong()
-            LocalTime.ofNanoOfDay(Math.floorMod(millis, MILLIS_PER_DAY) * 1_000_000)
+            // 旧版本备份文件中保存的是完整时间戳，其值超出 [Int] 范围，
+            // 因此这里按 [Long] 读取后再折算为当日偏移量，保证旧备份仍可导入。
+            val millisOfDay = Math.floorMod(decoder.decodeLong(), MILLIS_PER_DAY.toLong())
+            LocalTime.ofNanoOfDay(millisOfDay * 1_000_000)
         } else {
             decoder.decodeNull()
         }

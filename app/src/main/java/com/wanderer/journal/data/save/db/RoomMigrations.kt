@@ -112,6 +112,7 @@ object RoomMigrations {
             // ---------- 段落：content 改为非空，createTime 改为当日毫秒偏移量 ----------
             // 旧版本的 createTime 是完整时间戳，新版本只保存时刻，
             // 日期部分由所属日记的 diaryDate 提供，因此这里对 86400000 取模。
+            // 旧版本中偏移量为 0 表示「时刻未知」，迁移后统一用 NULL 表示。
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `paragraphs_new` (`paragraphId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "`parentDiaryId` INTEGER NOT NULL, `content` TEXT NOT NULL, `createTime` INTEGER, " +
@@ -122,6 +123,7 @@ object RoomMigrations {
                 "INSERT INTO `paragraphs_new` (`paragraphId`, `parentDiaryId`, `content`, `createTime`, `privacyType`) " +
                         "SELECT `paragraphId`, `parentDiaryId`, IFNULL(`content`, ''), " +
                         "CASE WHEN `createTime` IS NULL THEN NULL " +
+                        "WHEN `createTime` % 86400000 = 0 THEN NULL " +
                         "ELSE ((`createTime` % 86400000) + 86400000) % 86400000 END, " +
                         "`privacyType` FROM `paragraphs` " +
                         "WHERE `parentDiaryId` IN (SELECT `diaryId` FROM `diaries_new`)"

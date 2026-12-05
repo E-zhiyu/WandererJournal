@@ -610,7 +610,7 @@ interface ParagraphDao {
         (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 50400000 AND createTime < 64800000) AS afternoonCount,
         (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 64800000 AND createTime < 82800000) AS nightCount,
         (SELECT COUNT(*) FROM paragraphs WHERE createTime >= 82800000 OR (createTime > 0 AND createTime < 3600000)) AS midnightCount,
-        (SELECT COUNT(*) FROM paragraphs WHERE createTime IS NULL OR createTime = 0) AS timeUnknownCount
+        (SELECT COUNT(*) FROM paragraphs WHERE createTime IS NULL) AS timeUnknownCount
         """
     )
     fun getParagraphStatisticsFlowable(): Flowable<ParagraphStatistics>
