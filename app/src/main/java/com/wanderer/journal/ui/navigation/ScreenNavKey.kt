@@ -56,6 +56,13 @@ sealed interface ScreenNavKey : NavKey {
     @Serializable
     data object Auth : ScreenNavKey
 
+    // 读日记
+    @Serializable
+    data class Read(
+        @Serializable(with = LocalDateMillisSerializer::class)
+        val date: LocalDate = LocalDate.now()
+    ) : ScreenNavKey
+
     // 写日记
     @Serializable
     data class Write(

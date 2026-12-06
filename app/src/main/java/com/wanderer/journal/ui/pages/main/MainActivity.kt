@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.main
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -82,7 +84,8 @@ import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
-import com.wanderer.journal.ui.pages.diary.write.WriteScreen
+import com.wanderer.journal.ui.pages.diary.ParagraphMode
+import com.wanderer.journal.ui.pages.diary.ParagraphScreen
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -459,10 +462,20 @@ private fun rememberScreenEntries(
             }
 
             // 写日记界面
-            entry<ScreenNavKey.Write> { route->
-                WriteScreen(
+            entry<ScreenNavKey.Write> { route ->
+                ParagraphScreen(
                     onNavigateBack = onNavigateBack,
-                    initDate = route.date
+                    enterDate = route.date,
+                    initialMode = ParagraphMode.WRITE
+                )
+            }
+
+            // 读日记界面
+            entry<ScreenNavKey.Read> { route ->
+                ParagraphScreen(
+                    onNavigateBack = onNavigateBack,
+                    enterDate = route.date,
+                    initialMode = ParagraphMode.READ
                 )
             }
         }
@@ -578,7 +591,10 @@ private fun MainTabs(
             userScrollEnabled = true
         ) { page ->
             when (MainDestination.entries[page]) {
-                MainDestination.DIARY -> DiaryScreen()
+                MainDestination.DIARY -> DiaryScreen(
+                    onSkipToWrite = { onNavigate(it) }
+                )
+
                 MainDestination.HOME -> HomeScreen()
                 MainDestination.SETTINGS -> SettingsScreen(
                     onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
@@ -590,5 +606,26 @@ private fun MainTabs(
                 )
             }
         }
+    }
+}
+
+@Preview(
+    name = "Light Mode",
+    showBackground = true,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Dark Mode",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun MainPreview() {
+    MaterialAppTheme {
+        MainTabs(
+            startIndex = 1,
+            onNavigate = {}
+        )
     }
 }

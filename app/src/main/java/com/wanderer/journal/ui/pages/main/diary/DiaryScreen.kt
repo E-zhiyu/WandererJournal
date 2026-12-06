@@ -70,8 +70,8 @@ import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.rememberFabVisible
+import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.diary.read.ReadActivity
-import com.wanderer.journal.ui.pages.diary.write.WriteActivity
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -100,6 +100,7 @@ private data class DiaryDeleteRequest(
 
 @Composable
 fun DiaryScreen(
+    onSkipToWrite: (ScreenNavKey.Write) -> Unit,
     vm: DiaryViewModel = diaryViewModel(),
 ) {
     val context = LocalContext.current
@@ -180,7 +181,9 @@ fun DiaryScreen(
                     visible = fabVisible,
                     alignment = Alignment.Center,
                 ),
-                onClick = { context.startActivity(Intent(context, WriteActivity::class.java)) }
+                onClick = {
+                    onSkipToWrite(ScreenNavKey.Write())
+                }
             ) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.btn_add))
             }
@@ -393,7 +396,8 @@ fun DiaryListItem(
                     Modifier.weight(1f)
                 ) {
                     Text(
-                        text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek) ?: "",
+                        text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek)
+                            ?: "",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     // 富文本摘要
@@ -472,6 +476,8 @@ fun DiaryListItem(
 @Composable
 private fun DiaryScreenPreview() {
     MaterialAppTheme {
-        DiaryScreen()
+        DiaryScreen(
+            onSkipToWrite = {}
+        )
     }
 }
