@@ -16,10 +16,10 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -45,8 +45,9 @@ private fun rememberStaticColorScheme(darkTheme: Boolean): ColorScheme {
     // values-night 下的色值只在 uiMode 为 night 时生效，而“跟随系统”与“强制深色/浅色”是两个概念：
     // 系统是浅色、App 内强制深色时，直接读当前 Context 会取到浅色色值，
     // 因此这里按最终算出的深浅色重新解析一次资源。
+    val currentConfig = LocalConfiguration.current
     val resources = remember(context, darkTheme) {
-        val config = Configuration(context.resources.configuration).apply {
+        val config = Configuration(currentConfig).apply {
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
                     if (darkTheme) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         }
