@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.RoomDatabase
 import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
-import com.wanderer.journal.auxiliary.enums.types.ImportDataVersionType
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.helpers.file.readContent
@@ -42,15 +41,11 @@ abstract class BackupHelperBase<D : RoomDatabase, M : Any>(
     /**
      * 将 JSON 文本反序列化为数据集合。
      *
-     * 备份 POJO 均通过 [com.wanderer.journal.data.backup.BackupJson] 解析：
-     * 无法映射为 Kotlin 数据类的未知字段会被忽略，缺失或为 `null` 的字段使用 Kotlin 默认值。
-     *
      * @param json 需要反序列化的 JSON 文本
-     * @param versionType 数据版本种类
      * @return 数据集合
      */
     @Suppress("UNUSED_PARAMETER")
-    protected open fun getDataMap(json: String, versionType: ImportDataVersionType): M =
+    protected open fun getDataMap(json: String): M =
         BackupJson.decodeFromString(dataSerializer, json)
 
     /**
@@ -58,19 +53,17 @@ abstract class BackupHelperBase<D : RoomDatabase, M : Any>(
      *
      * @param context 上下文
      * @param file 临时文件对象
-     * @param versionType 导入数据的版本种类
      * @return 数据导入的结果
      */
     suspend fun importDataFromTempFile(
         context: Context,
-        file: File,
-        versionType: ImportDataVersionType,
+        file: File
     ): ImportResult = withContext(Dispatchers.IO) {
         // 读取文件内容
         val json = readContent(file)
 
         // 得到数据字典实例
-        val dataMap = getDataMap(json, versionType)
+        val dataMap = getDataMap(json)
 
         // 将对应的数据写入数据库
         saveDataInMapToDb(context, dataMap)
@@ -103,7 +96,7 @@ abstract class BackupHelperBase<D : RoomDatabase, M : Any>(
             val versionCode = getVersionCode(context)
             val fileNameList = BackupDataType.entries.map { type ->
                 if (choice == null || choice.getOrNull(type.ordinal) == true) {
-                    type.latestVersionFileName
+                    type.fileName
                 } else {
                     null
                 }

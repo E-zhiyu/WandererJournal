@@ -11,7 +11,6 @@ import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.ChannelInfo
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
-import com.wanderer.journal.auxiliary.enums.types.ImportDataVersionType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.helpers.NotificationHelper
@@ -60,10 +59,6 @@ class RestoreWorker(
                 ZipHelper.getDataInfoFromBackupFile(context, uri)
             } ?: throw RuntimeException("无法读取备份文件信息，请选择正确的备份文件")
 
-            // 识别数据版本
-            val versionType =
-                ImportDataVersionType.getDataVersionByVersionCode(infoMap.appVersionCode)
-
             // 获取需要解压的文件名
             val allowedFileNameSet = mutableSetOf<String>()
             infoMap.fileNames.forEachIndexed { i, fileName ->
@@ -90,13 +85,13 @@ class RestoreWorker(
             // 逐个导入数据
             for (file in extractedFiles) {
                 // 根据文件名判断数据类型
-                val type = BackupDataType.fromFileName(file.name, versionType) ?: continue
+                val type = BackupDataType.fromFileName(file.name) ?: continue
 
                 // 使用对应的备份 Helper 导入数据
                 try {
                     val helper = type.createBackupHelper(context)
                     resultFlagList[type.ordinal] =
-                        helper.importDataFromTempFile(context, file, versionType)
+                        helper.importDataFromTempFile(context, file)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

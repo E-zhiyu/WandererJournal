@@ -12,7 +12,7 @@ import com.wanderer.journal.data.save.db.DiaryDb
 class DiaryBackupHelper(context: Context) : BackupHelperBase<DiaryDb, DiaryDataMap>(
     db = DiaryDb.getInstance(context),
     dataSerializer = DiaryDataMap.serializer(),
-    tempDataFileName = requireNotNull(BackupDataType.DIARY.latestVersionFileName),
+    tempDataFileName = requireNotNull(BackupDataType.DIARY.fileName),
 ) {
     private val backupDao = db.dataBackupDao()
 
