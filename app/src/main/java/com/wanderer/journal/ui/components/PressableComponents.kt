@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,10 +11,12 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -28,9 +31,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Radius
 
+/**
+ * 带有按压效果的卡片
+ *
+ * @param onClick 点击监听
+ * @param onLongClick 长按监听，设置为 `null` 时不相应长按动作
+ * @param normalRadius 未按下时的圆角大小（左上、右上、左下、右下）
+ * @param pressedCorner 按下时的圆角大小
+ * @param colors 卡片背景颜色
+ */
 @Composable
 fun PressableCard(
     modifier: Modifier = Modifier,
@@ -123,6 +137,81 @@ fun PressableCard(
             },
         shape = animatedShape,
         colors = colors
+    ) {
+        content()
+    }
+}
+
+/**
+ * 带有按下效果的 FloatingActionButton
+ *
+ * @param onClick 点击监听
+ * @param pressedCorner 按下时的圆角大小
+ */
+@Composable
+fun PressableFab(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    pressedCorner: Dp = Radius.XLarge,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val view = LocalView.current
+
+    // 1. 马达震动
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+        }
+    }
+
+    // 2. 缩放动画
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1.0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "scale"
+    )
+
+    // 3. 四个角的平滑过渡动画
+    val animTopStart by animateDpAsState(
+        if (isPressed) pressedCorner else Radius.FabArray[0],
+        label = "ts"
+    )
+    val animTopEnd by animateDpAsState(
+        if (isPressed) pressedCorner else Radius.FabArray[1],
+        label = "te"
+    )
+    val animBottomStart by animateDpAsState(
+        if (isPressed) pressedCorner else Radius.FabArray[2],
+        label = "bs"
+    )
+    val animBottomEnd by animateDpAsState(
+        if (isPressed) pressedCorner else Radius.FabArray[3],
+        label = "be"
+    )
+
+    val animatedShape = RoundedCornerShape(
+        topStart = animTopStart,
+        topEnd = animTopEnd,
+        bottomEnd = animBottomEnd,
+        bottomStart = animBottomStart
+    )
+
+    FloatingActionButton(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .padding(4.dp),
+        shape = animatedShape
     ) {
         content()
     }

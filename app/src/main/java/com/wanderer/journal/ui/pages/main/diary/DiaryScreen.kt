@@ -65,7 +65,7 @@ import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.LargeTopAppBarListScaffold
 import com.wanderer.journal.ui.components.PressableCard
-import com.wanderer.journal.ui.components.PressableFAB
+import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
@@ -175,7 +175,7 @@ fun DiaryScreen(
             }
         },
         floatingActionButton = {
-            PressableFAB(
+            PressableFab(
                 modifier = Modifier.animateFloatingActionButton(
                     visible = fabVisible,
                     alignment = Alignment.Center,
