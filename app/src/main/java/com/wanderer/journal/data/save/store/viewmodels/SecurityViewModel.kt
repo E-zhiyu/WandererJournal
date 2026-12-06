@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.SecuritySettings
 import com.wanderer.journal.data.save.store.securityStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -38,15 +39,21 @@ class SecurityViewModel(
             .catch { if (it is IOException) emit(SecuritySettings.getDefaultInstance()) else throw it }
             .first()
 
-    fun setAuthSwitchOpen(isOpen: Boolean) = viewModelScope.launch {
+    fun setAuthSwitchOpen(isOpen: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setAuthSwitch(isOpen).build() }
     }
 
-    fun setAuthOpportunity(opportunity: Int) = viewModelScope.launch {
+    fun setAuthOpportunity(opportunity: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setAuthOpportunity(opportunity).build() }
     }
 
-    fun setExcludeSwitchOpen(isOpen: Boolean) = viewModelScope.launch {
+    fun setExcludeSwitchOpen(isOpen: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setExcludeRecentTask(isOpen).build() }
     }
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.SearchHistory
 import com.wanderer.journal.data.save.store.searchHistoryStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -28,14 +29,18 @@ class SearchHistoryViewModel(
             SearchHistory.getDefaultInstance()
         )
 
-    fun addDiaryContentHistory(search: String) = viewModelScope.launch {
+    fun addDiaryContentHistory(search: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = addNewHistory(search, it.diaryContentList)
             it.toBuilder().clearDiaryContent().addAllDiaryContent(newList).build()
         }
     }
 
-    fun removeDiaryContentHistory(history: String) = viewModelScope.launch {
+    fun removeDiaryContentHistory(history: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = it.diaryContentList.toMutableList()
             newList.remove(history)
@@ -43,14 +48,18 @@ class SearchHistoryViewModel(
         }
     }
 
-    fun addRoleHistory(search: String) = viewModelScope.launch {
+    fun addRoleHistory(search: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = addNewHistory(search, it.roleInfoList)
             it.toBuilder().clearRoleInfo().addAllRoleInfo(newList).build()
         }
     }
 
-    fun removeRoleHistory(history: String) = viewModelScope.launch {
+    fun removeRoleHistory(history: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = it.roleInfoList.toMutableList()
             newList.remove(history)
@@ -58,14 +67,18 @@ class SearchHistoryViewModel(
         }
     }
 
-    fun addLifeNoteHistory(search: String) = viewModelScope.launch {
+    fun addLifeNoteHistory(search: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = addNewHistory(search, it.lifeNoteList)
             it.toBuilder().clearLifeNote().addAllLifeNote(newList).build()
         }
     }
 
-    fun removeLifeNoteHistory(history: String) = viewModelScope.launch {
+    fun removeLifeNoteHistory(history: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = it.lifeNoteList.toMutableList()
             newList.remove(history)

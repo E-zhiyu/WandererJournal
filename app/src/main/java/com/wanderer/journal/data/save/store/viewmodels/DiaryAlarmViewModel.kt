@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.DiaryAlarm
 import com.wanderer.journal.data.save.store.diaryAlarmStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -28,15 +29,21 @@ class DiaryAlarmViewModel(
             DiaryAlarm.getDefaultInstance()
         )
 
-    fun setSwitchOpen(isOpen: Boolean) = viewModelScope.launch {
+    fun setSwitchOpen(isOpen: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setSwitch(isOpen).build() }
     }
 
-    fun addAlarmTime(time: Int) = viewModelScope.launch {
+    fun addAlarmTime(time: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().addAlarmTime(time).build() }
     }
 
-    fun removeAlarmTime(time: Int) = viewModelScope.launch {
+    fun removeAlarmTime(time: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData {
             val newList = it.alarmTimeList.toMutableList()
             newList.remove(time)

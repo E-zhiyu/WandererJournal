@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.data.save.store.appSettingStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -37,19 +38,27 @@ class AppSettingsViewModel(
             .catch { if (it is IOException) emit(AppSettings.getDefaultInstance()) else throw it }
             .first()
 
-    fun setThemeMode(themeMode: Int) = viewModelScope.launch {
+    fun setThemeMode(themeMode: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setThemeMode(themeMode).build() }
     }
 
-    fun setDynamicColor(dynamicColor: Boolean) = viewModelScope.launch {
+    fun setDynamicColor(dynamicColor: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setDynamicColor(dynamicColor).build() }
     }
 
-    fun setFirstScreen(firstScreen: Int) = viewModelScope.launch {
+    fun setFirstScreen(firstScreen: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setFirstScreen(firstScreen).build() }
     }
 
-    fun setHdrDisplay(showHdr: Boolean) = viewModelScope.launch {
+    fun setHdrDisplay(showHdr: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setShowHdr(showHdr).build() }
     }
 }

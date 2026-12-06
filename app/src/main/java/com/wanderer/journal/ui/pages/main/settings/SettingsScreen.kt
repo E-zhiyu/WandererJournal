@@ -125,13 +125,13 @@ fun SettingsScreen(
                     onConfirm = {
                         downloadLatestFile(
                             context = context,
-                            versionName = it.info.splitVersionName,
+                            versionName = it.info.versionName,
                             callback = { result -> downloadResult = result }
                         )
                     },
                     cancelTitle = stringResource(R.string.skip_this_version),
                     onCancel = {
-                        updateVm.setSkipVersionCode(it.info.splitVersionCode)
+                        updateVm.setSkipVersionCode(it.info.versionCode)
                     },
                     title = stringResource(R.string.find_new_version),
                     message = changelog,

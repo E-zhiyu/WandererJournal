@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.DiaryDraft
 import com.wanderer.journal.data.save.store.diaryDraftStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -28,7 +29,9 @@ class DiaryDraftViewModel(
             DiaryDraft.getDefaultInstance()
         )
 
-    fun setDiaryDraft(draft: String) = viewModelScope.launch {
+    fun setDiaryDraft(draft: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setDraft(draft).build() }
     }
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.AutoBackup
 import com.wanderer.journal.data.save.store.autoBackupStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -28,15 +29,21 @@ class AutoBackupViewModel(
             AutoBackup.getDefaultInstance()
         )
 
-    fun setSwitchOpen(isOpen: Boolean) = viewModelScope.launch {
+    fun setSwitchOpen(isOpen: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setSwitchStat(isOpen).build() }
     }
 
-    fun setBackupDir(dirUri: String) = viewModelScope.launch {
+    fun setBackupDir(dirUri: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setBackupDirectory(dirUri).build() }
     }
 
-    fun setBackupFrequency(frequency: Int) = viewModelScope.launch {
+    fun setBackupFrequency(frequency: Int) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setBackupFrequency(frequency).build() }
     }
 }

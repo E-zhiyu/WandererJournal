@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.DiaryShare
 import com.wanderer.journal.data.save.store.appSettingStore
 import com.wanderer.journal.data.save.store.diaryShareStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -29,23 +30,33 @@ class DiaryShareViewModel(
             DiaryShare.getDefaultInstance()
         )
 
-    fun setMedia(shouldShare: Boolean) = viewModelScope.launch {
+    fun setMedia(shouldShare: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setMedia(shouldShare).build() }
     }
 
-    fun setEmotion(shouldShare: Boolean) = viewModelScope.launch {
+    fun setEmotion(shouldShare: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setEmotion(shouldShare).build() }
     }
 
-    fun setTime(shouldShare: Boolean) = viewModelScope.launch {
+    fun setTime(shouldShare: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setTime(shouldShare).build() }
     }
 
-    fun setLocation(shouldShare: Boolean) = viewModelScope.launch {
+    fun setLocation(shouldShare: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setLocation(shouldShare).build() }
     }
 
-    fun setBottomText(bottomText: String) = viewModelScope.launch {
+    fun setBottomText(bottomText: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setBottomText(bottomText).build() }
     }
 }
