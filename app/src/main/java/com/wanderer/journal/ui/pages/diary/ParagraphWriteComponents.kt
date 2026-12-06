@@ -42,8 +42,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -51,7 +52,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -391,7 +392,7 @@ fun MediaThumbnail(
  * 段落附属数据对话框。
  *
  * 媒体、情绪标签、隐私类别与日期时间分别放在不同的分页中，
- * 通过 [ScrollableTabRow] 切换分页，也可以左右滑动切换。
+ * 通过 [PrimaryScrollableTabRow] 切换分页，也可以左右滑动切换。
  *
  * @param attachment 当前的附属数据
  * @param emotionTags 全量情绪标签
@@ -412,7 +413,10 @@ fun ParagraphAttachmentSheet(
     onAddEmotionTag: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -505,7 +509,7 @@ internal fun ParagraphAttachmentContent(
                 .padding(bottom = 8.dp)
         )
 
-        ScrollableTabRow(
+        PrimaryScrollableTabRow(
             selectedTabIndex = pagerState.currentPage,
             edgePadding = 8.dp,
             containerColor = Color.Transparent,
@@ -1012,7 +1016,10 @@ fun RoleSelectSheet(
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1077,28 +1084,30 @@ internal fun RoleSelectContent(
         }
 
         // 常用角色
-        Text(
-            text = stringResource(R.string.common_role),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.padding(start = Interval.DefaultPadding, top = 4.dp)
-        )
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Interval.DefaultPadding, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items(items = commonRoles) { role ->
-                SuggestionChip(
-                    onClick = { onRoleSelected(role) },
-                    label = { Text(text = role) }
-                )
+        if (commonRoles.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.common_role),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = Interval.DefaultPadding, top = 4.dp)
+            )
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Interval.DefaultPadding, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(items = commonRoles) { role ->
+                    SuggestionChip(
+                        onClick = { onRoleSelected(role) },
+                        label = { Text(text = role) }
+                    )
+                }
             }
         }
 
         if (roleGroups.isNotEmpty()) {
-            ScrollableTabRow(
+            PrimaryScrollableTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 edgePadding = 8.dp,
                 containerColor = Color.Transparent,
