@@ -162,7 +162,7 @@ class MediaListViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch(Dispatchers.IO) {
             val uri = item.info.uri
             val context = getApplication<Application>()
-            uri?.let { deleteFile(uri = uri, context = context) }
+            deleteFile(uri = uri, context = context)
             item.referencedMediaId?.let {
                 DiaryDb.getInstance(context).mediaDao().deleteMediaById(it)
             }

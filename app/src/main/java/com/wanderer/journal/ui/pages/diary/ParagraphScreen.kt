@@ -132,11 +132,7 @@ fun ParagraphScreen(
     var mentionAtIndex by remember { mutableIntStateOf(-1) }
 
     // ---- 输入框高度与导航栏高度 ----
-    // 键盘高度交由 Modifier.imePadding() 在布局阶段读取系统逐帧上报的 insets，
-    // 不再使用自定义动画：键盘弹出的每一帧输入框都严格贴在键盘上沿。
     val density = LocalDensity.current
-    // WindowInsets.ime 的取值依赖组合上下文，这里先取出对象，
-    // 之后在点击回调、snapshotFlow 里用它的 getBottom() 读取实时值
     val imeInsets = WindowInsets.ime
     val navigationBarsDp = with(density) {
         WindowInsets.navigationBars.getBottom(density).toDp()
@@ -145,19 +141,14 @@ fun ParagraphScreen(
     var inputBarHeightPx by remember { mutableIntStateOf(0) }
     val inputBarHeightDp = with(density) { inputBarHeightPx.toDp() }
 
-    // 底部对话框会另开窗口并抢走焦点，此时键盘是「瞬间消失」的：系统不发动画，
-    // imePadding() 会在一帧内归零，输入框就会突然掉到屏幕底部。
-    // heldLiftPx 用来在那一刻把输入框暂时托在原位，再补一段下滑动画。
     val sheetOpen = showAttachmentSheet || showRoleSheet
     val heldLiftPx = remember { Animatable(0f) }
 
     // 呼出对话框那一刻的键盘高度：在点击回调里读取并记下来，
-    // 免得等对话框窗口开出来、键盘已经归零之后才去读（那样只能读到 0）。
     var keyboardLiftAtOpenPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(sheetOpen) {
         if (!sheetOpen) {
-            // 对话框关闭、键盘重新弹出：交还给 imePadding()，由系统动画逐帧跟随
             heldLiftPx.snapTo(0f)
             return@LaunchedEffect
         }
@@ -183,8 +174,7 @@ fun ParagraphScreen(
         }
     }
 
-    // 补偿位移 = 保持高度 - 系统键盘高度。平时不读键盘高度，全部交给 imePadding()；
-    // 只有「保持」动画进行的那 200 多毫秒才会在这里读取（也只重组这段时间）。
+    // 补偿位移 = 保持高度 - 系统键盘高度。平时不读键盘高度，全部交给 imePadding()
     val heldPx = heldLiftPx.value
     val heldResidualPx = if (heldPx > 0f) {
         (heldPx - imeInsets.getBottom(density)).coerceAtLeast(0f).roundToInt()
@@ -193,7 +183,7 @@ fun ParagraphScreen(
     }
 
     // ---- 列表内容 ----
-    // 布局阶段使用内存过滤演示筛选效果，正式实现应由数据库查询完成
+    // TODO:布局阶段使用内存过滤演示筛选效果，正式实现应由数据库查询完成
     val visibleParagraphs = remember(paragraphs, filter) {
         if (!filter.hasFilter) paragraphs else paragraphs.filter { it.matches(filter) }
     }
@@ -269,8 +259,7 @@ fun ParagraphScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = colorScheme.background,
-        // 系统栏留白由各区自己处理：顶栏用 statusBarsPadding()，列表用 navigationBarsDp
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // 沉浸式导航栏适配
         topBar = {
             ParagraphTopBar(
                 mode = mode,

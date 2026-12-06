@@ -10,7 +10,6 @@ import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
-import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -80,10 +79,10 @@ interface DiaryDao {
         WHERE diaryDate >= :start AND diaryDate <= :end
         """
     )
-    fun getDiaryParagraphWordCountFlowable(
+    fun getDiaryLengthFlow(
         start: LocalDate,
         end: LocalDate,
-    ): Flowable<List<DiaryLengthUnionModel>>
+    ): Flow<List<DiaryLengthUnionModel>>
 
     /**
      * 查询指定日期之前（包括该日期）的所有日记的日期。

@@ -317,25 +317,25 @@ public class StatisticsActivity extends AppCompatActivity {
         LocalDate end = LocalDate.now();    //直到今天
         LocalDate start = end.plusYears(-1).plusDays(1);    //从去年的今天的第二天开始
         DiaryDb db = DiaryDb.getInstance(this);
-        disposable.add(DiaryService.getMemeryPixelData(start, end, db)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribeOn(Schedulers.io())
-                .subscribe(
-                        modelList -> {
-                            adapter.submitList(modelList, () ->
-                                    layoutManager.scrollToPositionWithOffset(adapter.getItemCount() - 1, 0)
-                            );
-
-                            //处理装饰器以绘制月份标签
-                            if (headerDecoration != null) {
-                                binding.memeryPixelRecycler.removeItemDecoration(headerDecoration);
-                            }
-                            headerDecoration = new MonthHeaderDecoration(modelList, this);
-                            binding.memeryPixelRecycler.addItemDecoration(headerDecoration);
-                        },
-                        e -> ExceptionHelper.showExceptionDialog(this, e)
-                )
-        );
+//        disposable.add(DiaryService.getMemeryPixelData(start, end, db)
+//                .observeOn(AndroidSchedulers.mainThread())
+//                .subscribeOn(Schedulers.io())
+//                .subscribe(
+//                        modelList -> {
+//                            adapter.submitList(modelList, () ->
+//                                    layoutManager.scrollToPositionWithOffset(adapter.getItemCount() - 1, 0)
+//                            );
+//
+//                            //处理装饰器以绘制月份标签
+//                            if (headerDecoration != null) {
+//                                binding.memeryPixelRecycler.removeItemDecoration(headerDecoration);
+//                            }
+//                            headerDecoration = new MonthHeaderDecoration(modelList, this);
+//                            binding.memeryPixelRecycler.addItemDecoration(headerDecoration);
+//                        },
+//                        e -> ExceptionHelper.showExceptionDialog(this, e)
+//                )
+//        );
     }
 
     /**

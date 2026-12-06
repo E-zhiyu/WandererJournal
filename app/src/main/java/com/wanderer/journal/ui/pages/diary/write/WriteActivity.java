@@ -1242,98 +1242,98 @@ public class WriteActivity extends AppCompatActivity {
      * @param location        段落的定位数据
      */
     private void saveData(String content, List<MediaEntity> mediaEntityList, @Nullable Location location) {
-        //生成段落各属性
-        LocalDate diaryDate = getParentDiaryDate();
-        LocalTime paragraphTime = LocalTime.now();
-
-        //保存数据
-        WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
-        Pair<ParagraphUnionModel, List<MediaEntity>> modifyingPair = viewModel.getModifyingLiveData().getValue();
-        if (modifyingPair == null || modifyingPair.first == null) {
-            disposable.add(DiaryService.getOrCreateDiaryIdByDate(diaryDate, this)
-                    .flatMap(diaryId -> {
-                        //实例化新段落对象
-                        ParagraphEntity paragraph = new ParagraphEntity(
-                                0,  //主键由数据库自动分配
-                                diaryId,
-                                content.trim(),
-                                paragraphTime,
-                                0
-                        );
-
-                        //获取传递的起始日期
-                        LocalDate startDate;
-                        if (initBundle == null || initBundle.getLong(KeyStrings.INIT_DATE.v(), -1) == -1) {
-                            startDate = LocalDate.now();
-                        } else {
-                            long initDateTimeMillis = initBundle.getLong(KeyStrings.INIT_DATE.v());
-                            startDate = TypeConverter.toLocalDate(initDateTimeMillis);
-                        }
-
-                        //返回查询到的下标
-                        List<Uri> uriList = mediaEntityList.stream()
-                                .map(MediaEntity::getFileUri)
-                                .collect(Collectors.toList());
-                        return ParagraphService.addParagraph(
-                                startDate,
-                                paragraph,
-                                uriList,
-                                location,
-                                viewModel.isHiddenParagraphShown(),
-                                this
-                        );
-                    })
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(
-                            position -> {
-                                binding.contentTextInput.setText(null);
-
-                                //修改滚动位置标识符
-                                scrollPosition.set(position);
-                            },
-                            e -> {
-                                for (MediaEntity mediaEntity : mediaEntityList) {
-                                    //删除新添加的媒体文件
-                                    if (mediaEntity.getMediaId() == 0) {
-                                        FileHelper.deleteFile(mediaEntity.getFileUri(), this);
-                                    }
-                                }
-                                ExceptionHelper.showExceptionDialog(this, e);
-                            }
-                    )
-            );
-        } else {
-            //生成更新后的段落实例
-            ParagraphEntity oldParagraph = modifyingPair.first.getParagraph();
-            ParagraphEntity paragraph = new ParagraphEntity(
-                    oldParagraph.getParagraphId(),
-                    oldParagraph.getParentDiaryId(),
-                    content,
-                    oldParagraph.getCreateTime(),
-                    0
-            );
-
-            //保存数据
-            disposable.add(ParagraphService.modifyParagraph(paragraph, mediaEntityList, location, this)
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribeOn(Schedulers.io())
-                    .subscribe(
-                            () -> viewModel.updateModifying(null),
-                            throwable -> {
-                                viewModel.updateModifying(null);
-                                ExceptionHelper.showExceptionDialog(this, throwable);
-
-                                for (MediaEntity mediaEntity : mediaEntityList) {
-                                    //删除新添加的媒体文件
-                                    if (mediaEntity.getMediaId() == 0) {
-                                        FileHelper.deleteFile(mediaEntity.getFileUri(), this);
-                                    }
-                                }
-                            }
-                    )
-            );
-        }
+//        //生成段落各属性
+//        LocalDate diaryDate = getParentDiaryDate();
+//        LocalTime paragraphTime = LocalTime.now();
+//
+//        //保存数据
+//        WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
+//        Pair<ParagraphUnionModel, List<MediaEntity>> modifyingPair = viewModel.getModifyingLiveData().getValue();
+//        if (modifyingPair == null || modifyingPair.first == null) {
+//            disposable.add(DiaryService.getOrCreateDiaryIdByDate(diaryDate, this)
+//                    .flatMap(diaryId -> {
+//                        //实例化新段落对象
+//                        ParagraphEntity paragraph = new ParagraphEntity(
+//                                0,  //主键由数据库自动分配
+//                                diaryId,
+//                                content.trim(),
+//                                paragraphTime,
+//                                0
+//                        );
+//
+//                        //获取传递的起始日期
+//                        LocalDate startDate;
+//                        if (initBundle == null || initBundle.getLong(KeyStrings.INIT_DATE.v(), -1) == -1) {
+//                            startDate = LocalDate.now();
+//                        } else {
+//                            long initDateTimeMillis = initBundle.getLong(KeyStrings.INIT_DATE.v());
+//                            startDate = TypeConverter.toLocalDate(initDateTimeMillis);
+//                        }
+//
+//                        //返回查询到的下标
+//                        List<Uri> uriList = mediaEntityList.stream()
+//                                .map(MediaEntity::getFileUri)
+//                                .collect(Collectors.toList());
+//                        return ParagraphService.addParagraph(
+//                                startDate,
+//                                paragraph,
+//                                uriList,
+//                                location,
+//                                viewModel.isHiddenParagraphShown(),
+//                                this
+//                        );
+//                    })
+//                    .subscribeOn(Schedulers.io())
+//                    .observeOn(AndroidSchedulers.mainThread())
+//                    .subscribe(
+//                            position -> {
+//                                binding.contentTextInput.setText(null);
+//
+//                                //修改滚动位置标识符
+//                                scrollPosition.set(position);
+//                            },
+//                            e -> {
+//                                for (MediaEntity mediaEntity : mediaEntityList) {
+//                                    //删除新添加的媒体文件
+//                                    if (mediaEntity.getMediaId() == 0) {
+//                                        FileHelper.deleteFile(mediaEntity.getFileUri(), this);
+//                                    }
+//                                }
+//                                ExceptionHelper.showExceptionDialog(this, e);
+//                            }
+//                    )
+//            );
+//        } else {
+//            //生成更新后的段落实例
+//            ParagraphEntity oldParagraph = modifyingPair.first.getParagraph();
+//            ParagraphEntity paragraph = new ParagraphEntity(
+//                    oldParagraph.getParagraphId(),
+//                    oldParagraph.getParentDiaryId(),
+//                    content,
+//                    oldParagraph.getCreateTime(),
+//                    0
+//            );
+//
+//            //保存数据
+//            disposable.add(ParagraphService.modifyParagraph(paragraph, mediaEntityList, location, this)
+//                    .observeOn(AndroidSchedulers.mainThread())
+//                    .subscribeOn(Schedulers.io())
+//                    .subscribe(
+//                            () -> viewModel.updateModifying(null),
+//                            throwable -> {
+//                                viewModel.updateModifying(null);
+//                                ExceptionHelper.showExceptionDialog(this, throwable);
+//
+//                                for (MediaEntity mediaEntity : mediaEntityList) {
+//                                    //删除新添加的媒体文件
+//                                    if (mediaEntity.getMediaId() == 0) {
+//                                        FileHelper.deleteFile(mediaEntity.getFileUri(), this);
+//                                    }
+//                                }
+//                            }
+//                    )
+//            );
+//        }
     }
 
     /**

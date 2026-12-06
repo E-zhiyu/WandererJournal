@@ -146,10 +146,8 @@ fun ParagraphCard(
             )
     ) {
         PressableCard(
+            // TODO:圆角需要根据位置变化
             normalRadius = Radius.SingleArray,
-            colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = colorScheme.surfaceContainerHighest
-            ),
             onClick = {
                 if (!contentVisible) onRevealContent() else onClick()
             }

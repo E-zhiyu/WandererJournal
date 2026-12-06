@@ -1,8 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,7 +31,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -54,7 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.ui.components.PressableCard
 
 /**
  * 读日记模式顶部的搜索框。
@@ -293,13 +289,11 @@ fun ParagraphJumpPanel(
         modifier = modifier
             .navigationBarsPadding()
             .padding(end = Interval.SidePadding, bottom = Interval.DefaultPadding),
-        horizontalAlignment = Alignment.End,
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(Radius.Large),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        PressableCard(
+            onClick = { onJumpToPosition() }
         ) {
             Text(
                 text = if (totalCount <= 0) {
@@ -308,9 +302,7 @@ fun ParagraphJumpPanel(
                     "${currentIndex + 1}/$totalCount"
                 },
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .clickable(onClick = onJumpToPosition)
-                    .padding(horizontal = 15.dp, vertical = 7.dp)
+                modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp)
             )
         }
 
