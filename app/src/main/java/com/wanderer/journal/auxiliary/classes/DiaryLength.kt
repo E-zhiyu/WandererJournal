@@ -1,27 +1,12 @@
-package com.wanderer.journal.auxiliary.classes;
+package com.wanderer.journal.auxiliary.classes
 
-public class DiaryLength {
-    private int max;    //最大长度
-    private int avg;    //平均长度
-
-    public DiaryLength(int max, int avg) {
-        this.max = max;
-        this.avg = avg;
-    }
-
-    public int getMax() {
-        return max;
-    }
-
-    public void setMax(int max) {
-        this.max = max;
-    }
-
-    public int getAvg() {
-        return avg;
-    }
-
-    public void setAvg(int avg) {
-        this.avg = avg;
-    }
-}
+/**
+ * 日记长度统计
+ *
+ * @property max 最大长度
+ * @property avg 平均长度
+ */
+data class DiaryLength(
+    val max: Int,
+    val avg: Int,
+)

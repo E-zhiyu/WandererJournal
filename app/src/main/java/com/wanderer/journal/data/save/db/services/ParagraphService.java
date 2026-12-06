@@ -20,7 +20,6 @@ import com.wanderer.journal.data.save.db.entities.ParagraphEntity;
 import com.wanderer.journal.helpers.file.FileHelper;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ public class ParagraphService {
      *
      * @param startDate              写日记界面的起始日期
      * @param paragraph              新段落实体
-     * @param mediaUriList              媒体 [Uri] 列表
+     * @param mediaUriList           媒体 [Uri] 列表
      * @param location               段落的位置信息
      * @param isHiddenParagraphShown 隐藏的段落是否显示
      * @param context                上下文
