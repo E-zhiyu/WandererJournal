@@ -289,6 +289,36 @@
     <string name="privacy_data_question">Q : APP会收集隐私数据吗？</string>
     <string name="privacy_data_answer">A : 本APP不收集任何数据，且使用过程中产生的所有数据都仅保存到本地，您无需担心任何隐私泄露问题。</string>
     <string name="new_version">新版本：</string>
+    <string name="paragraph_attachment">段落附属数据</string>
+    <string name="link_btn">段落附属数据按钮</string>
+    <string name="take_picture">拍照</string>
+    <string name="select_from_album">从相册中选择</string>
+    <string name="privacy_type">隐私类别</string>
+    <string name="toggle_read_mode">切换到读日记</string>
+    <string name="toggle_write_mode">切换到写日记</string>
+    <string name="paragraph_content_hidden">内容已隐藏，点击查看</string>
+    <string name="emotion_degree">情绪强度</string>
+    <string name="min_emotion_degree">情绪等级不低于</string>
+    <string name="no_emotion_tag_selected">还没有选择情绪标签</string>
+    <string name="no_media_selected">还没有添加媒体文件</string>
+    <string name="media_selected_count">已选择 %1$d 个媒体文件</string>
+    <string name="search_history">搜索历史</string>
+    <string name="jump_to_position">跳转位置</string>
+    <string name="search_jump_position_helper">输入想要跳转到的匹配项位置</string>
+    <string name="privacy_desc_public">所有界面都能显示该段落</string>
+    <string name="privacy_desc_hide_content">在列表中可见，但需要验证后才能显示内容</string>
+    <string name="privacy_desc_hide_from_list">需要验证身份后才能看到该段落</string>
+    <string name="select_date">选择日期</string>
+    <string name="select_time">选择时间</string>
+    <string name="date_time_follow_hint">未设置时使用当前日记的日期与发送时的时间</string>
+    <string name="paragraph_attachments_summary">附属数据：%1$s</string>
+    <string name="filter_clear">清除筛选</string>
+    <string name="filter_apply_done">完成</string>
+    <string name="emotion_tag_add">添加情绪标签</string>
+    <string name="paragraph_input_hint">写点什么……</string>
+    <string name="follow_diary_date">跟随日记日期</string>
+    <string name="use_send_time">使用发送时间</string>
+    <string name="btn_back">返回按钮</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>
@@ -325,36 +355,4 @@
         <item>这™绝对是来捣乱的！</item>
         <item>快去问问小爱同学“雷军怎么叫”。</item>
     </string-array>
-
-    <!-- 段落界面（读日记与写日记合并后的界面） -->
-    <string name="paragraph_attachment">段落附属数据</string>
-    <string name="link_btn">段落附属数据按钮</string>
-    <string name="take_picture">拍照</string>
-    <string name="select_from_album">从相册中选择</string>
-    <string name="privacy_type">隐私类别</string>
-    <string name="toggle_read_mode">切换到读日记</string>
-    <string name="toggle_write_mode">切换到写日记</string>
-    <string name="paragraph_content_hidden">内容已隐藏，点击查看</string>
-    <string name="emotion_degree">情绪强度</string>
-    <string name="min_emotion_degree">情绪等级不低于</string>
-    <string name="no_emotion_tag_selected">还没有选择情绪标签</string>
-    <string name="no_media_selected">还没有添加媒体文件</string>
-    <string name="media_selected_count">已选择 %1$d 个媒体文件</string>
-    <string name="search_history">搜索历史</string>
-    <string name="jump_to_position">跳转位置</string>
-    <string name="search_jump_position_helper">输入想要跳转到的匹配项位置</string>
-    <string name="privacy_desc_public">所有界面都能显示该段落</string>
-    <string name="privacy_desc_hide_content">在列表中可见，但需要验证后才能显示内容</string>
-    <string name="privacy_desc_hide_from_list">需要验证身份后才能看到该段落</string>
-    <string name="select_date">选择日期</string>
-    <string name="select_time">选择时间</string>
-    <string name="date_time_follow_hint">未设置时使用当前日记的日期与发送时的时间</string>
-    <string name="paragraph_attachments_summary">附属数据：%1$s</string>
-    <string name="filter_clear">清除筛选</string>
-    <string name="filter_apply_done">完成</string>
-    <string name="emotion_tag_add">添加情绪标签</string>
-    <string name="paragraph_input_hint">写点什么……</string>
-    <string name="follow_diary_date">跟随日记日期</string>
-    <string name="use_send_time">使用发送时间</string>
-    <string name="btn_back">返回按钮</string>
 </resources>

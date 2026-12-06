@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -440,7 +443,7 @@ private fun ParagraphTopBar(
             ) {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
-                        painter = painterResource(R.drawable.outline_arrow_back_ios_new_24),
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.btn_back)
                     )
                 }
@@ -486,7 +489,7 @@ private fun ParagraphTopBar(
                 IconButton(onClick = onToggleMode) {
                     if (mode.isRead) {
                         Icon(
-                            painter = painterResource(R.drawable.outline_ink_pen_24),
+                            imageVector = Icons.Default.Create,
                             contentDescription = stringResource(R.string.toggle_write_mode)
                         )
                     } else {
