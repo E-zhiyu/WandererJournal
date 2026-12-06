@@ -9,9 +9,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.wanderer.journal.AppSettings
 import com.wanderer.journal.Update
 import com.wanderer.journal.data.save.store.updateStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -35,16 +35,33 @@ class UpdateViewModel(
             .catch { if (it is IOException) emit(Update.getDefaultInstance()) else throw it }
             .first()
 
-    fun setSkipVersionCode(code: Long) = viewModelScope.launch {
+    fun setSkipVersionCode(code: Long) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setSkipVersionCode(code).build() }
     }
 
-    fun setApkUri(uri: String) = viewModelScope.launch {
+    fun setApkUri(uri: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setApkUri(uri).build() }
     }
 
-    fun setAutoCheckUpdateOpen(isOpen: Boolean) = viewModelScope.launch {
+    fun setAutoCheckUpdateOpen(isOpen: Boolean) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
         dataStore.updateData { it.toBuilder().setAutoUpdateCheck(isOpen).build() }
+    }
+
+    fun setDetectedVersionInfo(versionCode: Long, versionName: String) = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
+        dataStore.updateData {
+            it.toBuilder()
+                .setDetectedVersionCode(versionCode)
+                .setDetectedVersionName(versionName)
+                .build()
+        }
     }
 }
 

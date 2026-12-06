@@ -70,6 +70,7 @@ import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
+import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -98,10 +99,6 @@ import kotlinx.coroutines.launch
 
 /**
  * 主界面
- *
- * 继承 [FragmentActivity] 而非 [androidx.activity.ComponentActivity]，
- * 因为 androidx.biometric 的 BiometricPrompt 需要以 FragmentActivity 作为宿主，
- * 设置页中的身份验证开关依赖这一点。
  */
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,6 +140,12 @@ private fun MainScreen(
         val updateSettings = updateViewModel.loadSettingsOnce()
         if (updateSettings.autoUpdateCheck) {
             updateCheckResult = checkUpdate(context, false)
+        } else {
+            val versionInfo = readVersionInfoFromRemote()
+            updateViewModel.setDetectedVersionInfo(
+                versionInfo.versionCode,
+                versionInfo.versionName
+            )
         }
 
         // 删除安装包
@@ -203,13 +206,13 @@ private fun MainScreen(
                     onConfirm = {
                         downloadLatestFile(
                             context = context,
-                            versionName = it.info.splitVersionName,
+                            versionName = it.info.versionName,
                             callback = { result -> downloadResult = result }
                         )
                     },
                     cancelTitle = stringResource(R.string.skip_this_version),
                     onCancel = {
-                        updateViewModel.setSkipVersionCode(it.info.splitVersionCode)
+                        updateViewModel.setSkipVersionCode(it.info.versionCode)
                     },
                     title = stringResource(R.string.find_new_version),
                     message = changelog,
@@ -278,18 +281,6 @@ private const val NAV_TRANSITION_DURATION = 250
 
 /**
  * 应用级导航容器（Navigation 3）。
- *
- * 与 Navigation 2 的核心差别：
- * - 返回栈就是一份「路由对象列表」backStack，前进 = `add`，返回 = 移除最后一个元素，
- *   不再有 `NavController.navigate(route)` / `popBackStack()`；
- * - 界面由 [NavDisplay] 根据返回栈渲染，路由与界面的映射写在 [entryProvider] DSL 里；
- * - 系统返回键/手势由 [NavDisplay] 内部的返回处理器接管：栈里还有上一层时回调 NavDisplay.onBack，
- *   只剩根页面时交还系统（退出应用）。
- *
- * 预测性返回动画由外层的 [PredictiveBackHost] 统一提供：它会在 NavDisplay 之前抢到返回手势，
- * 自己驱动「缩小 + 锚点跟随 + 飞出」，并把一份场景策略交给 [NavDisplay]——
- * 手势期间由那个场景把「上一层 + 当前层」一起渲染出来。因此这里只需要把
- * `popWithoutAnimation` 透给 `popTransitionSpec`：动画已经播完时，NavDisplay 的滑动必须瞬时完成。
  */
 @Composable
 private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
@@ -328,14 +319,12 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
 
     /**
      * UI 里的返回（顶栏返回箭头、各界面自己的返回按钮）。
-     *
-     * 必须走返回分发器，才能让 [PredictiveBackHost] 抢到这次返回、播放飞出动画；
-     * 直接改返回栈的话界面会「瞬间切换」。
      */
     val navigateBack: () -> Unit = rememberAnimatedNavigateBack()
 
     /** 打开新页面（默认转场：右滑入 + 旧界面向左让出 1/3） */
-    val navigate: (ScreenNavKey) -> Unit = remember(backStack) { { route -> backStack.push(route) } }
+    val navigate: (ScreenNavKey) -> Unit =
+        remember(backStack) { { route -> backStack.push(route) } }
 
     /** 以共享元素转场打开新页面：新界面从 [SharedElementTransition.origin] 那块矩形长到整屏 */
     val navigateShared: (ScreenNavKey, SharedElementTransition) -> Unit =

@@ -33,11 +33,12 @@ import javax.net.ssl.HttpsURLConnection
 @Serializable
 @JsonIgnoreUnknownKeys
 data class VersionInfo(
-    val splitVersionCode: Long = 0,             //版本代码
+    @SerialName("splitVersionCode")
+    val versionCode: Long = 0,                  //版本代码
     @SerialName("splitVersionName")
     private val _splitVersionName: String = "", //版本名称
 ) {
-    val splitVersionName: String
+    val versionName: String
         get() = if (_splitVersionName.startsWith("v", ignoreCase = true)) {
             _splitVersionName
         } else {
@@ -80,21 +81,29 @@ suspend fun checkUpdate(
     return try {
         val versionInfo = readVersionInfoFromRemote()
 
+        // 保存读取到的版本信息
+        context.updateStore.updateData {
+            it.toBuilder()
+                .setDetectedVersionName(versionInfo.versionName)
+                .setDetectedVersionCode(versionInfo.versionCode)
+                .build()
+        }
+
         // 与跳过的版本比较
         val notDetectedMessage = context.getString(R.string.update_not_detected)
-        if (!isManual && versionInfo.splitVersionCode <= context.updateStore.data.first().skipVersionCode) {
+        if (!isManual && versionInfo.versionCode <= context.updateStore.data.first().skipVersionCode) {
             return UpdateCheckResult.NotDetected(notDetectedMessage)
         }
 
         // 获取更新日志
         val changeLog = readChangeLogFromRemote(
             getVersionName(context),
-            versionInfo.splitVersionName
+            versionInfo.versionName
         )
 
         // 与当前版本进行比较
         val currentVersionCode = getVersionCode(context)
-        if (versionInfo.splitVersionCode > currentVersionCode) {
+        if (versionInfo.versionCode > currentVersionCode) {
             UpdateCheckResult.DetectedNew(versionInfo, changeLog)
         } else {
             UpdateCheckResult.NotDetected(notDetectedMessage)
@@ -107,7 +116,7 @@ suspend fun checkUpdate(
 /**
  * 从远程仓库获取版本信息
  */
-private suspend fun readVersionInfoFromRemote(): VersionInfo = withContext(Dispatchers.IO) {
+suspend fun readVersionInfoFromRemote(): VersionInfo = withContext(Dispatchers.IO) {
     // 获取连接
     val url = URL(REPOSITORY_ADDRESS + VERSION_INFO_PART)
     val versionConnection = (url.openConnection() as HttpsURLConnection).apply {
