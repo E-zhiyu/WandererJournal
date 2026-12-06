@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -202,7 +203,7 @@ fun ParagraphInputBar(
                     ) {
                         Box {
                             Icon(
-                                painter = painterResource(R.drawable.outline_link_24),
+                                imageVector = Icons.Default.MoreVert,
                                 contentDescription = stringResource(R.string.link_btn)
                             )
                             if (!attachment.isEmpty) {

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -269,11 +267,7 @@ fun ParagraphScreen(
     }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            // 空白处的点击也要在这里消费掉：纯布局节点不参与命中测试，
-            // 否则事件会继续向下派发给叠在下面的上一级界面
-            .pointerInput(Unit) { detectTapGestures { } },
+        modifier = Modifier.fillMaxSize(),
         containerColor = colorScheme.background,
         // 系统栏留白由各区自己处理：顶栏用 statusBarsPadding()，列表用 navigationBarsDp
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -420,10 +414,7 @@ fun ParagraphScreen(
                     onHeightChanged = { inputBarHeightPx = it },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        // 键盘被对话框瞬间夺走焦点时，把输入框托在原地（平时恒为 0）
                         .offset { IntOffset(0, -heldResidualPx) }
-                        // 键盘高度由系统逐帧上报，imePadding() 在布局阶段直接使用该值，
-                        // 因此键盘弹出动画的每一帧输入框都严格贴在键盘上沿
                         .imePadding()
                 )
             }
@@ -581,10 +572,6 @@ private fun ParagraphTopBar(
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// 预览
-// ---------------------------------------------------------------------------------------------
 
 @Preview(
     name = "Read Mode Light",
