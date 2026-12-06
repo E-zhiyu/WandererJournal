@@ -97,12 +97,12 @@ suspend fun checkUpdate(
 
         // 获取更新日志
         val changeLog = readChangeLogFromRemote(
-            getVersionName(context),
+            AboutHelper.getVersionName(context),
             versionInfo.versionName
         )
 
         // 与当前版本进行比较
-        val currentVersionCode = getVersionCode(context)
+        val currentVersionCode = AboutHelper.getVersionCode(context)
         if (versionInfo.versionCode > currentVersionCode) {
             UpdateCheckResult.DetectedNew(versionInfo, changeLog)
         } else {

@@ -46,7 +46,7 @@ import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.RepositoryAddress
-import com.wanderer.journal.helpers.getVersionName
+import com.wanderer.journal.helpers.AboutHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -65,7 +65,7 @@ fun AboutScreen(
     // 获取版本名称
     val versionName = remember {
         try {
-            "v${getVersionName(context)}"
+            "v${AboutHelper.getVersionName(context)}"
         } catch (_: Exception) {
             ""
         }

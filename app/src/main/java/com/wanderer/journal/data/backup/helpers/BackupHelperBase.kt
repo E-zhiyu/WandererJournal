@@ -6,9 +6,9 @@ import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
+import com.wanderer.journal.helpers.AboutHelper
 import com.wanderer.journal.helpers.file.readContent
 import com.wanderer.journal.helpers.file.writeContentToTempDataFile
-import com.wanderer.journal.helpers.getVersionCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -93,7 +93,7 @@ abstract class BackupHelperBase<D : RoomDatabase, M : Any>(
          * @return 备份数据信息集合
          */
         fun generateDataInfo(context: Context, choice: BooleanArray?): DataInfoMap {
-            val versionCode = getVersionCode(context)
+            val versionCode = AboutHelper.getVersionCode(context)
             val fileNameList = BackupDataType.entries.map { type ->
                 if (choice == null || choice.getOrNull(type.ordinal) == true) {
                     type.fileName

@@ -40,6 +40,7 @@ import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsUpdateViewModel
+import com.wanderer.journal.helpers.AboutHelper
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.DownloadResult
 import com.wanderer.journal.helpers.UpdateCheckResult
@@ -83,7 +84,7 @@ fun SettingsScreen(
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
 
     // 对话框显示状态
-    var showchangelog by remember { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
 
     // 设置项内容
     SettingsContent(
@@ -94,7 +95,7 @@ fun SettingsScreen(
         onSkipToDiaryAlarm = onSkipToDiaryAlarm,
         onSkipToDataManage = onSkipToDataManage,
         checkUpdate = { scope.launch { updateCheckResult = checkUpdate(context, true) } },
-        showchangelog = { showchangelog = true },
+        showChangelog = { showChangelog = true },
         snackHostState = snackHostState,
         showSnack = { snackMessage = it },
         appVm = appVm,
@@ -103,10 +104,10 @@ fun SettingsScreen(
     )
 
     // 更新日志对话框
-    if (showchangelog) {
+    if (showChangelog) {
         val changelog = rememberMarkdownState(CHANGELOG.replace("# ", "#### "))
         MarkdownDialog(
-            onDismiss = { showchangelog = false },
+            onDismiss = { showChangelog = false },
             onConfirm = null,
             cancelTitle = stringResource(R.string.close),
             message = changelog,
@@ -177,7 +178,7 @@ private fun SettingsContent(
     onSkipToDiaryAlarm: () -> Unit,
     onSkipToDataManage: () -> Unit,
     onSkipToMediaList: () -> Unit,
-    showchangelog: () -> Unit,
+    showChangelog: () -> Unit,
     checkUpdate: () -> Unit,
     snackHostState: SnackbarHostState,
     showSnack: (String) -> Unit,
@@ -186,8 +187,6 @@ private fun SettingsContent(
     securityVm: SecurityViewModel,
 ) {
     val context = LocalContext.current
-    // LocalContext 可能被 ContextThemeWrapper 等包装，直接强转会得到 null，
-    // 因此沿 baseContext 链向上查找宿主 FragmentActivity（BiometricPrompt 需要它）
     val activity = context as? FragmentActivity
 
     // 下拉框当前选中的文字描述
@@ -484,15 +483,22 @@ private fun SettingsContent(
                 title = stringResource(id = R.string.changelog),
                 normalRadius = Radius.MiddleArray,
                 icon = painterResource(id = R.drawable.outline_lab_profile_24),
-                onClick = showchangelog
+                onClick = showChangelog
             )
         }
 
         // 手动检测更新
         item {
+            val currentVersionCode = AboutHelper.getVersionCode(context)
+            val newVersionStr = stringResource(R.string.new_version)
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.update_check),
+                subtitle = if (currentVersionCode >= updateSettings.detectedVersionCode) {
+                    null
+                } else {
+                    "${newVersionStr}${updateSettings.detectedVersionName}"
+                },
                 icon = painterResource(id = R.drawable.outline_update_24),
                 normalRadius = Radius.BottomArray,
                 onClick = checkUpdate
