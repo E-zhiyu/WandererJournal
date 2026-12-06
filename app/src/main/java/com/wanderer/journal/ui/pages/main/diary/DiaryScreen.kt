@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,10 +87,10 @@ sealed interface DatePickerMode {
 
 // 日期选择对话框显示请求
 private data class DatePickerRequest(
-    val mode: DatePickerMode,                       // 日期选择的请求种类
-    val initDate: LocalDate?,                       // 日期选择对话框的初始日期
-    val dateFilter: ((Long) -> Boolean)? = null,    // 判断日期是否可以选择的函数
-    val yearRange: IntRange? = null                 // 可选年份的范围
+    val mode: DatePickerMode,                               // 日期选择的请求种类
+    val initDate: LocalDate?,                               // 日期选择对话框的初始日期
+    val dateFilter: ((Long) -> Boolean)? = null,            // 判断日期是否可以选择的函数
+    val yearRange: IntRange = DatePickerDefaults.YearRange  // 可选年份的范围
 )
 
 // 日记删除请求

@@ -1,6 +1,7 @@
 package com.wanderer.journal.ui.components.dialogs
 
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -23,7 +24,7 @@ import java.time.LocalDate
 fun DatePickerDialogWithFilter(
     initialDate: LocalDate?,
     selectableDates: ((Long) -> Boolean)? = null,
-    yearRange: IntRange? = null,
+    yearRange: IntRange = DatePickerDefaults.YearRange,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit,
 ) {
@@ -36,7 +37,7 @@ fun DatePickerDialogWithFilter(
                 return selectableDates == null || selectableDates(utcTimeMillis)
             }
         },
-        yearRange = yearRange ?: IntRange(Int.MIN_VALUE, Int.MAX_VALUE)
+        yearRange = yearRange
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
