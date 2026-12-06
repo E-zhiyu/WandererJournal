@@ -82,6 +82,7 @@ import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
+import com.wanderer.journal.ui.pages.diary.write.WriteScreen
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -454,6 +455,14 @@ private fun rememberScreenEntries(
                 val exitAnimated = rememberAnimatedExit()   // 获取单独的退出动画
                 AuthScreen(
                     onAuthSuccess = exitAnimated,
+                )
+            }
+
+            // 写日记界面
+            entry<ScreenNavKey.Write> { route->
+                WriteScreen(
+                    onNavigateBack = onNavigateBack,
+                    initDate = route.date
                 )
             }
         }
