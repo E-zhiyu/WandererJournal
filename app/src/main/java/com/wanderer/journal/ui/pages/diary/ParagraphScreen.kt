@@ -1,9 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +10,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
@@ -125,20 +120,11 @@ fun ParagraphScreen(
     // 「@」在输入文本中的位置，用于选择角色后替换
     var mentionAtIndex by remember { mutableIntStateOf(-1) }
 
-    // ---- 键盘高度与输入框高度 ----
+    // ---- 输入框高度与导航栏高度 ----
     val density = LocalDensity.current
-    val imeHeightPx = WindowInsets.ime.getBottom(density)
-    val navigationBarsPx = WindowInsets.navigationBars.getBottom(density)
-    val targetLiftPx = (imeHeightPx - navigationBarsPx).coerceAtLeast(0)
-
-    // 键盘高度变化时以平移动画移动到正确位置
-    val imeLiftPx by animateIntAsState(
-        targetValue = targetLiftPx,
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "imeLift"
-    )
-    val imeLiftDp = with(density) { imeLiftPx.toDp() }
-    val navigationBarsDp = with(density) { navigationBarsPx.toDp() }
+    val navigationBarsDp = with(density) {
+        WindowInsets.navigationBars.getBottom(density).toDp()
+    }
 
     var inputBarHeightPx by remember { mutableIntStateOf(0) }
     val inputBarHeightDp = with(density) { inputBarHeightPx.toDp() }
@@ -295,16 +281,21 @@ fun ParagraphScreen(
                 }
             } else {
                 // ---------------- 写日记模式 ----------------
-                Box(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        // 列表可用区域与键盘同步收缩（直接使用系统 insets，无自定义动画）
+                        .imePadding()
+                ) {
                     if (entries.isEmpty()) {
-                        ParagraphEmptyState(bottomPadding = inputBarHeightDp + imeLiftDp)
+                        ParagraphEmptyState(bottomPadding = inputBarHeightDp)
                     } else {
                         ParagraphLazyList(
                             entries = entries,
                             listState = listState,
                             contentPadding = PaddingValues(
                                 top = 8.dp,
-                                bottom = inputBarHeightDp + imeLiftDp + 8.dp
+                                bottom = inputBarHeightDp + 8.dp
                             ),
                             revealedParagraphIds = revealedParagraphIds,
                             onRevealContent = { paragraphId ->
@@ -345,9 +336,11 @@ fun ParagraphScreen(
                     )
                 },
                 onHeightChanged = { inputBarHeightPx = it },
+                // 键盘高度由系统逐帧上报，imePadding() 在布局阶段直接使用该值，
+                // 因此键盘弹出动画的每一帧输入框都严格贴在键盘上沿
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset { IntOffset(0, -imeLiftPx) }
+                    .imePadding()
             )
         }
     }
@@ -541,6 +534,11 @@ private fun ParagraphScreenReadPreview() {
     showBackground = true,
     showSystemUi = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Write Mode Night",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
 private fun ParagraphScreenWritePreview() {

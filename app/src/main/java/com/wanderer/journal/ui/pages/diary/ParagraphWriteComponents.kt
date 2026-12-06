@@ -92,9 +92,6 @@ import java.time.LocalTime
 /**
  * 贴在键盘上方的段落输入框。
  *
- * 输入框本身不使用 `imePadding()`，而是由外层根据键盘高度做平移动画，
- * 因此这里只负责渲染，并把自身高度通过 [onHeightChanged] 上报给列表使用。
- *
  * @param draft 当前输入的文本
  * @param onDraftChange 文本变更回调
  * @param focusRequester 焦点请求器，用于切换模式时自动弹出键盘
