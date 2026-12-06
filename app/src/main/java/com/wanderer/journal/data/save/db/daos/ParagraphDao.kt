@@ -59,6 +59,23 @@ interface ParagraphDao {
     fun getAllParagraphPagingSource(show: Boolean): PagingSource<Int, ParagraphUnionModel>
 
     /**
+     * 读取所有段落，并在数据库内容发生变化时自动重新发射。
+     *
+     * @param show 是否显示被隐藏（隐私类别为「从列表中隐藏」）的段落
+     * @return 段落列表，包含情绪标签、媒体与位置等关联数据
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT p.* FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE (:show OR p.privacyType != 2)
+        ORDER BY d.diaryDate, COALESCE(p.createTime, 0), p.paragraphId
+        """
+    )
+    fun getAllParagraphFlow(show: Boolean): Flow<List<ParagraphUnionModel>>
+
+    /**
      * 查询某个日期范围内的段落。
      *
      * @param start 起始日期

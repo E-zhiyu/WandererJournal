@@ -73,13 +73,14 @@ import kotlin.time.Duration.Companion.milliseconds
  * - 写日记模式：显示贴在键盘上方的输入框，段落附属数据（媒体、情绪标签、隐私类别、
  *   日期与时间）收纳在通过输入框左侧「链接」按钮呼出的底部对话框中。
  *
- * 说明：本次仅完成界面布局，数据读写逻辑尚未迁移。下方参数中与数据相关的部分
- * 只是为后续接入 Paging / Room 预留的入口。
+ * 说明：界面本身是纯展示的，数据由 [ParagraphRoute] 从 [ParagraphViewModel] 收集后传入。
+ * 写日记方向（保存段落、移动媒体、写入情绪标签等）尚未接入。
  *
  * @param onNavigateBack 返回回调
  * @param enterDate 进入界面时对应的日记日期
  * @param initialMode 初始模式
- * @param paragraphs 待显示的段落（后续由分页数据提供）
+ * @param paragraphs 待显示的段落
+ * @param isLoading 段落是否仍在首次加载中
  * @param emotionTags 全量情绪标签
  * @param searchHistory 搜索历史
  * @param commonRoles 常用角色
@@ -97,6 +98,7 @@ fun ParagraphScreen(
     enterDate: LocalDate,
     initialMode: ParagraphMode = ParagraphMode.WRITE,
     paragraphs: List<ParagraphDisplay> = emptyList(),
+    isLoading: Boolean = false,
     emotionTags: List<ParagraphEmotion> = emptyList(),
     searchHistory: List<String> = emptyList(),
     commonRoles: List<String> = emptyList(),
@@ -108,7 +110,6 @@ fun ParagraphScreen(
     onAddRole: () -> Unit = {},
     onClearSearchHistory: () -> Unit = {}
 ) {
-    val colorScheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -183,15 +184,32 @@ fun ParagraphScreen(
     }
 
     // ---- 列表内容 ----
-    // TODO:布局阶段使用内存过滤演示筛选效果，正式实现应由数据库查询完成
-    val visibleParagraphs = remember(paragraphs, filter) {
-        if (!filter.hasFilter) paragraphs else paragraphs.filter { it.matches(filter) }
+    // TODO(数据层)：筛选目前是内存过滤，正式实现应改为数据库查询
+    val entries = rememberParagraphEntries(paragraphs)
+
+    // 搜索关键词高亮
+    val highlightKeywords = remember(filter.keyword) {
+        filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
     }
-    val entries = rememberParagraphEntries(visibleParagraphs)
+
+    // 进入写日记模式后定位到进入日期附近的段落：写日记总是围绕当前日期，
+    // 从读模式切过来时列表可能还停在很旧的段落上。读模式保持从最早开始，与旧界面一致
+    var pendingWriteScroll by remember { mutableStateOf(initialMode.isWrite) }
+    LaunchedEffect(mode) {
+        if (mode.isWrite) pendingWriteScroll = true
+    }
+    LaunchedEffect(pendingWriteScroll, isLoading, entries.size) {
+        if (!pendingWriteScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
+        pendingWriteScroll = false
+        val index = entries.indexOfLast {
+            it is ParagraphListEntry.Item && !it.paragraph.date.isAfter(enterDate)
+        }
+        listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
+    }
 
     var currentMatchIndex by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(visibleParagraphs.size) {
-        currentMatchIndex = visibleParagraphs.lastIndex
+    LaunchedEffect(paragraphs.size) {
+        currentMatchIndex = paragraphs.lastIndex
     }
 
     /**
@@ -210,11 +228,11 @@ fun ParagraphScreen(
      * 在匹配项之间循环跳转。
      */
     val jumpToMatch: (Int) -> Unit = { step ->
-        if (visibleParagraphs.isNotEmpty()) {
-            val size = visibleParagraphs.size
+        if (paragraphs.isNotEmpty()) {
+            val size = paragraphs.size
             val next = ((currentMatchIndex + step) % size + size) % size
             currentMatchIndex = next
-            scrollToParagraph(visibleParagraphs[next].paragraphId)
+            scrollToParagraph(paragraphs[next].paragraphId)
         }
     }
 
@@ -258,7 +276,6 @@ fun ParagraphScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0), // 沉浸式导航栏适配
         topBar = {
             ParagraphTopBar(
@@ -295,7 +312,9 @@ fun ParagraphScreen(
                     )
 
                     Box(modifier = Modifier.weight(1f)) {
-                        if (entries.isEmpty()) {
+                        if (isLoading) {
+                            ParagraphLoadingState()
+                        } else if (entries.isEmpty()) {
                             ParagraphEmptyState()
                         } else {
                             ParagraphLazyList(
@@ -307,24 +326,13 @@ fun ParagraphScreen(
                                     bottom = navigationBarsDp + if (filter.hasFilter) 176.dp else 24.dp
                                 ),
                                 revealedParagraphIds = revealedParagraphIds,
+                                highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
                                 },
-                                onParagraphClick = { paragraph ->
-                                    // 旧界面中通过段落菜单的「修改内容」进入编辑，这里直接切换模式
-                                    mode = ParagraphMode.WRITE
-                                    editingContent = paragraph.content
-                                    draft = TextFieldValue(
-                                        text = paragraph.content,
-                                        selection = TextRange(paragraph.content.length)
-                                    )
-                                    attachment = ParagraphAttachment(
-                                        mediaUris = paragraph.mediaUris,
-                                        emotions = paragraph.emotions.associate {
-                                            it.emotionId to it.degree
-                                        },
-                                        privacyType = paragraph.privacyType
-                                    )
+                                onParagraphClick = {
+                                    // TODO(段落菜单)：迁移旧界面的段落长按菜单（修改内容、改时间、改隐私、删除、分享等）。
+                                    //  在此之前点击可见段落不做任何操作，避免误进入编辑状态。
                                 }
                             )
                         }
@@ -333,7 +341,7 @@ fun ParagraphScreen(
                             ParagraphJumpPanel(
                                 modifier = Modifier.align(Alignment.BottomEnd),
                                 currentIndex = currentMatchIndex,
-                                totalCount = visibleParagraphs.size,
+                                totalCount = paragraphs.size,
                                 onJumpToPosition = { showJumpDialog = true },
                                 onPrevious = { jumpToMatch(-1) },
                                 onNext = { jumpToMatch(1) }
@@ -348,7 +356,9 @@ fun ParagraphScreen(
                             // 列表可用区域与键盘同步收缩（直接使用系统 insets，无自定义动画）
                             .imePadding()
                     ) {
-                        if (entries.isEmpty()) {
+                        if (isLoading) {
+                            ParagraphLoadingState(bottomPadding = inputBarHeightDp)
+                        } else if (entries.isEmpty()) {
                             ParagraphEmptyState(bottomPadding = inputBarHeightDp)
                         } else {
                             ParagraphLazyList(
@@ -459,11 +469,11 @@ fun ParagraphScreen(
 
     if (showJumpDialog) {
         JumpPositionDialog(
-            maxCount = visibleParagraphs.size,
+            maxCount = paragraphs.size,
             onDismiss = { showJumpDialog = false },
             onConfirm = { position ->
                 currentMatchIndex = position - 1
-                visibleParagraphs.getOrNull(position - 1)?.let { scrollToParagraph(it.paragraphId) }
+                paragraphs.getOrNull(position - 1)?.let { scrollToParagraph(it.paragraphId) }
             }
         )
     }

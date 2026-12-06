@@ -48,6 +48,17 @@ class SearchHistoryViewModel(
         }
     }
 
+    /**
+     * 清空日记内容的搜索历史。
+     */
+    fun clearDiaryContentHistory() = viewModelScope.launch(
+        Dispatchers.IO
+    ) {
+        dataStore.updateData {
+            it.toBuilder().clearDiaryContent().build()
+        }
+    }
+
     fun addRoleHistory(search: String) = viewModelScope.launch(
         Dispatchers.IO
     ) {

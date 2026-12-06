@@ -57,12 +57,29 @@ interface RoleDao {
     fun getAllRoleFlowable(): Flowable<List<RoleEntity>>
 
     /**
+     * 查询所有角色（按关系由近到远排序），并在数据库内容发生变化时自动重新发射。
+     *
+     * @return 所有角色组成的列表
+     */
+    @Query("SELECT * FROM roles ORDER BY relationship DESC")
+    fun getAllRoleFlow(): Flow<List<RoleEntity>>
+
+    /**
      * 获取最常用的几个角色。
      *
      * @return 最常用的几个角色的列表
      */
     @Query("SELECT * FROM roles WHERE latestUseTime > 0 ORDER BY latestUseTime DESC LIMIT :limit")
     fun getCommonRoleFlowable(limit: Int): Flowable<List<RoleEntity>>
+
+    /**
+     * 获取最常用的几个角色，并在数据库内容发生变化时自动重新发射。
+     *
+     * @param limit 最多返回的角色数量
+     * @return 最近使用过的角色列表
+     */
+    @Query("SELECT * FROM roles WHERE latestUseTime > 0 ORDER BY latestUseTime DESC LIMIT :limit")
+    fun getCommonRoleFlow(limit: Int): Flow<List<RoleEntity>>
 
     /**
      * 将角色使用次数加一，并且将上一次使用时间调为现在。

@@ -85,7 +85,7 @@ import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
 import com.wanderer.journal.ui.pages.diary.ParagraphMode
-import com.wanderer.journal.ui.pages.diary.ParagraphScreen
+import com.wanderer.journal.ui.pages.diary.ParagraphRoute
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -463,7 +463,7 @@ private fun rememberScreenEntries(
 
             // 写日记界面
             entry<ScreenNavKey.Write> { route ->
-                ParagraphScreen(
+                ParagraphRoute(
                     onNavigateBack = onNavigateBack,
                     enterDate = route.date,
                     initialMode = ParagraphMode.WRITE
@@ -472,7 +472,7 @@ private fun rememberScreenEntries(
 
             // 读日记界面
             entry<ScreenNavKey.Read> { route ->
-                ParagraphScreen(
+                ParagraphRoute(
                     onNavigateBack = onNavigateBack,
                     enterDate = route.date,
                     initialMode = ParagraphMode.READ

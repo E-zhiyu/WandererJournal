@@ -57,14 +57,16 @@ fun degreeToRoman(degree: Int): String = when (degree) {
 /**
  * 段落列表中显示一个段落所需的全部数据。
  *
- * 目前仅承载布局需要的字段，数据读写逻辑迁移后由 [com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel]
- * 映射而来。
+ * 由数据库中的 [com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel]
+ * 映射而来（见 [com.wanderer.journal.ui.pages.diary.toDisplay]）。
+ *
+ * @property time 段落记录的时刻，数据库中没有记录时刻时为 null
  */
 @Immutable
 data class ParagraphDisplay(
     val paragraphId: Long,
     val date: LocalDate,
-    val time: LocalTime,
+    val time: LocalTime?,
     val content: String,
     val emotions: List<ParagraphEmotion> = emptyList(),
     val mediaUris: List<String> = emptyList(),
@@ -186,7 +188,8 @@ enum class ParagraphAttachmentTab(
 /**
  * 判断段落是否符合筛选条件。
  *
- * 说明：这里只是布局阶段的本地演示逻辑，正式实现应由数据库查询完成。
+ * 说明：这是在已加载的段落上做的内存过滤，属于过渡实现。段落数量很多时会有性能开销，
+ * 正式版本应改为数据库查询（参见 `ParagraphService` 中的搜索位置查询）。
  *
  * @param filter 筛选条件
  * @return 是否符合筛选条件

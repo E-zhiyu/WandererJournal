@@ -88,6 +88,14 @@ interface EmotionTagDao {
     fun getEmotionTagFlowable(): Flowable<List<EmotionTagEntity>>
 
     /**
+     * 获取所有情绪标签，并在数据库内容发生变化时自动重新发射。
+     *
+     * @return 所有情绪标签组成的列表
+     */
+    @Query("SELECT * FROM emotionTags ORDER BY type")
+    fun getEmotionTagFlow(): Flow<List<EmotionTagEntity>>
+
+    /**
      * 获取所有情绪标签并带有使用次数。
      *
      * @return 所有情绪标签组成的列表

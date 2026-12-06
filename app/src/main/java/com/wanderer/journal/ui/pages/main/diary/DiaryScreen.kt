@@ -351,7 +351,7 @@ fun DiaryListItem(
         hierarchicToAnnotatedString(
             raw = item.paragraphFragment,
             highlightedKeywords = null,
-            highlightColor = highlightColor,
+            roleHighlightColor = highlightColor,
             rules = rules,
             onLinkClick = { key, data ->
                 if (key == KeyStrings.ROLE_ID.v()) {

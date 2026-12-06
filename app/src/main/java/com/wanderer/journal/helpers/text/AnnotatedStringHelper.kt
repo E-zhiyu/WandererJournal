@@ -17,21 +17,23 @@ import java.util.regex.Matcher
  *
  * @param raw                原始文本
  * @param highlightedKeywords 高亮关键词列表（可为 null）
- * @param highlightColor     高亮颜色
+ * @param roleHighlightColor   高亮颜色
+ * @param searchHighlightColor 搜索关键词高亮颜色
  * @param rules              富文本规则
  * @param onLinkClick        点击富文本标签的回调（tagKey, tagData）
  */
 fun hierarchicToAnnotatedString(
     raw: String,
     highlightedKeywords: List<String>?,
-    highlightColor: Color,
+    roleHighlightColor: Color,
+    searchHighlightColor: Color = Color.Red,
     rules: List<RichTextRule>,
     onLinkClick: (tagKey: String, tagData: String) -> Unit,
 ): AnnotatedString {
     if (raw.isEmpty()) return AnnotatedString("")
     if (rules.isEmpty()) {
         return buildAnnotatedString {
-            appendWithHighlight(raw, highlightedKeywords, highlightColor)
+            appendWithHighlight(raw, highlightedKeywords, searchHighlightColor)
         }
     }
 
@@ -59,7 +61,7 @@ fun hierarchicToAnnotatedString(
 
             // 2) 后面没有匹配了：剩余全部作为普通文本
             if (closestRule == null || closestMatcher == null) {
-                appendWithHighlight(raw.substring(cursor), highlightedKeywords, highlightColor)
+                appendWithHighlight(raw.substring(cursor), highlightedKeywords, roleHighlightColor)
                 break
             }
 
@@ -68,7 +70,7 @@ fun hierarchicToAnnotatedString(
                 appendWithHighlight(
                     raw.substring(cursor, closestStart),
                     highlightedKeywords,
-                    highlightColor,
+                    roleHighlightColor,
                 )
             }
 
@@ -83,7 +85,7 @@ fun hierarchicToAnnotatedString(
                     tag = tagKey,
                     styles = TextLinkStyles(
                         style = SpanStyle(
-                            color = highlightColor,
+                            color = roleHighlightColor,
                             textDecoration = TextDecoration.None    // 覆盖默认的下划线
                         )
                     ),
@@ -93,7 +95,7 @@ fun hierarchicToAnnotatedString(
                     }
                 )
             ) {
-                withStyle(SpanStyle(color = highlightColor)) {
+                withStyle(SpanStyle(color = roleHighlightColor)) {
                     append(displayText)
                 }
             }

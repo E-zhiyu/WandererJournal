@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,7 +45,9 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.PressableCard
 import java.time.LocalDate
 
@@ -57,6 +62,7 @@ import java.time.LocalDate
  * @param listState 列表滚动状态
  * @param contentPadding 列表内容的内边距
  * @param revealedParagraphIds 已展开内容的「不显示内容」段落编号
+ * @param highlightKeywords 需要在段落内容中高亮的关键词（搜索时传入）
  * @param onRevealContent 请求展开某个段落内容的回调
  * @param onParagraphClick 段落点击回调
  */
@@ -67,6 +73,7 @@ fun ParagraphLazyList(
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     revealedParagraphIds: Set<Long> = emptySet(),
+    highlightKeywords: List<String> = emptyList(),
     onRevealContent: (Long) -> Unit = {},
     onParagraphClick: (ParagraphDisplay) -> Unit = {}
 ) {
@@ -86,6 +93,8 @@ fun ParagraphLazyList(
                     paragraph = entry.paragraph,
                     contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
                             revealedParagraphIds.contains(entry.paragraph.paragraphId),
+                    // TODO:解决搜索文本高亮与角色高亮一样的BUG
+                    highlightKeywords = highlightKeywords,
                     onClick = { onParagraphClick(entry.paragraph) },
                     onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
                 )
@@ -123,8 +132,12 @@ fun ParagraphDateSeparator(date: LocalDate) {
 /**
  * 单个段落的卡片。
  *
+ * 段落内容中的角色引用会按 [com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule]
+ * 渲染为高亮链接，搜索关键词也会高亮显示。
+ *
  * @param paragraph 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
+ * @param highlightKeywords 需要高亮的关键词
  * @param onClick 点击回调
  * @param onRevealContent 请求显示内容的回调
  */
@@ -132,10 +145,30 @@ fun ParagraphDateSeparator(date: LocalDate) {
 fun ParagraphCard(
     paragraph: ParagraphDisplay,
     contentVisible: Boolean,
+    highlightKeywords: List<String> = emptyList(),
     onClick: () -> Unit,
     onRevealContent: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val roleHighlightColor = colorScheme.primary
+    val searchHighlightColor = colorScheme.error
+
+    // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
+    val annotatedContent =
+        remember(paragraph.content, roleHighlightColor, searchHighlightColor, highlightKeywords) {
+            hierarchicToAnnotatedString(
+                raw = paragraph.content,
+                highlightedKeywords = highlightKeywords,
+                roleHighlightColor = roleHighlightColor,
+                searchHighlightColor = searchHighlightColor,
+                rules = listOf(object : RoleRefTextRule() {
+                    override fun onClick(clickData: String) {
+                        // TODO(角色详情)：接入角色详情页后在这里跳转
+                    }
+                }),
+                onLinkClick = { _, _ -> }
+            )
+        }
 
     Box(
         modifier = Modifier
@@ -166,12 +199,14 @@ fun ParagraphCard(
                 // 段落内容
                 Text(
                     text = if (contentVisible) {
-                        paragraph.content
+                        annotatedContent
                     } else {
-                        stringResource(R.string.paragraph_content_hidden)
+                        AnnotatedString(stringResource(R.string.paragraph_content_hidden))
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (contentVisible) colorScheme.onSurface else colorScheme.outline
+                    // 可见时不要指定颜色：Text 的 color 会覆盖 AnnotatedString 里的 span 颜色，
+                    // 关键词高亮与角色引用就会失去强调色
+                    color = if (contentVisible) Color.Unspecified else colorScheme.outline
                 )
 
                 // 情绪标签
@@ -197,7 +232,7 @@ fun ParagraphCard(
                     ParagraphPrivacyDot(paragraph.privacyType)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = paragraph.time.format(CustomDateTimeFormatter.Time),
+                        text = paragraph.time?.format(CustomDateTimeFormatter.Time).orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.outline
                     )
@@ -315,6 +350,27 @@ fun ParagraphEmptyState(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.outline
         )
+    }
+}
+
+/**
+ * 列表的加载状态。
+ *
+ * @param modifier 布局修饰符
+ * @param bottomPadding 底部需要避让的高度（写日记模式下为输入框与键盘的高度）
+ */
+@Composable
+fun ParagraphLoadingState(
+    modifier: Modifier = Modifier,
+    bottomPadding: Dp = 0.dp
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(bottom = bottomPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 
