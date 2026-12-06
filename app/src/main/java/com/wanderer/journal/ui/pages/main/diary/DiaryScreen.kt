@@ -72,7 +72,6 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.rememberFabVisible
 import com.wanderer.journal.ui.navigation.ScreenNavKey
-import com.wanderer.journal.ui.pages.diary.read.ReadActivity
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -102,6 +101,7 @@ private data class DiaryDeleteRequest(
 @Composable
 fun DiaryScreen(
     onSkipToWrite: (ScreenNavKey.Write) -> Unit,
+    onSkipToRead: (ScreenNavKey.Read) -> Unit,
     vm: DiaryViewModel = diaryViewModel(),
 ) {
     val context = LocalContext.current
@@ -207,8 +207,9 @@ fun DiaryScreen(
                 isFirst = index == 0,
                 isLast = index == state.diaries.lastIndex,
                 highlighted = flashDiaryId == item.diary.diaryId,
+                onSkipToRead = onSkipToRead,
                 onHighlightFinished = { flashDiaryId = null },
-                {
+                onChangeDate = {
                     val today = LocalDate.now()
                     datePickerRequest = DatePickerRequest(
                         mode = DatePickerMode.DateChange(item.diary),
@@ -220,7 +221,7 @@ fun DiaryScreen(
                         yearRange = IntRange(today.year - 150, today.year)
                     )
                 },
-                {
+                onDelete = {
                     val message =
                         "确认要删除`${CustomDateTimeFormatter.LocalDate.format(item.diary.diaryDate)}`的日记吗？"
                     diaryDeleteRequest = DiaryDeleteRequest(
@@ -301,8 +302,9 @@ fun DiaryListItem(
     item: DiaryContentUnionModel,
     isFirst: Boolean,
     isLast: Boolean,
-    highlighted: Boolean,                 // 新增
-    onHighlightFinished: () -> Unit,      // 新增
+    highlighted: Boolean,
+    onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onHighlightFinished: () -> Unit,
     onChangeDate: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -371,13 +373,7 @@ fun DiaryListItem(
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = { _ ->
-                val intent = Intent(context, ReadActivity::class.java).apply {
-                    putExtra(
-                        KeyStrings.INIT_DATE.v(),
-                        TypeConverter.fromLocalDate(item.diary.diaryDate)
-                    )
-                }
-                context.startActivity(intent)
+                onSkipToRead(ScreenNavKey.Read(item.diary.diaryDate))
             },
             onLongClick = { offset ->
                 pointOffset = offset
@@ -478,7 +474,8 @@ fun DiaryListItem(
 private fun DiaryScreenPreview() {
     MaterialAppTheme {
         DiaryScreen(
-            onSkipToWrite = {}
+            onSkipToWrite = {},
+            onSkipToRead = {},
         )
     }
 }

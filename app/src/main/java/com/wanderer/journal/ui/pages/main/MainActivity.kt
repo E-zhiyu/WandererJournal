@@ -592,6 +592,7 @@ private fun MainTabs(
         ) { page ->
             when (MainDestination.entries[page]) {
                 MainDestination.DIARY -> DiaryScreen(
+                    onSkipToRead = { onNavigate(it) },
                     onSkipToWrite = { onNavigate(it) }
                 )
 
