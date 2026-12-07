@@ -13,6 +13,7 @@ import com.wanderer.journal.helpers.file.FileHelper
 import com.wanderer.journal.ui.pages.diary.ParagraphFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -157,6 +158,8 @@ object ParagraphService {
         filter: ParagraphFilter,
         db: DiaryDb,
     ): Flow<List<Long>> {
+        if (!filter.hasFilter) return emptyFlow()
+
         val paragraphDao = db.paragraphDao()
         val sql = StringBuilder("SELECT p.paragraphId FROM paragraphs p WHERE 1=1 ")
 
