@@ -424,8 +424,7 @@ fun ParagraphAttachmentSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         ParagraphAttachmentContent(
             attachment = attachment,
@@ -761,6 +760,11 @@ private fun AttachmentEmotionPage(
         attachment.emotions.forEach { [emotionId, degree] ->
             val name = emotionTags.firstOrNull { it.emotionId == emotionId }?.name
                 ?: "#$emotionId"
+            val sliderState = rememberSliderState(
+                value = degree.toFloat(),
+                steps = 3, trackRange = 1f..5f
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -788,10 +792,7 @@ private fun AttachmentEmotionPage(
                     )
                 }
                 Slider(
-                    state = rememberSliderState(
-                        value = degree.toFloat(),
-                        steps = 3, trackRange = 1f..5f
-                    ),
+                    state = sliderState,
                     onValueChange = { value ->
                         onAttachmentChange(
                             attachment.copy(
@@ -799,7 +800,9 @@ private fun AttachmentEmotionPage(
                                         (emotionId to value.toInt().coerceIn(1, 5))
                             )
                         )
-                    }
+                        sliderState.value = value
+                    },
+                    modifier = Modifier.padding(vertical = 5.dp)
                 )
             }
         }

@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -533,7 +532,10 @@ private fun EmotionDegreeRangePanel(
         if (sliderState.startValue != range.first.toFloat() ||
             sliderState.endValue != range.last.toFloat()
         ) {
-            sliderState.applyDegreeRange(range)
+            sliderState.apply {
+                startValue = range.first.toFloat()
+                endValue = range.last.toFloat()
+            }
         }
     }
 
@@ -577,7 +579,10 @@ private fun EmotionDegreeRangePanel(
                             .coerceIn(startDegree, MAX_EMOTION_DEGREE)
 
                         // 修改滑块状态
-                        sliderState.applyDegreeRange(startDegree..endDegree)
+                        sliderState.apply {
+                            startValue = startDegree.toFloat()
+                            endValue = endDegree.toFloat()
+                        }
 
                         // 触发回调
                         if (range.first != startDegree || range.last != endDegree) {
@@ -608,21 +613,6 @@ private fun EmotionDegreeRangePanel(
             }
         }
     }
-}
-
-/**
- * 把等级范围写回滑条状态。
- *
- * 状态的 `startValue` / `endValue` 设置器会各自用另一个端点的旧值做夹取，
- * 直接按顺序写会在「整体平移」或「两端一起跳到同一侧」时被旧值卡住，
- * 因此先把上限临时放到最大，再依次写入下限与上限。
- *
- * @param range 要写入的等级范围（闭区间）
- */
-private fun RangeSliderState.applyDegreeRange(range: IntRange) {
-    endValue = MAX_EMOTION_DEGREE.toFloat()
-    startValue = range.first.toFloat()
-    endValue = range.last.toFloat()
 }
 
 /**
