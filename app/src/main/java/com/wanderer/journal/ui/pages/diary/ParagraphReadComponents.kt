@@ -312,29 +312,26 @@ fun JumpPositionDialog(
 /**
  * 读日记模式的段落筛选对话框：情绪标签、媒体与地理位置。
  *
- * 情绪标签部分：白名单内的标签以勾选状态显示；点按标签本体弹出只作用于该标签的悬浮
- * 等级范围滑条（闭区间，可调上下限），点按标签尾部的 ✕ 把标签移出白名单。
- *
- * @param filter 当前的筛选条件
+ * @param initialFilter 当前的筛选条件
  * @param emotionTags 全量情绪标签
- * @param onFilterChange 筛选条件变更回调
- * @param onDismiss 对话框消失回调
+ * @param onDismiss 对话框消失回调，传递修改后的过滤条件
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParagraphFilterSheet(
-    filter: ParagraphFilter,
+    initialFilter: ParagraphFilter,
     emotionTags: List<ParagraphEmotion>,
-    onFilterChange: (ParagraphFilter) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: (ParagraphFilter) -> Unit
 ) {
+    var filter by remember { mutableStateOf(initialFilter) }
+
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onDismiss(filter) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = { BottomSheetDefaults.DragHandle() }
@@ -382,19 +379,15 @@ fun ParagraphFilterSheet(
                             emotion = emotion,
                             degreeRange = filter.emotionWhiteList[emotion.emotionId],
                             onDegreeRangeChange = { range ->
-                                onFilterChange(
-                                    filter.copy(
-                                        emotionWhiteList = filter.emotionWhiteList +
-                                                (emotion.emotionId to range)
-                                    )
+                                filter = filter.copy(
+                                    emotionWhiteList = filter.emotionWhiteList +
+                                            (emotion.emotionId to range)
                                 )
                             },
                             onRemove = {
-                                onFilterChange(
-                                    filter.copy(
-                                        emotionWhiteList = filter.emotionWhiteList -
-                                                emotion.emotionId
-                                    )
+                                filter = filter.copy(
+                                    emotionWhiteList = filter.emotionWhiteList -
+                                            emotion.emotionId
                                 )
                             }
                         )
@@ -422,13 +415,13 @@ fun ParagraphFilterSheet(
             ) {
                 FilterChip(
                     selected = filter.mediaRequired,
-                    onClick = { onFilterChange(filter.copy(mediaRequired = !filter.mediaRequired)) },
+                    onClick = { filter = filter.copy(mediaRequired = !filter.mediaRequired) },
                     label = { Text(text = stringResource(R.string.media)) }
                 )
                 FilterChip(
                     selected = filter.locationRequired,
                     onClick = {
-                        onFilterChange(filter.copy(locationRequired = !filter.locationRequired))
+                        filter = filter.copy(locationRequired = !filter.locationRequired)
                     },
                     label = { Text(text = stringResource(R.string.include_location)) }
                 )
@@ -660,7 +653,11 @@ private class AboveAnchorPopupPositionProvider(
         } else {
             // 上方放不下时改放到标签下方，同样不越出窗口
             (anchorBounds.bottom + gapPx)
-                .coerceAtMost((windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx))
+                .coerceAtMost(
+                    (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(
+                        marginPx
+                    )
+                )
         }
         return IntOffset(x, y)
     }

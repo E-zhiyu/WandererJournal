@@ -436,10 +436,12 @@ fun ParagraphScreen(
     // 过滤对话框
     if (showFilterSheet) {
         ParagraphFilterSheet(
-            filter = filter,
+            initialFilter = filter,
             emotionTags = emotionTags,
-            onFilterChange = { paragraphViewModel.setFilter(it) },
-            onDismiss = { showFilterSheet = false }
+            onDismiss = {
+                showFilterSheet = false
+                paragraphViewModel.setFilter(it)
+            }
         )
     }
 
