@@ -39,6 +39,30 @@ data class ParagraphEmotion(
     val displayText: String get() = "$name ${degreeToRoman(degree)}"
 }
 
+/** 情绪强度等级的最小值 */
+const val MIN_EMOTION_DEGREE: Int = 1
+
+/** 情绪强度等级的最大值 */
+const val MAX_EMOTION_DEGREE: Int = 5
+
+/**
+ * 情绪标签默认的等级范围：覆盖全部等级。
+ *
+ * 新建白名单条目时使用，用户可在筛选对话框中用悬浮滑条收窄。
+ */
+val DefaultEmotionDegreeRange: IntRange = MIN_EMOTION_DEGREE..MAX_EMOTION_DEGREE
+
+/**
+ * 将情绪等级范围规范化为「下限不大于上限」的闭区间。
+ *
+ * 正常情况下范围的 `first` 不会大于 `last`，这里兜底处理反向构造出的空区间
+ * （例如 `5..1`），避免查询时把上下限写反。
+ *
+ * @return 规范化后的等级范围
+ */
+fun IntRange.normalizedDegreeRange(): IntRange =
+    if (first <= last) this else last..first
+
 /**
  * 将情绪强度等级转换为罗马数字。
  *
@@ -116,7 +140,7 @@ fun List<ParagraphDisplay>.withDateSeparators(): List<ParagraphListEntry> {
  *
  * @property keyword 搜索关键词（多个关键词用空格隔开）
  * @property andMode 多词搜索是否为「同时出现」模式
- * @property emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的最低等级）
+ * @property emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的等级范围，闭区间 `first..last`）
  * @property mediaRequired 是否只显示带有媒体的段落
  * @property locationRequired 是否只显示带有位置的段落
  * @property showHiddenParagraph 是否显示被隐藏的段落
@@ -125,7 +149,7 @@ fun List<ParagraphDisplay>.withDateSeparators(): List<ParagraphListEntry> {
 data class ParagraphFilter(
     val keyword: String = "",
     val andMode: Boolean = true,
-    val emotionWhiteList: Map<Long, Int> = emptyMap(),
+    val emotionWhiteList: Map<Long, IntRange> = emptyMap(),
     val mediaRequired: Boolean = false,
     val locationRequired: Boolean = false,
     val showHiddenParagraph: Boolean = false,
@@ -185,42 +209,6 @@ enum class ParagraphAttachmentTab(
     EMOTION(R.string.emotion_tag, R.drawable.outline_mood_24),
     PRIVACY(R.string.privacy_type, R.drawable.outline_security_24),
     DATE_TIME(R.string.date_time, R.drawable.outline_date_range_24)
-}
-
-/**
- * 判断段落是否符合筛选条件。
- *
- * 说明：这是在已加载的段落上做的内存过滤，属于过渡实现。段落数量很多时会有性能开销，
- * 正式版本应改为数据库查询（参见 `ParagraphService` 中的搜索位置查询）。
- *
- * @param filter 筛选条件
- * @return 是否符合筛选条件
- */
-internal fun ParagraphDisplay.matches(filter: ParagraphFilter): Boolean {
-    // 关键词（多词搜索）
-    if (filter.keyword.isNotBlank()) {
-        val keywords = filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        if (keywords.isNotEmpty()) {
-            val matched = keywords.map { keyword -> content.contains(keyword, ignoreCase = true) }
-            val keywordMatched = if (filter.andMode) matched.all { it } else matched.any { it }
-            if (!keywordMatched) return false
-        }
-    }
-
-    // 情绪标签
-    if (filter.emotionWhiteList.isNotEmpty()) {
-        val emotionMatched = this.emotions.any { emotion ->
-            val requiredDegree = filter.emotionWhiteList[emotion.emotionId] ?: return@any false
-            emotion.degree >= requiredDegree
-        }
-        if (!emotionMatched) return false
-    }
-
-    // 媒体与位置
-    if (filter.mediaRequired && mediaUris.isEmpty()) return false
-    if (filter.locationRequired && location == null) return false
-
-    return true
 }
 
 // ---------------------------------------------------------------------------------------------

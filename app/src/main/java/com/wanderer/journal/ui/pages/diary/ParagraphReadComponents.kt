@@ -1,7 +1,10 @@
 package com.wanderer.journal.ui.pages.diary
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -9,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,34 +27,55 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.ui.components.PressableCard
+import kotlin.math.roundToInt
+
+/** 情绪等级范围悬浮面板的宽度 */
+private val EmotionRangePanelWidth = 300.dp
+
+/** 情绪等级范围悬浮面板与窗口边缘的最小间距 */
+private val EmotionRangePanelMargin = 16.dp
 
 /**
  * 读日记模式顶部的搜索框。
@@ -286,6 +312,9 @@ fun JumpPositionDialog(
 /**
  * 读日记模式的段落筛选对话框：情绪标签、媒体与地理位置。
  *
+ * 情绪标签部分：白名单内的标签以勾选状态显示；点按标签本体弹出只作用于该标签的悬浮
+ * 等级范围滑条（闭区间，可调上下限），点按标签尾部的 ✕ 把标签移出白名单。
+ *
  * @param filter 当前的筛选条件
  * @param emotionTags 全量情绪标签
  * @param onFilterChange 筛选条件变更回调
@@ -349,64 +378,28 @@ fun ParagraphFilterSheet(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     emotionTags.forEach { emotion ->
-                        val selected = filter.emotionWhiteList.containsKey(emotion.emotionId)
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                val whiteList = filter.emotionWhiteList.toMutableMap()
-                                if (selected) {
-                                    whiteList.remove(emotion.emotionId)
-                                } else {
-                                    whiteList[emotion.emotionId] = 1
-                                }
-                                onFilterChange(filter.copy(emotionWhiteList = whiteList))
+                        ParagraphEmotionFilterChip(
+                            emotion = emotion,
+                            degreeRange = filter.emotionWhiteList[emotion.emotionId],
+                            onDegreeRangeChange = { range ->
+                                onFilterChange(
+                                    filter.copy(
+                                        emotionWhiteList = filter.emotionWhiteList +
+                                                (emotion.emotionId to range)
+                                    )
+                                )
                             },
-                            label = { Text(text = emotion.name) }
+                            onRemove = {
+                                onFilterChange(
+                                    filter.copy(
+                                        emotionWhiteList = filter.emotionWhiteList -
+                                                emotion.emotionId
+                                    )
+                                )
+                            }
                         )
                     }
                 }
-            }
-
-            // 情绪等级下限
-            if (filter.emotionWhiteList.isNotEmpty()) {
-                val minDegree = filter.emotionWhiteList.values.minOrNull() ?: 1
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = Interval.DefaultPadding,
-                            end = Interval.DefaultPadding,
-                            top = 12.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.min_emotion_degree),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = degreeToRoman(minDegree),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Slider(
-                    state = rememberSliderState(
-                        value = minDegree.toFloat(),
-                        steps = 3,
-                        trackRange = 1f..5f
-                    ),
-                    onValueChange = { value ->
-                        val degree = value.toInt().coerceIn(1, 5)
-                        onFilterChange(
-                            filter.copy(
-                                emotionWhiteList = filter.emotionWhiteList.mapValues { degree }
-                            )
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = Interval.DefaultPadding)
-                )
             }
 
             // 其他筛选条件
@@ -443,3 +436,226 @@ fun ParagraphFilterSheet(
         }
     }
 }
+
+/**
+ * 情绪标签的筛选 Chip。
+ *
+ * 交互约定：
+ * - 标签已在白名单内时处于勾选状态（展开对话框即可看到之前的勾选结果）；
+ * - 点按标签本体：不在白名单时先以「I ~ V」加入白名单并弹出等级范围滑条，
+ *   已在白名单时切换悬浮滑条的展开/收起；
+ * - 点按标签尾部的 ✕ 才把标签移出白名单（勾选随之取消）。
+ *
+ * @param emotion 情绪标签
+ * @param degreeRange 该标签当前的等级范围，null 表示不在白名单内
+ * @param onDegreeRangeChange 等级范围变更回调
+ * @param onRemove 移出白名单回调
+ */
+@Composable
+private fun ParagraphEmotionFilterChip(
+    emotion: ParagraphEmotion,
+    degreeRange: IntRange?,
+    onDegreeRangeChange: (IntRange) -> Unit,
+    onRemove: () -> Unit
+) {
+    var sliderVisible by remember(emotion.emotionId) { mutableStateOf(false) }
+
+    val density = LocalDensity.current
+    val anchorGapPx = with(density) { 6.dp.roundToPx() }
+    val windowMarginPx = with(density) { 8.dp.roundToPx() }
+
+    Box {
+        FilterChip(
+            selected = degreeRange != null,
+            onClick = {
+                if (degreeRange == null) {
+                    // 勾选：先给一个覆盖全部等级的默认范围，再让用户用滑条收窄
+                    onDegreeRangeChange(DefaultEmotionDegreeRange)
+                    sliderVisible = true
+                } else {
+                    sliderVisible = !sliderVisible
+                }
+            },
+            label = { Text(text = emotion.name) },
+            trailingIcon = if (degreeRange != null) {
+                {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.remove_emotion_filter),
+                        modifier = Modifier
+                            .size(FilterChipDefaults.IconSize)
+                            .clip(CircleShape)
+                            .clickable {
+                                sliderVisible = false
+                                onRemove()
+                            }
+                    )
+                }
+            } else {
+                null
+            }
+        )
+
+        // 悬浮滑条：贴着当前标签的上方弹出，只调控这个标签自己的等级范围
+        if (sliderVisible && degreeRange != null) {
+            Popup(
+                popupPositionProvider = remember(anchorGapPx, windowMarginPx) {
+                    AboveAnchorPopupPositionProvider(anchorGapPx, windowMarginPx)
+                },
+                onDismissRequest = { sliderVisible = false },
+                properties = PopupProperties(focusable = true)
+            ) {
+                EmotionDegreeRangePanel(
+                    emotionName = emotion.name,
+                    degreeRange = degreeRange,
+                    onDegreeRangeChange = onDegreeRangeChange
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 单个情绪标签的等级范围调控面板（悬浮在标签上方）。
+ *
+ * 滑条为双滑块，框定一个闭区间；两端重合时可以只保留某一个等级（例如只保留等级 V）。
+ *
+ * @param emotionName 情绪标签名称
+ * @param degreeRange 当前的等级范围
+ * @param onDegreeRangeChange 等级范围变更回调
+ */
+@Composable
+private fun EmotionDegreeRangePanel(
+    emotionName: String,
+    degreeRange: IntRange,
+    onDegreeRangeChange: (IntRange) -> Unit
+) {
+    val range = degreeRange.normalizedDegreeRange()
+    val sliderState = rememberRangeSliderState(
+        startValue = range.first.toFloat(),
+        endValue = range.last.toFloat(),
+        steps = MAX_EMOTION_DEGREE - MIN_EMOTION_DEGREE - 1,
+        trackRange = MIN_EMOTION_DEGREE.toFloat()..MAX_EMOTION_DEGREE.toFloat()
+    )
+
+    // 范围在外部被改动（重新打开面板、清除筛选等）时，让滑块回到与数值一致的位置
+    LaunchedEffect(range) {
+        if (sliderState.startValue != range.first.toFloat() ||
+            sliderState.endValue != range.last.toFloat()
+        ) {
+            sliderState.applyDegreeRange(range)
+        }
+    }
+
+    // 面板宽度以窗口宽度为约束：窄屏上收窄，避免被窗口边缘裁切
+    BoxWithConstraints {
+        val panelWidth = minOf(EmotionRangePanelWidth, maxWidth - EmotionRangePanelMargin * 2)
+
+        Surface(
+            shape = RoundedCornerShape(Radius.Medium),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(panelWidth)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = emotionName,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "${degreeToRoman(range.first)} ~ ${degreeToRoman(range.last)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                RangeSlider(
+                    state = sliderState,
+                    onValueChange = { values ->
+                        val startDegree = values.start.roundToInt()
+                            .coerceIn(MIN_EMOTION_DEGREE, MAX_EMOTION_DEGREE)
+                        val endDegree = values.endInclusive.roundToInt()
+                            .coerceIn(startDegree, MAX_EMOTION_DEGREE)
+
+                        // 修改滑块状态
+                        sliderState.applyDegreeRange(startDegree..endDegree)
+
+                        // 触发回调
+                        if (range.first != startDegree || range.last != endDegree) {
+                            onDegreeRangeChange(startDegree..endDegree)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = stringResource(
+                        R.string.emotion_degree_range_helper,
+                        degreeToRoman(range.first),
+                        degreeToRoman(range.last)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 把等级范围写回滑条状态。
+ *
+ * 状态的 `startValue` / `endValue` 设置器会各自用另一个端点的旧值做夹取，
+ * 直接按顺序写会在「整体平移」或「两端一起跳到同一侧」时被旧值卡住，
+ * 因此先把上限临时放到最大，再依次写入下限与上限。
+ *
+ * @param range 要写入的等级范围（闭区间）
+ */
+private fun RangeSliderState.applyDegreeRange(range: IntRange) {
+    endValue = MAX_EMOTION_DEGREE.toFloat()
+    startValue = range.first.toFloat()
+    endValue = range.last.toFloat()
+}
+
+/**
+ * 悬浮面板的位置计算：把面板底边贴在锚点（情绪标签）上方。
+ *
+ * 左右方向以锚点中心对齐，并限制在窗口可视区域内；上方空间不足时退化为贴在锚点下方。
+ *
+ * @param gapPx 面板与锚点之间的间距（像素）
+ * @param marginPx 面板与窗口边缘的最小间距（像素）
+ */
+private class AboveAnchorPopupPositionProvider(
+    private val gapPx: Int,
+    private val marginPx: Int
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
+        val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(marginPx, maxX)
+
+        val above = anchorBounds.top - popupContentSize.height - gapPx
+        val y = if (above >= marginPx) {
+            above
+        } else {
+            // 上方放不下时改放到标签下方，同样不越出窗口
+            (anchorBounds.bottom + gapPx)
+                .coerceAtMost((windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx))
+        }
+        return IntOffset(x, y)
+    }
+}
+

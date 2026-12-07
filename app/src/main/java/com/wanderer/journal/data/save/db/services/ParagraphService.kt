@@ -188,14 +188,14 @@ object ParagraphService {
      * 获取搜索参数
      *
      * @param keywordList      搜索关键词列表
-     * @param emotionWhiteList 情绪标签白名单
+     * @param emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的等级范围，闭区间 `first..last`）
      * @param sql              SQL 语句构建器
      * @param isAndMode        多词搜索模式是否为“与”模式
      * @return 匹配 SQL 中参数通配符的参数列表
      */
     private fun getSearchArgs(
         keywordList: List<String>?,
-        emotionWhiteList: Map<Long, Int>?,
+        emotionWhiteList: Map<Long, IntRange>?,
         sql: StringBuilder,
         isAndMode: Boolean,
     ): List<Any> {
@@ -226,14 +226,15 @@ object ParagraphService {
             sql.append(")")
         }
 
-        // 动态拼接情绪标签过滤
+        // 动态拼接情绪标签过滤：等级落在闭区间 [下限, 上限] 内才算命中
         val useEmotionFilter = !emotionWhiteList.isNullOrEmpty()
         if (useEmotionFilter) {
             sql.append(" AND EXISTS (SELECT 1 FROM emotionParagraphCrossRef ref WHERE ref.paragraphId = p.paragraphId AND (")
             emotionWhiteList.entries.forEachIndexed { index, entry ->
-                sql.append("(ref.emotionId = ? AND ref.degree >= ?)")
-                args.add(entry.key)   // emotionId
-                args.add(entry.value) // 最低等级阈值
+                sql.append("(ref.emotionId = ? AND ref.degree BETWEEN ? AND ?)")
+                args.add(entry.key)                  // emotionId
+                args.add(entry.value.first)          // 等级下限
+                args.add(entry.value.last)           // 等级上限
                 if (index < emotionWhiteList.size - 1) sql.append(" OR ")
             }
             sql.append("))")

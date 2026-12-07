@@ -298,7 +298,8 @@
     <string name="toggle_write_mode">切换到写日记</string>
     <string name="paragraph_content_hidden">内容已隐藏，点击查看</string>
     <string name="emotion_degree">情绪强度</string>
-    <string name="min_emotion_degree">情绪等级不低于</string>
+    <string name="remove_emotion_filter">移出情绪标签筛选</string>
+    <string name="emotion_degree_range_helper">闭区间：只显示该标签等级在 %1$s ~ %2$s 之间的段落（含两端）</string>
     <string name="no_emotion_tag_selected">还没有选择情绪标签</string>
     <string name="no_media_selected">还没有添加媒体文件</string>
     <string name="media_selected_count">已选择 %1$d 个媒体文件</string>
