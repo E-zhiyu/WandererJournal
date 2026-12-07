@@ -278,7 +278,6 @@ fun ParagraphScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // 沉浸式导航栏适配
         topBar = {
             ParagraphTopBar(
                 mode = mode,
@@ -304,7 +303,7 @@ fun ParagraphScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (mode.isRead) {
