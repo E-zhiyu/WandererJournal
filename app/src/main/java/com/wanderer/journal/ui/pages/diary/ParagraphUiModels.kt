@@ -202,9 +202,7 @@ data class ParagraphAttachment(
     val isEmpty: Boolean
         get() = mediaUris.isEmpty() &&
                 emotions.isEmpty() &&
-                privacyType == ParagraphPrivacyType.PUBLIC &&
-                date == null &&
-                time == null
+                privacyType == ParagraphPrivacyType.PUBLIC
 }
 
 /**
