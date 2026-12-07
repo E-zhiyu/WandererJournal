@@ -268,7 +268,6 @@ fun ParagraphCard(
                         text = paragraph.location ?: "",
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.outline,
-                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
