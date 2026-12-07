@@ -67,15 +67,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * 段落界面。
- *
- * 读日记与写日记两种模式合并到同一个界面中：
- * - 读日记模式：搜索日记内容，并按情绪标签、媒体与地理位置筛选段落后跳转；
- * - 写日记模式：显示贴在键盘上方的输入框，段落附属数据（媒体、情绪标签、隐私类别、
- *   日期与时间）收纳在通过输入框左侧「链接」按钮呼出的底部对话框中。
- *
- * 说明：界面本身是纯展示的，数据由 [ParagraphRoute] 从 [ParagraphViewModel] 收集后传入。
- * 写日记方向（保存段落、移动媒体、写入情绪标签等）尚未接入。
+ * 段落界面（读写二合一）。
  *
  * @param onNavigateBack 返回回调
  * @param enterDate 进入界面时对应的日记日期
