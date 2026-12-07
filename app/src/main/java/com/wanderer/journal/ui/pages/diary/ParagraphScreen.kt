@@ -192,17 +192,11 @@ fun ParagraphScreen(
         filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
     }
 
-    // 进入写日记模式后定位到进入日期附近的段落：写日记总是围绕当前日期，
-    // 从读模式切过来时列表可能还停在很旧的段落上。读模式保持从最早开始，与旧界面一致
-    var pendingWriteScroll by remember { mutableStateOf(initialMode.isWrite) }
-    LaunchedEffect(mode) {
-        if (mode.isWrite) pendingWriteScroll = true
-    }
-    LaunchedEffect(pendingWriteScroll, isLoading, entries.size) {
-        if (!pendingWriteScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
-        pendingWriteScroll = false
-        val index = entries.indexOfLast {
-            it is ParagraphListEntry.Item && !it.paragraph.date.isAfter(enterDate)
+    // 进入界面时的初始位置滚动
+    LaunchedEffect(isLoading, entries.size) {
+        if ( isLoading || entries.isEmpty()) return@LaunchedEffect
+        val index = entries.indexOfFirst {
+            it is ParagraphListEntry.Separator && !it.date.isBefore(enterDate)
         }
         listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
     }
@@ -215,12 +209,13 @@ fun ParagraphScreen(
     /**
      * 把指定段落滚动到可见位置。
      */
+    // TODO:先瞬间滚动到附近，然后再平滑滚动
     val scrollToParagraph: (Long) -> Unit = { paragraphId ->
         val index = entries.indexOfFirst {
             it is ParagraphListEntry.Item && it.paragraph.paragraphId == paragraphId
         }
         if (index >= 0) {
-            scope.launch { listState.animateScrollToItem(index) }
+            scope.launch { listState.scrollToItem(index) }
         }
     }
 
