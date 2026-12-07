@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,14 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +53,7 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.PressableCard
 import java.time.LocalDate
+import kotlin.math.min
 
 /**
  * 段落列表。
@@ -286,35 +286,53 @@ fun ParagraphCard(
 }
 
 /**
- * 段落的媒体预览列表。
+ * 段落的媒体预览网格。
+ *
+ * 说明：该网格位于 `LazyColumn` 的列表项内部，自身不参与滚动。垂直可滚动的组件
+ * （`LazyVerticalGrid`、`LazyColumn` 等）放进列表项后会被以无限大的最大高度测量，
+ * 从而抛出「measured with an infinity maximum height constraints」异常。
+ *
+ * 因此这里不再使用惰性网格，而是用 `Row`/`Column` 手动分行：
+ * - 每行最多 3 个（媒体数量少于 3 时按实际数量分列）；
+ * - 单元格用 `weight(1f)` 均分行宽，随卡片宽度自适应；
+ * - 用 `aspectRatio(1f)` 让高度由宽度推导，得到正方形缩略图；
+ * - 最后一行数量不足时补空位，保证单元格宽度与上方各行一致。
  *
  * @param uris 媒体文件的 Uri 列表，空字符串表示占位预览
  */
 @Composable
 private fun ParagraphMediaPreview(uris: List<String>) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(count = uris.size) { index ->
-            val uri = uris[index]
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(Radius.Medium))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                contentAlignment = Alignment.Center
+    if (uris.isEmpty()) return
+
+    val columns = min(3, uris.size)
+    val gap = Interval.AdjacentPadding
+    val shape = RoundedCornerShape(Radius.Large)
+
+    // TODO:媒体圆角需要动态调整
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(gap)
+    ) {
+        uris.chunked(columns).forEach { rowUris ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap)
             ) {
-                if (uri.isBlank()) {
-                    Icon(
-                        painter = painterResource(R.drawable.outline_perm_media_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.outline
-                    )
-                } else {
+                rowUris.forEach { uri ->
                     AsyncImage(
                         model = uri,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.preview_of_media_file),
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(shape),
+                        error = painterResource(R.drawable.outline_error_24)
                     )
+                }
+                // 最后一行不足 columns 个时用等宽空位占坑
+                repeat(columns - rowUris.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
