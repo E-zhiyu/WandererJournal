@@ -1,6 +1,8 @@
 package com.wanderer.journal.ui.pages.diary
 
 import android.content.res.Configuration
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -29,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -53,10 +58,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -106,10 +113,22 @@ fun ParagraphScreen(
     onClearSearchHistory: () -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel()
 ) {
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
+
+    // SnackBar显示
+    var snackMessage by remember { mutableStateOf<String?>(null) }
+    val snackHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackMessage) {
+        snackMessage?.let {
+            snackHostState.showSnackbar(it)
+            snackMessage = null
+        }
+    }
 
     // ---- 界面状态 ----
     var mode by remember { mutableStateOf(initialMode) }
@@ -276,8 +295,14 @@ fun ParagraphScreen(
         }
     }
 
+    // 文本资源
+    val biometricTitle = stringResource(R.string.show_private_paragraph)
+    val showHiddenParagraphMessage = stringResource(R.string.show_private_paragraph_message)
+    val hideHiddenParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackHostState) },
         topBar = {
             ParagraphTopBar(
                 mode = mode,
@@ -290,12 +315,43 @@ fun ParagraphScreen(
                 onOpenFilter = { showFilterSheet = true },
                 paragraphFilter = filter,
                 onToggleParagraphVisibility = {
-                    // TODO:需要身份验证
-                    paragraphViewModel.setFilter(
-                        filter.copy(
-                            showHiddenParagraph = it
+                    val toggleVisibility: (Boolean) -> Unit = { show ->
+                        paragraphViewModel.setFilter(
+                            filter.copy(
+                                showHiddenParagraph = show
+                            )
                         )
-                    )
+                        snackMessage = if (show) {
+                            showHiddenParagraphMessage
+                        } else {
+                            hideHiddenParagraphMessage
+                        }
+                    }
+
+                    if (!it) {
+                        toggleVisibility(false)
+                    } else if (activity != null) {
+                        BiometricHelper.showBiometricPrompt(
+                            title = biometricTitle,
+                            activity = activity,
+                            callback = object : BiometricPrompt.AuthenticationCallback() {
+                                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                    toggleVisibility(it)
+                                }
+
+                                override fun onAuthenticationError(
+                                    errorCode: Int,
+                                    errString: CharSequence
+                                ) {
+                                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE || errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+                                        toggleVisibility(true)
+                                    }
+                                }
+                            }
+                        )
+                    } else {
+                        toggleVisibility(true)
+                    }
                 }
             )
         }
@@ -579,12 +635,12 @@ private fun ParagraphTopBar(
                     if (paragraphFilter.showHiddenParagraph) {
                         Icon(
                             painter = painterResource(R.drawable.outline_visibility_24),
-                            contentDescription = stringResource(R.string.toggle_hidden_paragraph_visibility)
+                            contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
                         )
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.outline_visibility_off_24),
-                            contentDescription = stringResource(R.string.toggle_hidden_paragraph_visibility)
+                            contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
                         )
                     }
                 }

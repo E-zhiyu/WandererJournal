@@ -394,7 +394,6 @@ private fun SettingsContent(
                     } else {
                         BiometricHelper.showBiometricPrompt(
                             title = title,
-                            subTitle = "请验证您的身份",
                             activity = activity,
                             callback = object : BiometricPrompt.AuthenticationCallback() {
                                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
