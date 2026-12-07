@@ -2,7 +2,6 @@ package com.wanderer.journal.data.save.db.daos
 
 import android.location.Location
 import android.net.Uri
-import android.util.Pair
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
@@ -151,7 +150,7 @@ interface ParagraphDao {
      * @return 包含所有匹配位置的列表，支持 Flowable 响应式
      */
     @RawQuery(observedEntities = [ParagraphEntity::class, DiaryEntity::class])
-    fun getSearchMatchedParagraphIdsRaw(query: SupportSQLiteQuery): Flowable<List<Long>>
+    fun getSearchMatchedParagraphIdsRawFlow(query: SupportSQLiteQuery): Flow<List<Long>>
 
     /**
      * 查找某个段落的具体位置，用于在需要跳转到未加载的段落时获取绝对位置。
@@ -365,7 +364,7 @@ interface ParagraphDao {
     fun addParagraph(
         startDate: LocalDate,
         paragraph: ParagraphEntity?,
-        mediaUriList: List<Uri>,
+        mediaUriList: List<Uri>?,
         locationPair: Pair<Boolean, Location>?,
         isHiddenParagraphShown: Boolean,
         mediaDao: MediaDao?,
@@ -394,12 +393,14 @@ interface ParagraphDao {
         val paragraphId = insertParagraph(paragraph)
 
         // 插入新媒体
-        mediaDao.insertMedia(mediaUriList.map {
-            MediaEntity(
-                fileUri = it,
-                parentParagraphId = paragraphId
-            )
-        })
+        mediaUriList?.let {
+            mediaDao.insertMedia(it.map {
+                MediaEntity(
+                    fileUri = it,
+                    parentParagraphId = paragraphId
+                )
+            })
+        }
 
         // 插入位置信息
         if (locationPair != null) {

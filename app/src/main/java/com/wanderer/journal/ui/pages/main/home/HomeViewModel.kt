@@ -76,7 +76,7 @@ class HomeViewModel(
         _tips,              // String
         _error              // String?
     ) { startDate, counts, tip, error ->
-        val (startText, diffText) = formatStartDate(startDate)
+        val [startText, diffText] = formatStartDate(startDate)
         HomeUiState(
             startDateText = startText,
             dateDifferenceText = diffText,

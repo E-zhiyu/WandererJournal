@@ -230,10 +230,10 @@ fun ParagraphFilterSummary(
             )
         }
 
-        if (filter.onlyWithMedia) {
+        if (filter.mediaRequired) {
             FilterChip(
                 selected = true,
-                onClick = { onFilterChange(filter.copy(onlyWithMedia = false)) },
+                onClick = { onFilterChange(filter.copy(mediaRequired = false)) },
                 label = { Text(text = stringResource(R.string.media)) },
                 trailingIcon = {
                     Icon(
@@ -245,10 +245,10 @@ fun ParagraphFilterSummary(
             )
         }
 
-        if (filter.onlyWithLocation) {
+        if (filter.locationRequired) {
             FilterChip(
                 selected = true,
-                onClick = { onFilterChange(filter.copy(onlyWithLocation = false)) },
+                onClick = { onFilterChange(filter.copy(locationRequired = false)) },
                 label = { Text(text = stringResource(R.string.include_location)) },
                 trailingIcon = {
                     Icon(
@@ -527,14 +527,14 @@ fun ParagraphFilterSheet(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 FilterChip(
-                    selected = filter.onlyWithMedia,
-                    onClick = { onFilterChange(filter.copy(onlyWithMedia = !filter.onlyWithMedia)) },
+                    selected = filter.mediaRequired,
+                    onClick = { onFilterChange(filter.copy(mediaRequired = !filter.mediaRequired)) },
                     label = { Text(text = stringResource(R.string.media)) }
                 )
                 FilterChip(
-                    selected = filter.onlyWithLocation,
+                    selected = filter.locationRequired,
                     onClick = {
-                        onFilterChange(filter.copy(onlyWithLocation = !filter.onlyWithLocation))
+                        onFilterChange(filter.copy(locationRequired = !filter.locationRequired))
                     },
                     label = { Text(text = stringResource(R.string.include_location)) }
                 )

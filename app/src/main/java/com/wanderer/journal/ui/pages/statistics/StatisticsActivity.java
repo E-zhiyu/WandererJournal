@@ -141,22 +141,22 @@ public class StatisticsActivity extends AppCompatActivity {
                 AppearanceHelper.SMALL_CARD_RADIUS,
                 AppearanceHelper.MEDIUM_CARD_RADIUS
         );
-        disposable.add(ParagraphService.getDiaryLengthData(db)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribeOn(Schedulers.io())
-                .subscribe(
-                        diaryLength -> {
-                            int max = diaryLength.getMax();
-                            int avg = diaryLength.getAvg();
-
-                            String maxStr = max + "字";
-                            String avgStr = avg + "字";
-                            binding.maxCharacterCountText.setText(maxStr);
-                            binding.averageCharacterCountText.setText(avgStr);
-                        },
-                        e -> ExceptionHelper.showExceptionDialog(this, e)
-                )
-        );
+//        disposable.add(db.diaryDao().getDiaryLengthStatisticFlow(db)
+//                .observeOn(AndroidSchedulers.mainThread())
+//                .subscribeOn(Schedulers.io())
+//                .subscribe(
+//                        diaryLength -> {
+//                            int max = diaryLength.getMax();
+//                            int avg = diaryLength.getAvg();
+//
+//                            String maxStr = max + "字";
+//                            String avgStr = avg + "字";
+//                            binding.maxCharacterCountText.setText(maxStr);
+//                            binding.averageCharacterCountText.setText(avgStr);
+//                        },
+//                        e -> ExceptionHelper.showExceptionDialog(this, e)
+//                )
+//        );
 
         //记忆像素
         LocalDateTime now = LocalDateTime.now();

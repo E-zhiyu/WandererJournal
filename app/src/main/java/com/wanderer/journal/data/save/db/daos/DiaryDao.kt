@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.wanderer.journal.auxiliary.classes.DiaryLength
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
@@ -83,6 +84,20 @@ interface DiaryDao {
         start: LocalDate,
         end: LocalDate,
     ): Flow<List<DiaryLengthUnionModel>>
+
+    @Query(
+        """
+        WITH diary_lengths AS (
+            SELECT TOTAL(LENGTH(content)) AS length
+            FROM paragraphs
+            GROUP BY parentDiaryId
+        )
+        SELECT
+            COALESCE((SELECT MAX(length) FROM diary_lengths), 0) AS max,
+            COALESCE((SELECT AVG(length) FROM diary_lengths), 0) AS avg
+        """
+    )
+    fun getDiaryLengthStatisticFlow() : Flow<DiaryLength>
 
     /**
      * 查询指定日期之前（包括该日期）的所有日记的日期。

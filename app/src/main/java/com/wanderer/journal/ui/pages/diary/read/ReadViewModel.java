@@ -163,19 +163,20 @@ public class ReadViewModel extends ViewModel {
                     }
 
                     // 直接返回数据库查询的 Flowable，数据变化时会自动发射新结果
-                    return ParagraphService.getSearchMatchedParagraphPositionsFlowableInternal(
-                                    getValidKeywordList(filterConditions.keyword),
-                                    filterConditions.emotionWhiteList,
-                                    filterConditions.filterMedia,
-                                    filterConditions.filterLocation,
-                                    filterConditions.isHiddenShown,
-                                    filterConditions.isAndMode,
-                                    db
-                            )
-                            .flatMap(idList -> {
-                                filteredParagraphIdList = idList;
-                                return Flowable.just(idList);
-                            });
+//                    return ParagraphService.getSearchMatchedParagraphPositionsFlowableInternal(
+//                                    getValidKeywordList(filterConditions.keyword),
+//                                    filterConditions.emotionWhiteList,
+//                                    filterConditions.filterMedia,
+//                                    filterConditions.filterLocation,
+//                                    filterConditions.isHiddenShown,
+//                                    filterConditions.isAndMode,
+//                                    db
+//                            )
+//                            .flatMap(idList -> {
+//                                filteredParagraphIdList = idList;
+//                                return Flowable.just(idList);
+//                            });
+                    return Flowable.empty();
                 });
     }
 

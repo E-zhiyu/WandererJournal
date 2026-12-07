@@ -28,6 +28,7 @@ fun ParagraphRoute(
     searchHistoryViewModel: SearchHistoryViewModel = dsSearchHistoryViewModel()
 ) {
     val paragraphs by viewModel.paragraphs.collectAsStateWithLifecycle()
+    val filterMatchedParagraphIds by viewModel.filterMatchedParagraphIds.collectAsStateWithLifecycle()
     val emotionTags by viewModel.emotionTags.collectAsStateWithLifecycle()
     val commonRoles by viewModel.commonRoles.collectAsStateWithLifecycle()
     val roleGroups by viewModel.roleGroups.collectAsStateWithLifecycle()
@@ -38,6 +39,7 @@ fun ParagraphRoute(
         enterDate = enterDate,
         initialMode = initialMode,
         paragraphs = paragraphs.orEmpty(),
+        filterMatchedParagraphIds = filterMatchedParagraphIds,
         isLoading = paragraphs == null,
         emotionTags = emotionTags,
         searchHistory = searchHistory.diaryContentList.toList(),

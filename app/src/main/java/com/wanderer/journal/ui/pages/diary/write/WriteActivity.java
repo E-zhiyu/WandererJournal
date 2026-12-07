@@ -1478,32 +1478,32 @@ public class WriteActivity extends AppCompatActivity {
                     //更新数据
                     WriteViewModel viewModel = new ViewModelProvider(this).get(WriteViewModel.class);
                     DiaryDb db = DiaryDb.getInstance(this);
-                    disposable.add(ParagraphService.modifyCreateTime(
-                                            paragraph.getParagraphId(),
-                                            startDate,
-                                            newTime,
-                                            viewModel.isHiddenParagraphShown(),
-                                            db
-                                    )
-                                    .observeOn(AndroidSchedulers.mainThread())
-                                    .subscribeOn(Schedulers.io())
-                                    .subscribe(
-                                            pos -> {
-                                                Log.i(LogTags.WRITE_ACTIVITY.n(), "段落创建时间修改成功");
-                                                Toast.makeText(
-                                                        this,
-                                                        "段落创建时间修改成功",
-                                                        Toast.LENGTH_SHORT
-                                                ).show();
-
-                                                scrollPosition.set(pos);
-                                            },
-                                            throwable -> {
-                                                ExceptionHelper.showExceptionDialog(this, throwable);
-                                                Log.e(LogTags.WRITE_ACTIVITY.n(), "段落创建时间修改失败");
-                                            }
-                                    )
-                    );
+//                    disposable.add(ParagraphService.modifyCreateTime(
+//                                            paragraph.getParagraphId(),
+//                                            startDate,
+//                                            newTime,
+//                                            viewModel.isHiddenParagraphShown(),
+//                                            db
+//                                    )
+//                                    .observeOn(AndroidSchedulers.mainThread())
+//                                    .subscribeOn(Schedulers.io())
+//                                    .subscribe(
+//                                            pos -> {
+//                                                Log.i(LogTags.WRITE_ACTIVITY.n(), "段落创建时间修改成功");
+//                                                Toast.makeText(
+//                                                        this,
+//                                                        "段落创建时间修改成功",
+//                                                        Toast.LENGTH_SHORT
+//                                                ).show();
+//
+//                                                scrollPosition.set(pos);
+//                                            },
+//                                            throwable -> {
+//                                                ExceptionHelper.showExceptionDialog(this, throwable);
+//                                                Log.e(LogTags.WRITE_ACTIVITY.n(), "段落创建时间修改失败");
+//                                            }
+//                                    )
+//                    );
                 }
         );
     }
@@ -1547,17 +1547,17 @@ public class WriteActivity extends AppCompatActivity {
                     viewModel.updateModifying(null);
 
                     //多线程删除段落
-                    disposable.add(ParagraphService.deleteParagraphAndMedia(paragraph, this)
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribeOn(Schedulers.io())
-                            .subscribe(() -> {
-                                Log.i(LogTags.WRITE_ACTIVITY.n(), "段落删除成功");
-                                Toast.makeText(this, "段落删除成功", Toast.LENGTH_SHORT).show();
-                            }, throwable -> {
-                                Log.e(LogTags.WRITE_ACTIVITY.n(), "段落删除失败");
-                                ExceptionHelper.showExceptionDialog(this, throwable);
-                            })
-                    );
+//                    disposable.add(ParagraphService.deleteParagraphAndMedia(paragraph, this)
+//                            .observeOn(AndroidSchedulers.mainThread())
+//                            .subscribeOn(Schedulers.io())
+//                            .subscribe(() -> {
+//                                Log.i(LogTags.WRITE_ACTIVITY.n(), "段落删除成功");
+//                                Toast.makeText(this, "段落删除成功", Toast.LENGTH_SHORT).show();
+//                            }, throwable -> {
+//                                Log.e(LogTags.WRITE_ACTIVITY.n(), "段落删除失败");
+//                                ExceptionHelper.showExceptionDialog(this, throwable);
+//                            })
+//                    );
                 })
                 .setNegativeButton("取消", null)
                 .show();

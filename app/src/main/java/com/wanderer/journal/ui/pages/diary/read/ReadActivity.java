@@ -945,32 +945,32 @@ public class ReadActivity extends AppCompatActivity {
                     LocalTime newTime = LocalTime.of(hour, minute);
 
                     DiaryDb db = DiaryDb.getInstance(this);
-                    disposable.add(db.diaryDao().getEarliestDiaryDateSingle()
-                            .flatMap(optional -> {
-                                LocalDate startDate = optional.orElseGet(LocalDate::now);
-                                ReadViewModel viewModel = new ViewModelProvider(this).get(ReadViewModel.class);
-                                FilterConditions conditions = viewModel.getFilterConditions();
-                                return ParagraphService.modifyCreateTime(
-                                        paragraph.getParagraphId(),
-                                        startDate,
-                                        newTime,
-                                        conditions.isHiddenShown,
-                                        db
-                                );
-                            })
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribeOn(Schedulers.io())
-                            .subscribe(
-                                    pos -> {
-                                        Log.i(LogTags.READ_ACTIVITY.n(), "段落时间修改成功");
-                                        Toast.makeText(this, "段落时间修改成功", Toast.LENGTH_SHORT).show();
-                                    },
-                                    throwable -> {
-                                        ExceptionHelper.showExceptionDialog(this, throwable);
-                                        Log.e(LogTags.READ_ACTIVITY.n(), "段落时间修改失败");
-                                    }
-                            )
-                    );
+//                    disposable.add(db.diaryDao().getEarliestDiaryDateSingle()
+//                            .flatMap(optional -> {
+//                                LocalDate startDate = optional.orElseGet(LocalDate::now);
+//                                ReadViewModel viewModel = new ViewModelProvider(this).get(ReadViewModel.class);
+//                                FilterConditions conditions = viewModel.getFilterConditions();
+//                                return ParagraphService.modifyCreateTime(
+//                                        paragraph.getParagraphId(),
+//                                        startDate,
+//                                        newTime,
+//                                        conditions.isHiddenShown,
+//                                        db
+//                                );
+//                            })
+//                            .observeOn(AndroidSchedulers.mainThread())
+//                            .subscribeOn(Schedulers.io())
+//                            .subscribe(
+//                                    pos -> {
+//                                        Log.i(LogTags.READ_ACTIVITY.n(), "段落时间修改成功");
+//                                        Toast.makeText(this, "段落时间修改成功", Toast.LENGTH_SHORT).show();
+//                                    },
+//                                    throwable -> {
+//                                        ExceptionHelper.showExceptionDialog(this, throwable);
+//                                        Log.e(LogTags.READ_ACTIVITY.n(), "段落时间修改失败");
+//                                    }
+//                            )
+//                    );
                 }
         );
     }
@@ -1069,22 +1069,22 @@ public class ReadActivity extends AppCompatActivity {
      * @param paragraph 待删除的段落实例
      */
     private void deleteParagraph(ParagraphEntity paragraph) {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.delete_paragraph)
-                .setMessage("此操作将删除该段落，确定继续吗？")
-                .setPositiveButton("确定", (dialogInterface, i) -> disposable.add(ParagraphService.deleteParagraphAndMedia(paragraph, this)
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribeOn(Schedulers.io())
-                        .subscribe(() -> {
-                            Log.i(LogTags.READ_ACTIVITY.n(), "段落删除成功");
-                            Toast.makeText(this, "段落删除成功", Toast.LENGTH_SHORT).show();
-                        }, throwable -> {
-                            Log.e(LogTags.READ_ACTIVITY.n(), "段落删除失败");
-                            ExceptionHelper.showExceptionDialog(this, throwable);
-                        })
-                ))
-                .setNegativeButton("取消", null)
-                .show();
+//        new MaterialAlertDialogBuilder(this)
+//                .setTitle(R.string.delete_paragraph)
+//                .setMessage("此操作将删除该段落，确定继续吗？")
+//                .setPositiveButton("确定", (dialogInterface, i) -> disposable.add(ParagraphService.deleteParagraphAndMedia(paragraph, this)
+//                        .observeOn(AndroidSchedulers.mainThread())
+//                        .subscribeOn(Schedulers.io())
+//                        .subscribe(() -> {
+//                            Log.i(LogTags.READ_ACTIVITY.n(), "段落删除成功");
+//                            Toast.makeText(this, "段落删除成功", Toast.LENGTH_SHORT).show();
+//                        }, throwable -> {
+//                            Log.e(LogTags.READ_ACTIVITY.n(), "段落删除失败");
+//                            ExceptionHelper.showExceptionDialog(this, throwable);
+//                        })
+//                ))
+//                .setNegativeButton("取消", null)
+//                .show();
     }
 
     /**

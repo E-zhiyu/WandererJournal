@@ -117,30 +117,32 @@ fun List<ParagraphDisplay>.withDateSeparators(): List<ParagraphListEntry> {
  * @property keyword 搜索关键词（多个关键词用空格隔开）
  * @property andMode 多词搜索是否为「同时出现」模式
  * @property emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的最低等级）
- * @property onlyWithMedia 是否只显示带有媒体的段落
- * @property onlyWithLocation 是否只显示带有位置的段落
+ * @property mediaRequired 是否只显示带有媒体的段落
+ * @property locationRequired 是否只显示带有位置的段落
+ * @property showHiddenParagraph 是否显示被隐藏的段落
  */
 @Immutable
 data class ParagraphFilter(
     val keyword: String = "",
     val andMode: Boolean = true,
     val emotionWhiteList: Map<Long, Int> = emptyMap(),
-    val onlyWithMedia: Boolean = false,
-    val onlyWithLocation: Boolean = false
+    val mediaRequired: Boolean = false,
+    val locationRequired: Boolean = false,
+    val showHiddenParagraph: Boolean = false,
 ) {
     /** 是否设置了任意筛选条件 */
     val hasFilter: Boolean
         get() = keyword.isNotBlank() ||
                 emotionWhiteList.isNotEmpty() ||
-                onlyWithMedia ||
-                onlyWithLocation
+                mediaRequired ||
+                locationRequired
 
     /** 已启用的筛选条件数量（用于标题栏角标） */
     val conditionCount: Int
         get() = (if (keyword.isNotBlank()) 1 else 0) +
                 emotionWhiteList.size +
-                (if (onlyWithMedia) 1 else 0) +
-                (if (onlyWithLocation) 1 else 0)
+                (if (mediaRequired) 1 else 0) +
+                (if (locationRequired) 1 else 0)
 }
 
 /**
@@ -215,8 +217,8 @@ internal fun ParagraphDisplay.matches(filter: ParagraphFilter): Boolean {
     }
 
     // 媒体与位置
-    if (filter.onlyWithMedia && mediaUris.isEmpty()) return false
-    if (filter.onlyWithLocation && location == null) return false
+    if (filter.mediaRequired && mediaUris.isEmpty()) return false
+    if (filter.locationRequired && location == null) return false
 
     return true
 }

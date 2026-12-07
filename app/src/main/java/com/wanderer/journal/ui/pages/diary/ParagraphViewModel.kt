@@ -12,12 +12,14 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.helpers.LocationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -38,9 +40,8 @@ private const val COMMON_ROLE_COUNT = 10
  * @param db 数据库实例
  */
 class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
-
-    /** 是否显示「从列表中隐藏」的段落，身份验证通过后由外部置为 true */
-    private val showHiddenParagraph = MutableStateFlow(false)
+    private val _paragraphFilter = MutableStateFlow(ParagraphFilter())   // 段落过滤器
+    val filter = _paragraphFilter.asStateFlow()
 
     /**
      * 段落列表。
@@ -48,14 +49,27 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      * 首次查询完成前为 `null`，界面据此显示加载状态，避免先闪一下空状态。
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val paragraphs: StateFlow<List<ParagraphDisplay>?> = showHiddenParagraph
-        .flatMapLatest { show -> db.paragraphDao().getAllParagraphFlow(show) }
+    val paragraphs: StateFlow<List<ParagraphDisplay>?> = _paragraphFilter
+        .flatMapLatest { db.paragraphDao().getAllParagraphFlow(it.showHiddenParagraph) }
         .map { models -> models.map { it.toDisplay() } }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null
+        )
+
+    /**
+     * 符合过滤条件的段落编号列表
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val filterMatchedParagraphIds: StateFlow<List<Long>> = _paragraphFilter
+        .flatMapLatest { ParagraphService.getFilterMatchedParagraphIdsFlow(it,db) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
         )
 
     /** 全量情绪标签，供筛选对话框与段落附属数据对话框使用 */
@@ -91,12 +105,12 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /**
-     * 设置「从列表中隐藏」的段落是否显示。
+     * 设置段落过滤器
      *
-     * @param show 是否显示被隐藏的段落
+     * @param filter 段落过滤器
      */
-    fun setShowHiddenParagraph(show: Boolean) {
-        showHiddenParagraph.value = show
+    fun setFilter(filter: ParagraphFilter) {
+        _paragraphFilter.value = filter
     }
 }
 

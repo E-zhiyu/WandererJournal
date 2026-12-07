@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
@@ -80,6 +81,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param enterDate 进入界面时对应的日记日期
  * @param initialMode 初始模式
  * @param paragraphs 待显示的段落
+ * @param filterMatchedParagraphIds 符合过滤条件的段落编号列表
  * @param isLoading 段落是否仍在首次加载中
  * @param emotionTags 全量情绪标签
  * @param searchHistory 搜索历史
@@ -98,6 +100,7 @@ fun ParagraphScreen(
     enterDate: LocalDate,
     initialMode: ParagraphMode = ParagraphMode.WRITE,
     paragraphs: List<ParagraphDisplay> = emptyList(),
+    filterMatchedParagraphIds: List<Long> = emptyList(),
     isLoading: Boolean = false,
     emotionTags: List<ParagraphEmotion> = emptyList(),
     searchHistory: List<String> = emptyList(),
@@ -108,7 +111,8 @@ fun ParagraphScreen(
     onPickFromAlbum: () -> Unit = {},
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
-    onClearSearchHistory: () -> Unit = {}
+    onClearSearchHistory: () -> Unit = {},
+    paragraphViewModel: ParagraphViewModel = paragraphViewModel()
 ) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -117,7 +121,6 @@ fun ParagraphScreen(
 
     // ---- 界面状态 ----
     var mode by remember { mutableStateOf(initialMode) }
-    var filter by remember { mutableStateOf(ParagraphFilter()) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
     var editingContent by remember { mutableStateOf<String?>(null) }
@@ -184,13 +187,10 @@ fun ParagraphScreen(
     }
 
     // ---- 列表内容 ----
-    // TODO(数据层)：筛选目前是内存过滤，正式实现应改为数据库查询
-    val filterMatchedParagraphs = remember(paragraphs, filter) {
-        if (!filter.hasFilter) paragraphs else paragraphs.filter { it.matches(filter) }
-    }
     val entries = rememberParagraphEntries(paragraphs)
 
     // 搜索关键词高亮
+    val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
     val highlightKeywords = remember(filter.keyword) {
         filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
     }
@@ -206,8 +206,8 @@ fun ParagraphScreen(
 
     // 匹配项跳转的下标
     var currentMatchIndex by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(filterMatchedParagraphs.size) {
-        currentMatchIndex = filterMatchedParagraphs.lastIndex
+    LaunchedEffect(filterMatchedParagraphIds.size) {
+        currentMatchIndex = filterMatchedParagraphIds.lastIndex
     }
 
     // 需要闪烁的段落 id；null 表示没有
@@ -216,7 +216,6 @@ fun ParagraphScreen(
     /**
      * 把指定段落滚动到可见位置。
      */
-    // TODO:先瞬间滚动到附近，然后再平滑滚动
     val scrollToParagraph: (Long) -> Unit = { paragraphId ->
         val index = entries.indexOfFirst {
             it is ParagraphListEntry.Item && it.paragraph.paragraphId == paragraphId
@@ -239,11 +238,11 @@ fun ParagraphScreen(
      * 在匹配项之间循环跳转。
      */
     val jumpToMatch: (Int) -> Unit = { step ->
-        if (filterMatchedParagraphs.isNotEmpty()) {
-            val size = filterMatchedParagraphs.size
+        if (filterMatchedParagraphIds.isNotEmpty()) {
+            val size = filterMatchedParagraphIds.size
             val next = ((currentMatchIndex + step) % size + size) % size
             currentMatchIndex = next
-            scrollToParagraph(filterMatchedParagraphs[next].paragraphId)
+            scrollToParagraph(filterMatchedParagraphIds[next])
         }
     }
 
@@ -311,7 +310,7 @@ fun ParagraphScreen(
                     // ---------------- 读日记模式 ----------------
                     ParagraphSearchHeader(
                         filter = filter,
-                        onFilterChange = { filter = it },
+                        onFilterChange = { paragraphViewModel.setFilter(it) },
                         searchHistory = searchHistory,
                         onClearHistory = onClearSearchHistory
                     )
@@ -319,7 +318,7 @@ fun ParagraphScreen(
                     ParagraphFilterSummary(
                         filter = filter,
                         emotionTags = emotionTags,
-                        onFilterChange = { filter = it }
+                        onFilterChange = { paragraphViewModel.setFilter(it) }
                     )
 
                     Box(modifier = Modifier.weight(1f)) {
@@ -354,7 +353,7 @@ fun ParagraphScreen(
                             ParagraphJumpPanel(
                                 modifier = Modifier.align(Alignment.BottomEnd),
                                 currentIndex = currentMatchIndex,
-                                totalCount = filterMatchedParagraphs.size,
+                                totalCount = filterMatchedParagraphIds.size,
                                 onJumpToPosition = { showJumpDialog = true },
                                 onPrevious = { jumpToMatch(-1) },
                                 onNext = { jumpToMatch(1) }
@@ -435,17 +434,17 @@ fun ParagraphScreen(
         }
     }
 
-    // ---------------- 底部弹窗与对话框 ----------------
-
+    // 过滤对话框
     if (showFilterSheet) {
         ParagraphFilterSheet(
             filter = filter,
             emotionTags = emotionTags,
-            onFilterChange = { filter = it },
+            onFilterChange = { paragraphViewModel.setFilter(it) },
             onDismiss = { showFilterSheet = false }
         )
     }
 
+    // 附属数据对话框
     if (showAttachmentSheet) {
         ParagraphAttachmentSheet(
             attachment = attachment,
@@ -458,6 +457,7 @@ fun ParagraphScreen(
         )
     }
 
+    // 角色对话框
     if (showRoleSheet) {
         RoleSelectSheet(
             commonRoles = commonRoles,
@@ -482,14 +482,15 @@ fun ParagraphScreen(
         )
     }
 
+    // 匹配的段落跳转对话框
     if (showJumpDialog) {
         JumpPositionDialog(
-            maxCount = filterMatchedParagraphs.size,
+            maxCount = filterMatchedParagraphIds.size,
             onDismiss = { showJumpDialog = false },
             onConfirm = { position ->
                 currentMatchIndex = position - 1
-                filterMatchedParagraphs.getOrNull(position - 1)
-                    ?.let { scrollToParagraph(it.paragraphId) }
+                filterMatchedParagraphIds.getOrNull(position - 1)
+                    ?.let { scrollToParagraph(it) }
             }
         )
     }
