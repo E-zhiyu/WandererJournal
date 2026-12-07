@@ -340,7 +340,6 @@ fun ParagraphFilterSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(bottom = Interval.DefaultPadding)
         ) {
             Text(
@@ -359,6 +358,7 @@ fun ParagraphFilterSheet(
                 modifier = Modifier.padding(start = Interval.DefaultPadding, bottom = 6.dp)
             )
 
+            // 情绪标签 Chip
             if (emotionTags.isEmpty()) {
                 Text(
                     text = stringResource(R.string.no_emotion_tag_selected),
@@ -371,8 +371,7 @@ fun ParagraphFilterSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = Interval.DefaultPadding),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     emotionTags.forEach { emotion ->
                         ParagraphEmotionFilterChip(
@@ -470,8 +469,8 @@ private fun ParagraphEmotionFilterChip(
                 }
             },
             label = { Text(text = emotion.name) },
-            trailingIcon = if (degreeRange != null) {
-                {
+            trailingIcon = {
+                if (degreeRange != null) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.remove_emotion_filter),
@@ -484,8 +483,6 @@ private fun ParagraphEmotionFilterChip(
                             }
                     )
                 }
-            } else {
-                null
             }
         )
 
@@ -587,7 +584,9 @@ private fun EmotionDegreeRangePanel(
                             onDegreeRangeChange(startDegree..endDegree)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp)
                 )
 
                 Text(
