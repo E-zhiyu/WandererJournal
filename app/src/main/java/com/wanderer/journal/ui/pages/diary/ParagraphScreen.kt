@@ -197,7 +197,7 @@ fun ParagraphScreen(
 
     // 进入界面时的初始位置滚动
     LaunchedEffect(isLoading, entries.size) {
-        if ( isLoading || entries.isEmpty()) return@LaunchedEffect
+        if (isLoading || entries.isEmpty()) return@LaunchedEffect
         val index = entries.indexOfFirst {
             it is ParagraphListEntry.Separator && !it.date.isBefore(enterDate)
         }
@@ -210,6 +210,9 @@ fun ParagraphScreen(
         currentMatchIndex = filterMatchedParagraphs.lastIndex
     }
 
+    // 需要闪烁的段落 id；null 表示没有
+    var flashParagraphId by remember { mutableStateOf<Long?>(null) }
+
     /**
      * 把指定段落滚动到可见位置。
      */
@@ -219,7 +222,16 @@ fun ParagraphScreen(
             it is ParagraphListEntry.Item && it.paragraph.paragraphId == paragraphId
         }
         if (index >= 0) {
-            scope.launch { listState.scrollToItem(index) }
+            scope.launch {
+                val firstVisible = listState.firstVisibleItemIndex
+                if (firstVisible < index - 5) {
+                    listState.scrollToItem(index - 5)
+                } else if (firstVisible > index + 5) {
+                    listState.scrollToItem(index + 5)
+                }
+                listState.animateScrollToItem(index)
+                flashParagraphId = paragraphId
+            }
         }
     }
 
@@ -324,6 +336,8 @@ fun ParagraphScreen(
                                     // 筛选时右下角会显示跳转面板，底部需要额外避让
                                     bottom = navigationBarsDp + if (filter.hasFilter) 176.dp else 24.dp
                                 ),
+                                flashParagraphId = flashParagraphId,
+                                onFlashFinished = { flashParagraphId = null },
                                 revealedParagraphIds = revealedParagraphIds,
                                 highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
@@ -367,6 +381,8 @@ fun ParagraphScreen(
                                     top = 8.dp,
                                     bottom = inputBarHeightDp + 8.dp
                                 ),
+                                flashParagraphId = flashParagraphId,
+                                onFlashFinished = { flashParagraphId = null },
                                 revealedParagraphIds = revealedParagraphIds,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
@@ -472,7 +488,8 @@ fun ParagraphScreen(
             onDismiss = { showJumpDialog = false },
             onConfirm = { position ->
                 currentMatchIndex = position - 1
-                filterMatchedParagraphs.getOrNull(position - 1)?.let { scrollToParagraph(it.paragraphId) }
+                filterMatchedParagraphs.getOrNull(position - 1)
+                    ?.let { scrollToParagraph(it.paragraphId) }
             }
         )
     }

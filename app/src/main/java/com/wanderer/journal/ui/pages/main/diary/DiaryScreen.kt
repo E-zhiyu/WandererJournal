@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -396,13 +395,14 @@ fun DiaryListItem(
                         text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek)
                             ?: "",
                         style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     // 富文本摘要
                     Text(
                         text = annotated,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = Color(0xFF888888),
+                        color = MaterialTheme.colorScheme.outline,
                         fontSize = 14.sp,
                     )
                 }

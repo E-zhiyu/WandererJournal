@@ -1,5 +1,7 @@
 package com.wanderer.journal.ui.pages.diary
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +23,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -74,6 +79,8 @@ fun ParagraphLazyList(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     revealedParagraphIds: Set<Long> = emptySet(),
     highlightKeywords: List<String> = emptyList(),
+    flashParagraphId: Long?,
+    onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
     onParagraphClick: (ParagraphDisplay) -> Unit = {}
 ) {
@@ -93,8 +100,9 @@ fun ParagraphLazyList(
                     paragraph = entry.paragraph,
                     contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
                             revealedParagraphIds.contains(entry.paragraph.paragraphId),
-                    // TODO:解决搜索文本高亮与角色高亮一样的BUG
                     highlightKeywords = highlightKeywords,
+                    shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
+                    onFlashFinished = onFlashFinished,
                     onClick = { onParagraphClick(entry.paragraph) },
                     onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
                 )
@@ -146,6 +154,8 @@ fun ParagraphCard(
     paragraph: ParagraphDisplay,
     contentVisible: Boolean,
     highlightKeywords: List<String> = emptyList(),
+    shouldFlash: Boolean,
+    onFlashFinished: () -> Unit,
     onClick: () -> Unit,
     onRevealContent: () -> Unit
 ) {
@@ -153,9 +163,25 @@ fun ParagraphCard(
     val roleHighlightColor = colorScheme.primary
     val searchHighlightColor = colorScheme.error
 
+    // 闪烁强度：0f = 正常，0.8f = 高亮峰值
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(shouldFlash, paragraph.paragraphId) {
+        if (shouldFlash) {
+            // 闪烁动画
+            flash.animateTo(1f, tween(280))
+            flash.animateTo(0f, tween(280))
+            onFlashFinished()
+        }
+    }
+
+    // 闪烁颜色
+    val baseColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val flashColor = MaterialTheme.colorScheme.secondaryContainer
+    val animatedColor = lerp(baseColor, flashColor, flash.value)
+
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
     val annotatedContent =
-        remember(paragraph.content, roleHighlightColor, searchHighlightColor, highlightKeywords) {
+        remember(paragraph.content, highlightKeywords) {
             hierarchicToAnnotatedString(
                 raw = paragraph.content,
                 highlightedKeywords = highlightKeywords,
@@ -181,6 +207,7 @@ fun ParagraphCard(
         PressableCard(
             // TODO:圆角需要根据位置变化
             normalRadius = Radius.SingleArray,
+            colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = {
                 if (!contentVisible) onRevealContent() else onClick()
             }
@@ -204,9 +231,7 @@ fun ParagraphCard(
                         AnnotatedString(stringResource(R.string.paragraph_content_hidden))
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    // 可见时不要指定颜色：Text 的 color 会覆盖 AnnotatedString 里的 span 颜色，
-                    // 关键词高亮与角色引用就会失去强调色
-                    color = if (contentVisible) Color.Unspecified else colorScheme.outline
+                    color = if (contentVisible) colorScheme.onSurface else colorScheme.outline
                 )
 
                 // 情绪标签
