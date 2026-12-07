@@ -185,6 +185,9 @@ fun ParagraphScreen(
 
     // ---- 列表内容 ----
     // TODO(数据层)：筛选目前是内存过滤，正式实现应改为数据库查询
+    val filterMatchedParagraphs = remember(paragraphs, filter) {
+        if (!filter.hasFilter) paragraphs else paragraphs.filter { it.matches(filter) }
+    }
     val entries = rememberParagraphEntries(paragraphs)
 
     // 搜索关键词高亮
@@ -201,9 +204,10 @@ fun ParagraphScreen(
         listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
     }
 
+    // 匹配项跳转的下标
     var currentMatchIndex by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(paragraphs.size) {
-        currentMatchIndex = paragraphs.lastIndex
+    LaunchedEffect(filterMatchedParagraphs.size) {
+        currentMatchIndex = filterMatchedParagraphs.lastIndex
     }
 
     /**
@@ -223,11 +227,11 @@ fun ParagraphScreen(
      * 在匹配项之间循环跳转。
      */
     val jumpToMatch: (Int) -> Unit = { step ->
-        if (paragraphs.isNotEmpty()) {
-            val size = paragraphs.size
+        if (filterMatchedParagraphs.isNotEmpty()) {
+            val size = filterMatchedParagraphs.size
             val next = ((currentMatchIndex + step) % size + size) % size
             currentMatchIndex = next
-            scrollToParagraph(paragraphs[next].paragraphId)
+            scrollToParagraph(filterMatchedParagraphs[next].paragraphId)
         }
     }
 
@@ -336,7 +340,7 @@ fun ParagraphScreen(
                             ParagraphJumpPanel(
                                 modifier = Modifier.align(Alignment.BottomEnd),
                                 currentIndex = currentMatchIndex,
-                                totalCount = paragraphs.size,
+                                totalCount = filterMatchedParagraphs.size,
                                 onJumpToPosition = { showJumpDialog = true },
                                 onPrevious = { jumpToMatch(-1) },
                                 onNext = { jumpToMatch(1) }
@@ -464,11 +468,11 @@ fun ParagraphScreen(
 
     if (showJumpDialog) {
         JumpPositionDialog(
-            maxCount = paragraphs.size,
+            maxCount = filterMatchedParagraphs.size,
             onDismiss = { showJumpDialog = false },
             onConfirm = { position ->
                 currentMatchIndex = position - 1
-                paragraphs.getOrNull(position - 1)?.let { scrollToParagraph(it.paragraphId) }
+                filterMatchedParagraphs.getOrNull(position - 1)?.let { scrollToParagraph(it.paragraphId) }
             }
         )
     }
