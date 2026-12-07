@@ -131,7 +131,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .padding(vertical = 20.dp),
                 ) {
-                    val (startDateText, startDateTitle, diffText, diffTitle) = createRefs()
+                    val [startDateText, startDateTitle, diffText, diffTitle] = createRefs()
                     Text(
                         text = state.startDateText ?: stringResource(R.string.not_applicable),
                         style = MaterialTheme.typography.headlineSmall,

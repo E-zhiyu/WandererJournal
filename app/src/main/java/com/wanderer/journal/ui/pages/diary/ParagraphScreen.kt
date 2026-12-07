@@ -288,7 +288,16 @@ fun ParagraphScreen(
                 onToggleMode = {
                     mode = if (mode.isRead) ParagraphMode.WRITE else ParagraphMode.READ
                 },
-                onOpenFilter = { showFilterSheet = true }
+                onOpenFilter = { showFilterSheet = true },
+                paragraphFilter = filter,
+                onToggleParagraphVisibility = {
+                    // TODO:需要身份验证
+                    paragraphViewModel.setFilter(
+                        filter.copy(
+                            showHiddenParagraph = it
+                        )
+                    )
+                }
             )
         }
     ) { innerPadding ->
@@ -505,7 +514,9 @@ private fun ParagraphTopBar(
     filterCount: Int,
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
-    onOpenFilter: () -> Unit
+    onOpenFilter: () -> Unit,
+    paragraphFilter: ParagraphFilter,
+    onToggleParagraphVisibility: (visible: Boolean) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -559,6 +570,23 @@ private fun ParagraphTopBar(
                                 )
                             }
                         }
+                    }
+                }
+
+                // 隐私段落可见性切换
+                IconButton(
+                    onClick = { onToggleParagraphVisibility(!paragraphFilter.showHiddenParagraph) }
+                ) {
+                    if (paragraphFilter.showHiddenParagraph) {
+                        Icon(
+                            painter = painterResource(R.drawable.outline_visibility_24),
+                            contentDescription = stringResource(R.string.toggle_hidden_paragraph_visibility)
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.outline_visibility_off_24),
+                            contentDescription = stringResource(R.string.toggle_hidden_paragraph_visibility)
+                        )
                     }
                 }
 
