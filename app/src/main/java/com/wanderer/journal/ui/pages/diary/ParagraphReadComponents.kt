@@ -572,7 +572,7 @@ private fun EmotionDegreeRangePanel(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${degreeToRoman(range.first)} ~ ${degreeToRoman(range.last)}",
+                        text = range.toRomanRangeText(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -598,11 +598,18 @@ private fun EmotionDegreeRangePanel(
                 )
 
                 Text(
-                    text = stringResource(
-                        R.string.emotion_degree_range_helper,
-                        degreeToRoman(range.first),
-                        degreeToRoman(range.last)
-                    ),
+                    text = if (range.first == range.last) {
+                        stringResource(
+                            R.string.emotion_degree_single_helper,
+                            degreeToRoman(range.first)
+                        )
+                    } else {
+                        stringResource(
+                            R.string.emotion_degree_range_helper,
+                            degreeToRoman(range.first),
+                            degreeToRoman(range.last)
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )

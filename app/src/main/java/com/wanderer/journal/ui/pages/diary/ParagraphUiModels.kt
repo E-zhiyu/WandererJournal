@@ -79,6 +79,18 @@ fun degreeToRoman(degree: Int): String = when (degree) {
 }
 
 /**
+ * 情绪等级范围的可读文本。
+ *
+ * 上下限相同时表示「只保留某一个等级」，直接用单个等级表示（如「V」）；
+ * 上下限不同时才写成区间（如「II ~ V」）。
+ *
+ * @return 等级范围的文本
+ */
+fun IntRange.toRomanRangeText(): String =
+    if (first == last) degreeToRoman(first)
+    else "${degreeToRoman(first)} ~ ${degreeToRoman(last)}"
+
+/**
  * 段落列表中显示一个段落所需的全部数据。
  *
  * 由数据库中的 [com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel]
