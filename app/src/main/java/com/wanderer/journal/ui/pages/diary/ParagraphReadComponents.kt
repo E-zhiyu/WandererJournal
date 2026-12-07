@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -172,102 +171,6 @@ fun ParagraphSearchHeader(
 }
 
 /**
- * 已启用的筛选条件摘要，可以点击移除单个条件。
- *
- * @param filter 当前的筛选条件
- * @param emotionTags 全量情绪标签，用于把编号还原为名称
- * @param onFilterChange 筛选条件变更回调
- */
-@Composable
-fun ParagraphFilterSummary(
-    filter: ParagraphFilter,
-    emotionTags: List<ParagraphEmotion>,
-    onFilterChange: (ParagraphFilter) -> Unit
-) {
-    if (!filter.hasFilter) return
-
-    val colorScheme = MaterialTheme.colorScheme
-
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Interval.SidePadding, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        if (filter.keyword.isNotBlank()) {
-            FilterChip(
-                selected = true,
-                onClick = { onFilterChange(filter.copy(keyword = "")) },
-                label = { Text(text = filter.keyword) },
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-        }
-
-        filter.emotionWhiteList.forEach { [emotionId, degree] ->
-            val name = emotionTags.firstOrNull { it.emotionId == emotionId }?.name ?: "#$emotionId"
-            FilterChip(
-                selected = true,
-                onClick = {
-                    onFilterChange(
-                        filter.copy(emotionWhiteList = filter.emotionWhiteList - emotionId)
-                    )
-                },
-                label = { Text(text = "$name ≥ ${degreeToRoman(degree)}") },
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-        }
-
-        if (filter.mediaRequired) {
-            FilterChip(
-                selected = true,
-                onClick = { onFilterChange(filter.copy(mediaRequired = false)) },
-                label = { Text(text = stringResource(R.string.media)) },
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-        }
-
-        if (filter.locationRequired) {
-            FilterChip(
-                selected = true,
-                onClick = { onFilterChange(filter.copy(locationRequired = false)) },
-                label = { Text(text = stringResource(R.string.include_location)) },
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = colorScheme.onSurface
-                    )
-                }
-            )
-        }
-
-        TextButton(onClick = { onFilterChange(ParagraphFilter()) }) {
-            Text(text = stringResource(R.string.filter_clear))
-        }
-    }
-}
-
-/**
  * 匹配项跳转面板：匹配项计数、上一项与下一项。
  *
  * @param currentIndex 当前匹配项下标
@@ -396,8 +299,6 @@ fun ParagraphFilterSheet(
     onFilterChange: (ParagraphFilter) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // 新 API 用 enabledValues 声明允许停靠的位置，只保留「隐藏」与「完全展开」，
-    // 等价于旧参数 skipPartiallyExpanded = true。
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)

@@ -316,12 +316,6 @@ fun ParagraphScreen(
                         onClearHistory = onClearSearchHistory
                     )
 
-                    ParagraphFilterSummary(
-                        filter = filter,
-                        emotionTags = emotionTags,
-                        onFilterChange = { paragraphViewModel.setFilter(it) }
-                    )
-
                     Box(modifier = Modifier.weight(1f)) {
                         if (isLoading) {
                             ParagraphLoadingState()
