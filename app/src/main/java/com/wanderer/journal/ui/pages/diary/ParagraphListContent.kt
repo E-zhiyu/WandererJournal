@@ -306,9 +306,7 @@ private fun ParagraphMediaPreview(uris: List<String>) {
 
     val columns = min(3, uris.size)
     val gap = Interval.AdjacentPadding
-    val shape = RoundedCornerShape(Radius.Large)
 
-    // TODO:媒体圆角需要动态调整
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(gap)
@@ -316,9 +314,39 @@ private fun ParagraphMediaPreview(uris: List<String>) {
         uris.chunked(columns).forEach { rowUris ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(gap)
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                rowUris.forEach { uri ->
+                rowUris.forEachIndexed { index, uri ->
+                    val shape = when (uris.size) {
+                        1 -> RoundedCornerShape(Radius.Large)
+                        2 -> {
+                            if (index == 0) RoundedCornerShape(
+                                topStart = Radius.Large,
+                                topEnd = Radius.Small,
+                                bottomStart = Radius.Large,
+                                bottomEnd = Radius.Small
+                            ) else RoundedCornerShape(
+                                topStart = Radius.Small,
+                                topEnd = Radius.Large,
+                                bottomStart = Radius.Small,
+                                bottomEnd = Radius.Large
+                            )
+                        }
+
+                        else -> {
+                            // 3 列及以上：按列位置决定左右两侧圆角
+                            val isFirst = index == 0
+                            val isLast = index == rowUris.lastIndex
+                            val leftRadius = if (isFirst) Radius.Large else Radius.Small
+                            val rightRadius = if (isLast) Radius.Large else Radius.Small
+                            RoundedCornerShape(
+                                topStart = leftRadius,
+                                topEnd = rightRadius,
+                                bottomStart = leftRadius,
+                                bottomEnd = rightRadius
+                            )
+                        }
+                    }
                     AsyncImage(
                         model = uri,
                         contentDescription = stringResource(R.string.preview_of_media_file),
