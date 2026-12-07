@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
@@ -90,22 +89,39 @@ fun ParagraphLazyList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.Top
     ) {
-        items(
+        itemsIndexed(
             items = entries,
-            key = { entry -> entry.key }
-        ) { entry ->
+            key = { _, entry -> entry.key }
+        ) { index, entry ->
             when (entry) {
                 is ParagraphListEntry.Separator -> ParagraphDateSeparator(entry.date)
-                is ParagraphListEntry.Item -> ParagraphCard(
-                    paragraph = entry.paragraph,
-                    contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
-                            revealedParagraphIds.contains(entry.paragraph.paragraphId),
-                    highlightKeywords = highlightKeywords,
-                    shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
-                    onFlashFinished = onFlashFinished,
-                    onClick = { onParagraphClick(entry.paragraph) },
-                    onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
-                )
+                is ParagraphListEntry.Item -> {
+                    val atTop = index == 0 || entries[index - 1] is ParagraphListEntry.Separator
+                    val atBottom =
+                        index == entries.lastIndex || entries[index + 1] is ParagraphListEntry.Separator
+                    val normalRadius =
+                        if (atTop && atBottom) {
+                            Radius.SingleArray
+                        } else if (atTop) {
+                            Radius.TopArray
+                        } else if (atBottom) {
+                            Radius.BottomArray
+                        } else {
+                            Radius.MiddleArray
+                        }
+
+                    ParagraphCard(
+                        paragraph = entry.paragraph,
+                        contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
+                                revealedParagraphIds.contains(entry.paragraph.paragraphId),
+                        highlightKeywords = highlightKeywords,
+                        shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
+                        onFlashFinished = onFlashFinished,
+                        onClick = { onParagraphClick(entry.paragraph) },
+                        normalRadius = normalRadius,
+                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
+                    )
+                }
             }
         }
     }
@@ -147,6 +163,7 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
  * @param onClick 点击回调
+ * @param normalRadius 没有按下时的圆角大小
  * @param onRevealContent 请求显示内容的回调
  */
 @Composable
@@ -157,6 +174,7 @@ fun ParagraphCard(
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
     onClick: () -> Unit,
+    normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -200,13 +218,13 @@ fun ParagraphCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = Interval.SidePadding,
-                vertical = Interval.AdjacentPadding
+                start = Interval.SidePadding,
+                end = Interval.SidePadding,
+                top = Interval.AdjacentPadding
             )
     ) {
         PressableCard(
-            // TODO:圆角需要根据位置变化
-            normalRadius = Radius.SingleArray,
+            normalRadius = normalRadius,
             colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = {
                 if (!contentVisible) onRevealContent() else onClick()
