@@ -505,11 +505,13 @@ fun ParagraphScreen(
         ParagraphAttachmentSheet(
             attachment = attachment,
             emotionTags = emotionTags,
-            onAttachmentChange = { attachment = it },
             onTakePicture = onTakePicture,
             onPickFromAlbum = onPickFromAlbum,
             onAddEmotionTag = onAddEmotionTag,
-            onDismiss = { showAttachmentSheet = false }
+            onDismiss = {
+                showAttachmentSheet = false
+                attachment = it
+            }
         )
     }
 

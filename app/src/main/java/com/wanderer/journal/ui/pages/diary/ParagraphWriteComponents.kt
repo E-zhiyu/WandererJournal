@@ -397,7 +397,6 @@ fun MediaThumbnail(
  *
  * @param attachment 当前的附属数据
  * @param emotionTags 全量情绪标签
- * @param onAttachmentChange 附属数据变更回调
  * @param onTakePicture 拍照
  * @param onPickFromAlbum 从相册中选择
  * @param onAddEmotionTag 新建情绪标签
@@ -408,11 +407,10 @@ fun MediaThumbnail(
 fun ParagraphAttachmentSheet(
     attachment: ParagraphAttachment,
     emotionTags: List<ParagraphEmotion>,
-    onAttachmentChange: (ParagraphAttachment) -> Unit,
     onTakePicture: () -> Unit,
     onPickFromAlbum: () -> Unit,
     onAddEmotionTag: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: (ParagraphAttachment) -> Unit
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -421,15 +419,17 @@ fun ParagraphAttachmentSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
+    var attachment by remember { mutableStateOf(attachment) }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onDismiss(attachment) },
         sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         ParagraphAttachmentContent(
             attachment = attachment,
             emotionTags = emotionTags,
-            onAttachmentChange = onAttachmentChange,
+            onAttachmentChange = { attachment = it },
             onTakePicture = onTakePicture,
             onPickFromAlbum = onPickFromAlbum,
             onAddEmotionTag = onAddEmotionTag,
@@ -444,7 +444,7 @@ fun ParagraphAttachmentSheet(
             initialDate = attachment.date,
             onDismiss = { showDatePicker = false },
             onConfirm = { date ->
-                onAttachmentChange(attachment.copy(date = date))
+                attachment = attachment.copy(date = date)
                 showDatePicker = false
             }
         )
@@ -455,7 +455,7 @@ fun ParagraphAttachmentSheet(
             initialTime = attachment.time ?: LocalTime.now(),
             onDismiss = { showTimePicker = false },
             onConfirm = { time ->
-                onAttachmentChange(attachment.copy(time = time))
+                attachment = attachment.copy(time = time)
                 showTimePicker = false
             }
         )
