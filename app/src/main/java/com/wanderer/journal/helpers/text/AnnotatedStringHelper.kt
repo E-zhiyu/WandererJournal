@@ -61,7 +61,7 @@ fun hierarchicToAnnotatedString(
 
             // 2) 后面没有匹配了：剩余全部作为普通文本
             if (closestRule == null || closestMatcher == null) {
-                appendWithHighlight(raw.substring(cursor), highlightedKeywords, roleHighlightColor)
+                appendWithHighlight(raw.substring(cursor), highlightedKeywords, searchHighlightColor)
                 break
             }
 
@@ -70,7 +70,7 @@ fun hierarchicToAnnotatedString(
                 appendWithHighlight(
                     raw.substring(cursor, closestStart),
                     highlightedKeywords,
-                    roleHighlightColor,
+                    searchHighlightColor,
                 )
             }
 
