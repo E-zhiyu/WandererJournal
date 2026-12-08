@@ -1,15 +1,23 @@
 package com.wanderer.journal.ui.components.dialogs
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.TypeConverter
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * 日期选择对话框
@@ -19,6 +27,7 @@ import java.time.LocalDate
  * @param yearRange 日期选择器可选的年份范围，传递 null 则不限制可选年份
  * @param onDismiss 对话框消失回调
  * @param onConfirm 对话框确认回调
+ * @param extraButtons 额外的按钮
  */
 @Composable
 fun DatePickerDialogWithFilter(
@@ -27,6 +36,7 @@ fun DatePickerDialogWithFilter(
     yearRange: IntRange = DatePickerDefaults.YearRange,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit,
+    extraButtons: @Composable () -> Unit = {},
 ) {
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = initialDate?.let {
@@ -47,10 +57,57 @@ fun DatePickerDialogWithFilter(
                     TypeConverter.toLocalDate(it)?.let { date -> onConfirm(date) }
                 }
                 onDismiss()
-            }) { Text("确定") }
+            }) { Text(text = stringResource(R.string.confirm)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            extraButtons()
+        },
     ) {
         DatePicker(state = datePickerState)
     }
+}
+
+/**
+ * 时间选择对话框。
+ *
+ * @param initialTime 初始时间
+ * @param onDismiss 对话框消失回调
+ * @param onConfirm 确认回调
+ * @param extraButtons 额外的按钮
+ */
+@Composable
+fun TimePickerDialog(
+    initialTime: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+    extraButtons: @Composable () -> Unit = {},
+) {
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialTime.hour,
+        initialMinute = initialTime.minute,
+        is24Hour = true
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.select_time)) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TimePicker(state = timePickerState)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute))
+                onDismiss()
+            }) {
+                Text(text = stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            extraButtons()
+        }
+    )
 }

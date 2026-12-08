@@ -325,6 +325,7 @@
     <string name="show_private_paragraph_message">已显示隐私段落，可留意段落时间左侧的圆点。</string>
     <string name="hide_private_paragraph_message">已隐藏隐私段落。</string>
     <string name="show_private_paragraph">显示隐私段落</string>
+    <string name="clear">清除</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

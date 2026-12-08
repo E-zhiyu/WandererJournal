@@ -34,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -52,10 +51,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,8 +82,11 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
+import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalTime
 
 // ---------------------------------------------------------------------------------------------
@@ -440,8 +440,14 @@ fun ParagraphAttachmentSheet(
     }
 
     if (showDatePicker) {
+        val currentDate = LocalDate.now()
         DatePickerDialogWithFilter(
             initialDate = attachment.date,
+            selectableDates = { timeMillis ->
+                val pickerDate = TypeConverter.toLocalDate(timeMillis)
+                pickerDate != null && !pickerDate.isAfter(currentDate)
+            },
+            yearRange = currentDate.year - 100..currentDate.year,
             onDismiss = { showDatePicker = false },
             onConfirm = { date ->
                 attachment = attachment.copy(date = date)
@@ -451,14 +457,19 @@ fun ParagraphAttachmentSheet(
     }
 
     if (showTimePicker) {
-        ParagraphTimePickerDialog(
+        TimePickerDialog(
             initialTime = attachment.time ?: LocalTime.now(),
             onDismiss = { showTimePicker = false },
             onConfirm = { time ->
                 attachment = attachment.copy(time = time)
                 showTimePicker = false
             }
-        )
+        ) {
+            TextButton(onClick = {
+                attachment = attachment.copy(time = null)
+                showTimePicker = false
+            }) { Text(text = stringResource(R.string.clear)) }
+        }
     }
 }
 
@@ -951,49 +962,6 @@ private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit
             )
         }
     }
-}
-
-/**
- * 段落时间选择对话框。
- *
- * @param initialTime 初始时间
- * @param onDismiss 对话框消失回调
- * @param onConfirm 确认回调
- */
-@Composable
-fun ParagraphTimePickerDialog(
-    initialTime: LocalTime,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalTime) -> Unit
-) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = true
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.select_time)) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TimePicker(state = timePickerState)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute))
-                onDismiss()
-            }) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        }
-    )
 }
 
 // ---------------------------------------------------------------------------------------------
