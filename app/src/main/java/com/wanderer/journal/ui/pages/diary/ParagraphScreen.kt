@@ -406,6 +406,7 @@ fun ParagraphScreen(
                             ParagraphEmptyState()
                         } else {
                             val copyMessage = stringResource(R.string.copy_paragraph_message)
+                            val deleteMessage = stringResource(R.string.delete_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -423,7 +424,14 @@ fun ParagraphScreen(
                                 },
                                 onCopyContent = {
                                     snackMessage = copyMessage
-                                }
+                                },
+                                onDelete = {
+                                    paragraphViewModel.deleteParagraph(
+                                        paragraph = it,
+                                        context = context
+                                    )
+                                    snackMessage = deleteMessage
+                                },
                             )
                         }
 
@@ -464,6 +472,7 @@ fun ParagraphScreen(
                             ParagraphEmptyState(bottomPadding = inputBarHeightDp)
                         } else {
                             val copyMessage = stringResource(R.string.copy_paragraph_message)
+                            val deleteMessage = stringResource(R.string.delete_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -479,7 +488,16 @@ fun ParagraphScreen(
                                 },
                                 onCopyContent = {
                                     snackMessage = copyMessage
-                                }
+                                },
+                                // TODO:尝试将多个操作用一个类表示
+                                onDelete = {
+                                    paragraphViewModel.deleteParagraph(
+                                        paragraph = it,
+                                        context = context
+                                    )
+                                    // TODO:加上弹窗
+                                    snackMessage = deleteMessage
+                                },
                             )
                         }
                     }

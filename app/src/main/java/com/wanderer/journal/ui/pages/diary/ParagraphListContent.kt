@@ -96,6 +96,7 @@ fun ParagraphLazyList(
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
     onCopyContent: () -> Unit,
+    onDelete: (ParagraphDisplay) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -133,7 +134,8 @@ fun ParagraphLazyList(
                         onFlashFinished = onFlashFinished,
                         normalRadius = normalRadius,
                         onRevealContent = { onRevealContent(entry.paragraph.paragraphId) },
-                        onCopyContent = onCopyContent
+                        onCopyContent = onCopyContent,
+                        onDelete = onDelete
                     )
                 }
             }
@@ -188,7 +190,8 @@ fun ParagraphCard(
     onFlashFinished: () -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit,
-    onCopyContent: () -> Unit
+    onCopyContent: () -> Unit,
+    onDelete: (ParagraphDisplay) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
@@ -369,7 +372,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            // TODO:删除
+                            onDelete(paragraph)
                         },
                         shape = MenuDefaults.trailingItemShape
                     )

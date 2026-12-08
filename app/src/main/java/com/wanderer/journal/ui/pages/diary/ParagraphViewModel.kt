@@ -1,7 +1,9 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,6 +16,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * 段落列表使用的常用角色数量。
@@ -64,7 +68,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val filterMatchedParagraphIds: StateFlow<List<Long>> = _paragraphFilter
-        .flatMapLatest { ParagraphService.getFilterMatchedParagraphIdsFlow(it,db) }
+        .flatMapLatest { ParagraphService.getFilterMatchedParagraphIdsFlow(it, db) }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -112,6 +116,24 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
     fun setFilter(filter: ParagraphFilter) {
         _paragraphFilter.value = filter
     }
+
+    /**
+     * 删除段落
+     *
+     * @param paragraph 需要删除的段落的显示模型
+     * @param context 上下文
+     */
+    fun deleteParagraph(paragraph: ParagraphDisplay, context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            // 删除数据库记录
+            db.paragraphDao().deleteParagraphById(paragraph.paragraphId)
+
+            // 删除媒体文件
+            for (uri in paragraph.mediaUris) {
+                deleteFile(uri = uri.toUri(), context = context)
+            }
+        }
+    }
 }
 
 /**
@@ -139,14 +161,14 @@ internal fun ParagraphUnionModel.toDisplay(): ParagraphDisplay = ParagraphDispla
     date = date,
     time = paragraph.createTime,
     content = paragraph.content,
-    emotions = emotionModelList.orEmpty().map { union ->
+    emotions = emotionModelList.map { union ->
         ParagraphEmotion(
             emotionId = union.ref.emotionId,
             name = union.emotionTag.name,
             degree = union.ref.degree
         )
     },
-    mediaUris = mediaList.orEmpty().map { it.fileUri.toString() },
+    mediaUris = mediaList.map { it.fileUri.toString() },
     privacyType = toPrivacyType(paragraph.privacyType),
     location = location?.let { location ->
         LocationHelper.locationToString(

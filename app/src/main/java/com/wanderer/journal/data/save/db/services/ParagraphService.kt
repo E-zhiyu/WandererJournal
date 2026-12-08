@@ -124,30 +124,6 @@ object ParagraphService {
     }
 
     /**
-     * 删除段落的同时删除其绑定的媒体文件
-     *
-     * @param paragraph 待删除的段落
-     * @param context   上下文
-     */
-    suspend fun deleteParagraphAndMedia(
-        paragraph: ParagraphEntity,
-        context: Context,
-    ) = withContext(Dispatchers.IO) {
-        val db = DiaryDb.getInstance(context)
-        val mediaDao = db.mediaDao()
-        val paragraphDao = db.paragraphDao()
-
-        // 删除媒体文件
-        val mediasToBeDeleted = mediaDao.getMediaByParagraphId(paragraph.paragraphId)
-        for (media in mediasToBeDeleted) {
-            FileHelper.deleteFile(media.fileUri, context)
-        }
-
-        // 删除数据库中的记录
-        paragraphDao.deleteParagraph(paragraph)
-    }
-
-    /**
      * 获取匹配搜索的段落的编号
      *
      * @param filter 段落过滤条件

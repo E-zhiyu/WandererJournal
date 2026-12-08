@@ -4,7 +4,6 @@ import android.location.Location
 import android.net.Uri
 import androidx.paging.PagingSource
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -394,9 +393,9 @@ interface ParagraphDao {
 
         // 插入新媒体
         mediaUriList?.let {
-            mediaDao.insertMedia(it.map {
+            mediaDao.insertMedia(it.map { uri ->
                 MediaEntity(
-                    fileUri = it,
+                    fileUri = uri,
                     parentParagraphId = paragraphId
                 )
             })
@@ -576,12 +575,12 @@ interface ParagraphDao {
     }
 
     /**
-     * 删除段落。
+     * 通过段落编号删除段落
      *
-     * @param paragraph 待删除的段落实例
+     * @param id 段落编号
      */
-    @Delete
-    fun deleteParagraph(paragraph: ParagraphEntity)
+    @Query("DELETE FROM paragraphs WHERE paragraphId = :id")
+    fun deleteParagraphById(id: Long)
 
     /**
      * 删除某个日期段的段落。
