@@ -78,7 +78,6 @@ import kotlin.math.roundToInt
  * @param revealedParagraphIds 已展开内容的「不显示内容」段落编号
  * @param highlightKeywords 需要在段落内容中高亮的关键词（搜索时传入）
  * @param onRevealContent 请求展开某个段落内容的回调
- * @param onParagraphClick 段落点击回调
  */
 @Composable
 fun ParagraphLazyList(
@@ -91,7 +90,6 @@ fun ParagraphLazyList(
     flashParagraphId: Long?,
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
-    onParagraphClick: (ParagraphDisplay) -> Unit = {}   // TODO:可能需要删除这个回调
 ) {
     LazyColumn(
         state = listState,
@@ -120,92 +118,16 @@ fun ParagraphLazyList(
                             Radius.MiddleArray
                         }
 
-                    var pointOffset by remember {
-                        mutableStateOf(Offset.Zero)
-                    }
-                    var expanded by remember { mutableStateOf(false) }
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        ParagraphCard(
-                            paragraph = entry.paragraph,
-                            contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
-                                    revealedParagraphIds.contains(entry.paragraph.paragraphId),
-                            highlightKeywords = highlightKeywords,
-                            shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
-                            onFlashFinished = onFlashFinished,
-                            onClick = {
-                                expanded = true
-                                pointOffset = it
-                            },
-                            normalRadius = normalRadius,
-                            onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
-                        )
-
-                        // TODO:段落下拉框
-                        if (expanded) {
-                            Box(
-                                modifier = Modifier
-                                    .offset {
-                                        IntOffset(
-                                            pointOffset.x.roundToInt(),
-                                            pointOffset.y.roundToInt()
-                                        )
-                                    }
-                                    .size(0.dp)
-                            ) {
-                                LargeRadiusDropdownMenu(
-                                    expanded = expanded,
-                                    onDismissRequest = { expanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(R.string.modify_content))
-                                        },
-                                        onClick = {
-                                            expanded = false
-                                            // TODO:修改内容
-                                        },
-                                        shape = MenuDefaults.leadingItemShape
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(R.string.copy))
-                                        },
-                                        onClick = {
-                                            expanded = false
-                                            // TODO:复制内容
-                                        },
-                                        shape = MenuDefaults.middleItemShape
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(R.string.share))
-                                        },
-                                        onClick = {
-                                            expanded = false
-                                            // TODO:分享
-                                        },
-                                        shape = MenuDefaults.middleItemShape
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(R.string.delete),
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        onClick = {
-                                            expanded = false
-                                            // TODO:删除
-                                        },
-                                        shape = MenuDefaults.trailingItemShape
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ParagraphCard(
+                        paragraph = entry.paragraph,
+                        contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
+                                revealedParagraphIds.contains(entry.paragraph.paragraphId),
+                        highlightKeywords = highlightKeywords,
+                        shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
+                        onFlashFinished = onFlashFinished,
+                        normalRadius = normalRadius,
+                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
+                    )
                 }
             }
         }
@@ -247,7 +169,6 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * @param paragraph 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
- * @param onClick 点击回调
  * @param normalRadius 没有按下时的圆角大小
  * @param onRevealContent 请求显示内容的回调
  */
@@ -258,7 +179,6 @@ fun ParagraphCard(
     highlightKeywords: List<String> = emptyList(),
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
-    onClick: (Offset) -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit
 ) {
@@ -308,11 +228,22 @@ fun ParagraphCard(
                 top = Interval.AdjacentPadding
             )
     ) {
+        var pointOffset by remember {
+            mutableStateOf(Offset.Zero)
+        }
+        var expanded by remember { mutableStateOf(false) }
+
         PressableCard(
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = {
-                if (!contentVisible) onRevealContent() else onClick(it)
+                if (!contentVisible) {
+                    onRevealContent()
+                }
+                else {
+                    expanded = true
+                    pointOffset = it
+                }
             }
         ) {
             Column(
@@ -362,6 +293,69 @@ fun ParagraphCard(
                         text = paragraph.time?.format(CustomDateTimeFormatter.Time).orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.outline
+                    )
+                }
+            }
+        }
+
+        // 段落下拉框
+        if (expanded) {
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            pointOffset.x.roundToInt(),
+                            pointOffset.y.roundToInt()
+                        )
+                    }
+                    .size(0.dp)
+            ) {
+                LargeRadiusDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(R.string.modify_content))
+                        },
+                        onClick = {
+                            expanded = false
+                            // TODO:修改内容
+                        },
+                        shape = MenuDefaults.leadingItemShape
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(R.string.copy))
+                        },
+                        onClick = {
+                            expanded = false
+                            // TODO:复制内容
+                        },
+                        shape = MenuDefaults.middleItemShape
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(R.string.share))
+                        },
+                        onClick = {
+                            expanded = false
+                            // TODO:分享
+                        },
+                        shape = MenuDefaults.middleItemShape
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(R.string.delete),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            // TODO:删除
+                        },
+                        shape = MenuDefaults.trailingItemShape
                     )
                 }
             }

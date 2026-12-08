@@ -391,10 +391,6 @@ fun ParagraphScreen(
                                 highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
-                                },
-                                onParagraphClick = {
-                                    // TODO(段落菜单)：迁移旧界面的段落长按菜单（修改内容、改时间、改隐私、删除、分享等）。
-                                    //  在此之前点击可见段落不做任何操作，避免误进入编辑状态。
                                 }
                             )
                         }
@@ -435,10 +431,6 @@ fun ParagraphScreen(
                                 revealedParagraphIds = revealedParagraphIds,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
-                                },
-                                onParagraphClick = {
-                                    // TODO(段落菜单)：迁移旧界面的段落长按菜单（修改内容、改时间、改隐私、删除、分享等）。
-                                    //  在此之前点击可见段落不做任何操作，避免误进入编辑状态。
                                 }
                             )
                         }
