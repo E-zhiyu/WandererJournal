@@ -189,16 +189,8 @@ fun ParagraphScreen(
         }
     }
 
-    // 补偿位移 = 保持高度 - 系统键盘高度。平时不读键盘高度，全部交给 imePadding()
-    val heldPx = heldLiftPx.value
-    val heldResidualPx = if (heldPx > 0f) {
-        (heldPx - imeInsets.getBottom(density)).coerceAtLeast(0f).roundToInt()
-    } else {
-        0
-    }
-
     // ---- 列表内容 ----
-    val entries = rememberParagraphEntries(paragraphs)
+    val entries = remember(paragraphs) { paragraphs.withDateSeparators() }
 
     // 搜索关键词高亮
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
@@ -245,18 +237,6 @@ fun ParagraphScreen(
         }
     }
 
-    /**
-     * 在匹配项之间循环跳转。
-     */
-    val jumpToMatch: (Int) -> Unit = { step ->
-        if (filterMatchedParagraphIds.isNotEmpty()) {
-            val size = filterMatchedParagraphIds.size
-            val next = ((currentMatchIndex + step) % size + size) % size
-            currentMatchIndex = next
-            scrollToParagraph(filterMatchedParagraphIds[next])
-        }
-    }
-
     // 切换模式时收起键盘；切到写日记模式后自动聚焦输入框
     LaunchedEffect(mode) {
         if (mode.isRead) {
@@ -270,28 +250,6 @@ fun ParagraphScreen(
             // 等待输入框完成布局后再请求焦点
             delay(80.milliseconds)
             focusRequester.requestFocus()
-        }
-    }
-
-    /**
-     * 输入内容变更，输入「@」时呼出角色选择对话框。
-     */
-    val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
-        val added = detectAddedChar(newValue.text, draft.text)
-        draft = newValue
-
-        if (added == '@') {
-            val caretIndex = newValue.selection.start - 1
-            mentionAtIndex = if (caretIndex in newValue.text.indices &&
-                newValue.text[caretIndex] == '@'
-            ) {
-                caretIndex
-            } else {
-                newValue.text.lastIndexOf('@')
-            }
-            // 记下此刻的键盘高度：角色对话框弹出后键盘会瞬间收起
-            keyboardLiftAtOpenPx = imeInsets.getBottom(density)
-            showRoleSheet = true
         }
     }
 
@@ -358,6 +316,36 @@ fun ParagraphScreen(
         bottomBar = {
             // 贴在键盘上方的输入框
             if (mode.isWrite) {
+                // 补偿位移 = 保持高度 - 系统键盘高度。平时不读键盘高度，全部交给 imePadding()
+                val heldPx = heldLiftPx.value
+                val heldResidualPx = if (heldPx > 0f) {
+                    (heldPx - imeInsets.getBottom(density)).coerceAtLeast(0f).roundToInt()
+                } else {
+                    0
+                }
+
+                /**
+                 * 输入内容变更，输入「@」时呼出角色选择对话框。
+                 */
+                val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
+                    val added = detectAddedChar(newValue.text, draft.text)
+                    draft = newValue
+
+                    if (added == '@') {
+                        val caretIndex = newValue.selection.start - 1
+                        mentionAtIndex = if (caretIndex in newValue.text.indices &&
+                            newValue.text[caretIndex] == '@'
+                        ) {
+                            caretIndex
+                        } else {
+                            newValue.text.lastIndexOf('@')
+                        }
+                        // 记下此刻的键盘高度：角色对话框弹出后键盘会瞬间收起
+                        keyboardLiftAtOpenPx = imeInsets.getBottom(density)
+                        showRoleSheet = true
+                    }
+                }
+
                 ParagraphInputBar(
                     draft = draft,
                     onDraftChange = onDraftChange,
@@ -440,6 +428,18 @@ fun ParagraphScreen(
                         }
 
                         if (filter.hasFilter) {
+                            /**
+                             * 在匹配项之间循环跳转。
+                             */
+                            val jumpToMatch: (Int) -> Unit = { step ->
+                                if (filterMatchedParagraphIds.isNotEmpty()) {
+                                    val size = filterMatchedParagraphIds.size
+                                    val next = ((currentMatchIndex + step) % size + size) % size
+                                    currentMatchIndex = next
+                                    scrollToParagraph(filterMatchedParagraphIds[next])
+                                }
+                            }
+
                             ParagraphJumpPanel(
                                 modifier = Modifier.align(Alignment.BottomEnd),
                                 currentIndex = currentMatchIndex,
