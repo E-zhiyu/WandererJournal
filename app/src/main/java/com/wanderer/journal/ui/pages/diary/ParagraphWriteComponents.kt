@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -501,7 +499,6 @@ internal fun ParagraphAttachmentContent(
     modifier: Modifier = Modifier,
     initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA
 ) {
-    // TODO:翻页时会因为重组导致多播放一次滚动动画
     val tabs = ParagraphAttachmentTab.entries
     val pagerState = rememberPagerState(
         initialPage = 0,
@@ -547,7 +544,8 @@ internal fun ParagraphAttachmentContent(
             state = pagerState,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(500.dp)
+                .height(500.dp),
+            overscrollEffect = null
         ) { pageIndex ->
             when (tabs[pageIndex]) {
                 ParagraphAttachmentTab.MEDIA -> AttachmentMediaPage(
@@ -1101,11 +1099,7 @@ internal fun RoleSelectContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp),
-                // 同段落附属数据对话框：一次滑动只切换一页，松手后不再多翻一次
-                flingBehavior = PagerDefaults.flingBehavior(
-                    state = pagerState,
-                    pagerSnapDistance = PagerSnapDistance.atMost(0)
-                )
+                overscrollEffect = null
             ) { page ->
                 FlowRow(
                     modifier = Modifier
