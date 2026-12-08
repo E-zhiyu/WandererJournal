@@ -354,6 +354,46 @@ fun ParagraphScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            // 贴在键盘上方的输入框
+            if (mode.isWrite) {
+                ParagraphInputBar(
+                    draft = draft,
+                    onDraftChange = onDraftChange,
+                    focusRequester = focusRequester,
+                    editingContent = editingContent,
+                    onExitEdit = {
+                        editingContent = null
+                        draft = TextFieldValue("")
+                    },
+                    attachment = attachment,
+                    onOpenAttachment = {
+                        // 记下此刻的键盘高度：对话框弹出后键盘会瞬间收起
+                        keyboardLiftAtOpenPx = imeInsets.getBottom(density)
+                        showAttachmentSheet = true
+                    },
+                    onSend = {
+                        val content = draft.text.trim()
+                        if (content.isNotEmpty()) {
+                            onSendParagraph(content, attachment)
+                            // TODO(数据层)：保存段落、移动媒体文件、写入情绪标签与隐私类别
+                            draft = TextFieldValue("")
+                            attachment = ParagraphAttachment(date = enterDate)
+                            editingContent = null
+                        }
+                    },
+                    onRemoveMedia = { index ->
+                        attachment = attachment.copy(
+                            mediaUris = attachment.mediaUris.filterIndexed { i, _ -> i != index }
+                        )
+                    },
+                    onHeightChanged = { inputBarHeightPx = it },
+                    modifier = Modifier
+                        .offset { IntOffset(0, -heldResidualPx) }
+                        .imePadding()
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -444,46 +484,6 @@ fun ParagraphScreen(
                         }
                     }
                 }
-            }
-
-            // 贴在键盘上方的输入框
-            if (mode.isWrite) {
-                ParagraphInputBar(
-                    draft = draft,
-                    onDraftChange = onDraftChange,
-                    focusRequester = focusRequester,
-                    editingContent = editingContent,
-                    onExitEdit = {
-                        editingContent = null
-                        draft = TextFieldValue("")
-                    },
-                    attachment = attachment,
-                    onOpenAttachment = {
-                        // 记下此刻的键盘高度：对话框弹出后键盘会瞬间收起
-                        keyboardLiftAtOpenPx = imeInsets.getBottom(density)
-                        showAttachmentSheet = true
-                    },
-                    onSend = {
-                        val content = draft.text.trim()
-                        if (content.isNotEmpty()) {
-                            onSendParagraph(content, attachment)
-                            // TODO(数据层)：保存段落、移动媒体文件、写入情绪标签与隐私类别
-                            draft = TextFieldValue("")
-                            attachment = ParagraphAttachment(date = enterDate)
-                            editingContent = null
-                        }
-                    },
-                    onRemoveMedia = { index ->
-                        attachment = attachment.copy(
-                            mediaUris = attachment.mediaUris.filterIndexed { i, _ -> i != index }
-                        )
-                    },
-                    onHeightChanged = { inputBarHeightPx = it },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset { IntOffset(0, -heldResidualPx) }
-                        .imePadding()
-                )
             }
         }
     }
