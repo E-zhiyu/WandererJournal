@@ -492,7 +492,7 @@ internal fun ParagraphAttachmentContent(
 ) {
     val tabs = ParagraphAttachmentTab.entries
     val pagerState = rememberPagerState(
-        initialPage = tabs.indexOf(initialTab).coerceAtLeast(0),
+        initialPage = tabs.indexOf(initialTab).coerceIn(tabs.indices),
         pageCount = { tabs.size }
     )
     val scope = rememberCoroutineScope()

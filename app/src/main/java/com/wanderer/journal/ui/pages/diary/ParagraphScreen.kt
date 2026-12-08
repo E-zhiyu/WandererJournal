@@ -106,7 +106,7 @@ fun ParagraphScreen(
     commonRoles: List<String> = emptyList(),
     roleGroups: List<Pair<String, List<String>>> = emptyList(),
     onSendParagraph: (content: String, attachment: ParagraphAttachment) -> Unit = { _, _ -> },
-    onTakePicture: () -> Unit = {},
+    onTakePicture: () -> Unit = {}, // TODO:拍照和相册选择照片应该在 Screen 中处理回调
     onPickFromAlbum: () -> Unit = {},
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
