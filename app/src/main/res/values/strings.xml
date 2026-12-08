@@ -326,6 +326,7 @@
     <string name="hide_private_paragraph_message">已隐藏隐私段落。</string>
     <string name="show_private_paragraph">显示隐私段落</string>
     <string name="clear">清除</string>
+    <string name="copy_paragraph_message">已复制段落内容。</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

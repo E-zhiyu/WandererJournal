@@ -1,5 +1,7 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -36,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +66,7 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -90,6 +96,7 @@ fun ParagraphLazyList(
     flashParagraphId: Long?,
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
+    onCopyContent: () -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -126,7 +133,8 @@ fun ParagraphLazyList(
                         shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
                         onFlashFinished = onFlashFinished,
                         normalRadius = normalRadius,
-                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
+                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) },
+                        onCopyContent = onCopyContent
                     )
                 }
             }
@@ -180,7 +188,8 @@ fun ParagraphCard(
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
-    onRevealContent: () -> Unit
+    onRevealContent: () -> Unit,
+    onCopyContent:()-> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
@@ -310,6 +319,9 @@ fun ParagraphCard(
                     }
                     .size(0.dp)
             ) {
+                val clipboard = LocalClipboard.current
+                val scope = rememberCoroutineScope()
+
                 LargeRadiusDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
@@ -330,7 +342,12 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            // TODO:复制内容
+                            scope.launch {
+                                val clipData = ClipData.newPlainText("[Wanderer]Paragraph", paragraph.content)
+                                val clipEntry = ClipEntry(clipData)
+                                clipboard.setClipEntry(clipEntry)
+                            }
+                            onCopyContent()
                         },
                         shape = MenuDefaults.middleItemShape
                     )

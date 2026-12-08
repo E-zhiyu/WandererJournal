@@ -377,6 +377,7 @@ fun ParagraphScreen(
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState()
                         } else {
+                            val copyMessage = stringResource(R.string.copy_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -391,6 +392,9 @@ fun ParagraphScreen(
                                 highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
+                                },
+                                onCopyContent = {
+                                    snackMessage = copyMessage
                                 }
                             )
                         }
@@ -419,6 +423,7 @@ fun ParagraphScreen(
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState(bottomPadding = inputBarHeightDp)
                         } else {
+                            val copyMessage = stringResource(R.string.copy_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -431,6 +436,9 @@ fun ParagraphScreen(
                                 revealedParagraphIds = revealedParagraphIds,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds = revealedParagraphIds + paragraphId
+                                },
+                                onCopyContent = {
+                                    snackMessage = copyMessage
                                 }
                             )
                         }
