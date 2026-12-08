@@ -161,7 +161,7 @@ fun ParagraphInputBar(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicTextField(
                         value = draft,
                         onValueChange = onDraftChange,
