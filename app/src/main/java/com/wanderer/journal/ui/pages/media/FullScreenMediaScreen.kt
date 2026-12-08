@@ -133,7 +133,7 @@ fun FullScreenMediaScreen(
 
     // Pager
     val pagerState = rememberPagerState(
-        initialPage = initialPos.coerceIn(0, (uris.size - 1).coerceAtLeast(0)),
+        initialPage = initialPos.coerceIn(uris.indices),
         pageCount = { uris.size }
     )
 
