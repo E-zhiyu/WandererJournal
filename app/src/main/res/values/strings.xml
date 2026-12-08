@@ -114,7 +114,7 @@
     <string name="modify_role">修改角色</string>
     <string name="select_role">选择角色</string>
     <string name="ignore_battery_optimization">忽略电池优化</string>
-    <string name="copy_paragraph">复制段落内容</string>
+    <string name="copy">复制</string>
     <string name="check_diary">查看日记</string>
     <string name="not_included">未包含</string>
     <string name="confirm_btn">确认按钮</string>

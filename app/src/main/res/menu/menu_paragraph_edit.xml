@@ -14,7 +14,7 @@
         android:title="@string/switch_privacy_type" />
     <item
         android:id="@+id/action_copy_paragraph"
-        android:title="@string/copy_paragraph" />
+        android:title="@string/copy" />
     <item
         android:id="@+id/action_share_paragraph"
         android:title="@string/share" />

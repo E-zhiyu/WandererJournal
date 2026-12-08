@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,15 +26,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
@@ -42,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
@@ -51,9 +59,11 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
+import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
 import java.time.LocalDate
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * 段落列表。
@@ -81,7 +91,7 @@ fun ParagraphLazyList(
     flashParagraphId: Long?,
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
-    onParagraphClick: (ParagraphDisplay) -> Unit = {}
+    onParagraphClick: (ParagraphDisplay) -> Unit = {}   // TODO:可能需要删除这个回调
 ) {
     LazyColumn(
         state = listState,
@@ -110,19 +120,92 @@ fun ParagraphLazyList(
                             Radius.MiddleArray
                         }
 
-                    ParagraphCard(
-                        paragraph = entry.paragraph,
-                        contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
-                                revealedParagraphIds.contains(entry.paragraph.paragraphId),
-                        highlightKeywords = highlightKeywords,
-                        shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
-                        onFlashFinished = onFlashFinished,
-                        onClick = { onParagraphClick(entry.paragraph) },
-                        normalRadius = normalRadius,
-                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
-                    )
+                    var pointOffset by remember {
+                        mutableStateOf(Offset.Zero)
+                    }
+                    var expanded by remember { mutableStateOf(false) }
 
-                    // TODO:段落下拉框
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ParagraphCard(
+                            paragraph = entry.paragraph,
+                            contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
+                                    revealedParagraphIds.contains(entry.paragraph.paragraphId),
+                            highlightKeywords = highlightKeywords,
+                            shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
+                            onFlashFinished = onFlashFinished,
+                            onClick = {
+                                expanded = true
+                                pointOffset = it
+                            },
+                            normalRadius = normalRadius,
+                            onRevealContent = { onRevealContent(entry.paragraph.paragraphId) }
+                        )
+
+                        // TODO:段落下拉框
+                        if (expanded) {
+                            Box(
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            pointOffset.x.roundToInt(),
+                                            pointOffset.y.roundToInt()
+                                        )
+                                    }
+                                    .size(0.dp)
+                            ) {
+                                LargeRadiusDropdownMenu(
+                                    expanded = expanded,
+                                    onDismissRequest = { expanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.modify_content))
+                                        },
+                                        onClick = {
+                                            expanded = false
+                                            // TODO:修改内容
+                                        },
+                                        shape = MenuDefaults.leadingItemShape
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.copy))
+                                        },
+                                        onClick = {
+                                            expanded = false
+                                            // TODO:复制内容
+                                        },
+                                        shape = MenuDefaults.middleItemShape
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.share))
+                                        },
+                                        onClick = {
+                                            expanded = false
+                                            // TODO:分享
+                                        },
+                                        shape = MenuDefaults.middleItemShape
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.delete),
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        },
+                                        onClick = {
+                                            expanded = false
+                                            // TODO:删除
+                                        },
+                                        shape = MenuDefaults.trailingItemShape
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -175,7 +258,7 @@ fun ParagraphCard(
     highlightKeywords: List<String> = emptyList(),
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
-    onClick: () -> Unit,
+    onClick: (Offset) -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit
 ) {
@@ -229,7 +312,7 @@ fun ParagraphCard(
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = {
-                if (!contentVisible) onRevealContent() else onClick()
+                if (!contentVisible) onRevealContent() else onClick(it)
             }
         ) {
             Column(
