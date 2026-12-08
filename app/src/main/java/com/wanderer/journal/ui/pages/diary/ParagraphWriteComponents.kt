@@ -257,7 +257,7 @@ private fun attachmentSummaryText(attachment: ParagraphAttachment): String? {
     if (attachment.privacyType != ParagraphPrivacyType.PUBLIC) {
         parts.add(attachment.privacyType.title)
     }
-    attachment.date?.let { parts.add(it.format(CustomDateTimeFormatter.LocalDate)) }
+    attachment.date.let { parts.add(it.format(CustomDateTimeFormatter.LocalDate)) }
     attachment.time?.let { parts.add(it.format(CustomDateTimeFormatter.Time)) }
 
     return stringResource(R.string.paragraph_attachments_summary, parts.joinToString(" · "))
@@ -501,9 +501,10 @@ internal fun ParagraphAttachmentContent(
     modifier: Modifier = Modifier,
     initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA
 ) {
+    // TODO:翻页时会因为重组导致多播放一次滚动动画
     val tabs = ParagraphAttachmentTab.entries
     val pagerState = rememberPagerState(
-        initialPage = tabs.indexOf(initialTab).coerceIn(tabs.indices),
+        initialPage = 0,
         pageCount = { tabs.size }
     )
     val scope = rememberCoroutineScope()
@@ -546,9 +547,9 @@ internal fun ParagraphAttachmentContent(
             state = pagerState,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
-        ) { page ->
-            when (tabs[page]) {
+                .height(500.dp)
+        ) { pageIndex ->
+            when (tabs[pageIndex]) {
                 ParagraphAttachmentTab.MEDIA -> AttachmentMediaPage(
                     uris = attachment.mediaUris,
                     onTakePicture = onTakePicture,
@@ -904,7 +905,7 @@ private fun AttachmentDateTimePage(
 
         AttachmentValueRow(
             title = stringResource(R.string.date),
-            value = attachment.date?.format(CustomDateTimeFormatter.LocalDate)
+            value = attachment.date.format(CustomDateTimeFormatter.LocalDate)
                 ?: stringResource(R.string.follow_diary_date),
             onClick = onPickDate
         )

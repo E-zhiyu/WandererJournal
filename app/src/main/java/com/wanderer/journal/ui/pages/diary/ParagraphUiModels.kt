@@ -195,7 +195,7 @@ data class ParagraphAttachment(
     val mediaUris: List<String> = emptyList(),
     val emotions: Map<Long, Int> = emptyMap(),
     val privacyType: ParagraphPrivacyType = ParagraphPrivacyType.PUBLIC,
-    val date: LocalDate? = null,
+    val date: LocalDate,
     val time: LocalTime? = null
 ) {
     /** 是否没有设置任何附属数据 */
