@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
 import android.content.ClipData
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -189,7 +188,7 @@ fun ParagraphCard(
     onFlashFinished: () -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit,
-    onCopyContent:()-> Unit
+    onCopyContent: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
@@ -248,8 +247,7 @@ fun ParagraphCard(
             onClick = {
                 if (!contentVisible) {
                     onRevealContent()
-                }
-                else {
+                } else {
                     expanded = true
                     pointOffset = it
                 }
@@ -343,7 +341,8 @@ fun ParagraphCard(
                         onClick = {
                             expanded = false
                             scope.launch {
-                                val clipData = ClipData.newPlainText("[Wanderer]Paragraph", paragraph.content)
+                                val clipData =
+                                    ClipData.newPlainText("[Wanderer]Paragraph", paragraph.content)
                                 val clipEntry = ClipEntry(clipData)
                                 clipboard.setClipEntry(clipEntry)
                             }
@@ -475,6 +474,9 @@ fun ParagraphEmotionChips(emotions: List<ParagraphEmotion>) {
     ) {
         emotions.forEach { emotion ->
             Surface(
+                modifier = Modifier
+                    .padding()
+                    .padding(2.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -557,13 +559,3 @@ fun ParagraphLoadingState(
         CircularProgressIndicator()
     }
 }
-
-/**
- * 记住列表内容（避免每次重组都重新插入分隔项）。
- *
- * @param paragraphs 段落列表
- * @return 带日期分隔项的列表内容
- */
-@Composable
-fun rememberParagraphEntries(paragraphs: List<ParagraphDisplay>): List<ParagraphListEntry> =
-    remember(paragraphs) { paragraphs.withDateSeparators() }
