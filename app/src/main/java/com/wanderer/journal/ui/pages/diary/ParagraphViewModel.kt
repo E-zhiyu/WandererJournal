@@ -134,6 +134,26 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
             }
         }
     }
+
+    /**
+     * 添加段落
+     *
+     * @param content 段落文本内容
+     * @param attachment 段落附属数据
+     * @param context 上下文
+     */
+    fun addParagraph(content: String, attachment: ParagraphAttachment, context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.paragraphDao().addParagraph(
+                content = content,
+                attachment = attachment,
+                context = context,
+                diaryDao = db.diaryDao(),
+                mediaDao = db.mediaDao(),
+                emotionTagDao = db.emotionTagDao()
+            )
+        }
+    }
 }
 
 /**

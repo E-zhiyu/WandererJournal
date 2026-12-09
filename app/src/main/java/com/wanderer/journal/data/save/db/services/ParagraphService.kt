@@ -19,46 +19,45 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 object ParagraphService {
-
-    /**
-     * 插入新日记段落并插入新添加的媒体
-     *
-     * @param startDate              写日记界面的起始日期
-     * @param paragraph              新段落实体
-     * @param mediaUriList           媒体 Uri 列表
-     * @param location               段落的位置信息
-     * @param isHiddenParagraphShown 隐藏的段落是否显示
-     * @param context                上下文
-     * @return 段落插入结果（-1 表示内容为空未插入）
-     */
-    suspend fun addParagraph(
-        startDate: LocalDate,
-        paragraph: ParagraphEntity,
-        mediaUriList: List<Uri>?,
-        location: Location?,
-        isHiddenParagraphShown: Boolean,
-        context: Context,
-    ): Int = withContext(Dispatchers.IO) {
-        val db = DiaryDb.getInstance(context)
-        if (paragraph.content.isEmpty()) return@withContext -1
-
-        val locationPair: Pair<Boolean, Location>? = location?.let {
-            val isFineLocation = XXPermissions.isGrantedPermission(
-                context,
-                PermissionLists.getAccessFineLocationPermission()
-            )
-            isFineLocation to it
-        }
-
-        db.paragraphDao().addParagraph(
-            startDate,
-            paragraph,
-            mediaUriList,
-            locationPair,
-            isHiddenParagraphShown,
-            db.mediaDao()
-        )
-    }
+//    /**
+//     * 插入新日记段落并插入新添加的媒体
+//     *
+//     * @param startDate              写日记界面的起始日期
+//     * @param paragraph              新段落实体
+//     * @param mediaUriList           媒体 Uri 列表
+//     * @param location               段落的位置信息
+//     * @param isHiddenParagraphShown 隐藏的段落是否显示
+//     * @param context                上下文
+//     * @return 段落插入结果（-1 表示内容为空未插入）
+//     */
+//    suspend fun addParagraph(
+//        startDate: LocalDate,
+//        paragraph: ParagraphEntity,
+//        mediaUriList: List<Uri>?,
+//        location: Location?,
+//        isHiddenParagraphShown: Boolean,
+//        context: Context,
+//    ): Int = withContext(Dispatchers.IO) {
+//        val db = DiaryDb.getInstance(context)
+//        if (paragraph.content.isEmpty()) return@withContext -1
+//
+//        val locationPair: Pair<Boolean, Location>? = location?.let {
+//            val isFineLocation = XXPermissions.isGrantedPermission(
+//                context,
+//                PermissionLists.getAccessFineLocationPermission()
+//            )
+//            isFineLocation to it
+//        }
+//
+//        db.paragraphDao().addParagraph(
+//            startDate,
+//            paragraph,
+//            mediaUriList,
+//            locationPair,
+//            isHiddenParagraphShown,
+//            db.mediaDao()
+//        )
+//    }
 
     /**
      * 更新段落并插入新添加的媒体

@@ -1,7 +1,10 @@
 package com.wanderer.journal.data.save.db.daos
 
+import android.content.ContentResolver
+import android.content.Context
 import android.location.Location
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
@@ -12,11 +15,15 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
+import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
+import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.helpers.file.copyFile
+import com.wanderer.journal.ui.pages.diary.ParagraphAttachment
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
@@ -288,8 +295,60 @@ interface ParagraphDao {
      * @param paragraph 日记段落实例
      * @return 插入的日记段落自动分配的编号
      */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertParagraph(paragraph: ParagraphEntity): Long
+
+    /**
+     * 添加段落
+     *
+     * @param content 段落文本内容
+     * @param attachment 段落附属数据
+     */
+    @Transaction
+    suspend fun addParagraph(
+        content: String,
+        attachment: ParagraphAttachment,
+        context: Context,
+        diaryDao: DiaryDao,
+        mediaDao: MediaDao,
+        emotionTagDao: EmotionTagDao
+    ): Long {
+        // 获取日记编号
+        val diaryId = diaryDao.getDiaryIdByDate(attachment.date)
+            ?: diaryDao.insertDiary(DiaryEntity(diaryDate = attachment.date))
+
+        // 写入段落内容
+        val paragraphEntity = ParagraphEntity(
+            parentDiaryId = diaryId,
+            content = content.trim(),
+            createTime = attachment.time ?: LocalTime.now(),
+            privacyType = attachment.privacyType.ordinal
+        )
+        val paragraphId = insertParagraph(paragraphEntity)
+
+        // 写入情绪标签数据
+        val emotionRefList = attachment.emotions.map { (key, value) ->
+            EmotionParagraphRefEntity(paragraphId, key, value)
+        }
+        emotionTagDao.insertEmotionTagRef(emotionRefList)
+
+        // 复制文件到私有目录
+        val copiedUris = attachment.mediaUris
+            .map { it.toUri() }
+            .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+            .mapNotNull { copyFile(context, it, DirectoryPaths.MEDIA.getDir(context)) }
+            .map { it.toUri() }
+
+        // 添加媒体与段落的映射
+        val mediaList = copiedUris.map {
+            MediaEntity(fileUri = it, parentParagraphId = paragraphId)
+        }
+        mediaDao.insertMedia(mediaList)
+
+        // TODO:附属数据里加上定位信息
+
+        return paragraphId
+    }
 
     /**
      * 获取插入的段落在当天的位置。
@@ -348,75 +407,75 @@ interface ParagraphDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertLocation(location: LocationEntity)
 
-    /**
-     * 插入段落的事务。
-     *
-     * @param startDate 写日记界面的起始日期
-     * @param paragraph 新段落实例
-     * @param mediaUriList 该段落新添加的媒体的 [Uri] 列表
-     * @param locationPair 段落的位置信息
-     * @param isHiddenParagraphShown 隐藏的段落是否显示
-     * @param mediaDao 媒体 Dao 类
-     * @return 新添加的段落在当前界面中的下标
-     */
-    @Transaction
-    fun addParagraph(
-        startDate: LocalDate,
-        paragraph: ParagraphEntity?,
-        mediaUriList: List<Uri>?,
-        locationPair: Pair<Boolean, Location>?,
-        isHiddenParagraphShown: Boolean,
-        mediaDao: MediaDao?,
-    ): Int {
-        if (paragraph == null || mediaDao == null) return -1
-
-        // 段落只保存时刻，日期取自所属日记，组合后得到完整的记录时间
-        val diaryDate = getDiaryDateByDiaryId(paragraph.parentDiaryId) ?: startDate
-        val createTime = diaryDate.atTime(paragraph.createTime ?: LocalTime.MIDNIGHT)
-
-        // 获取从起始日期开始，有多少个段落日期小于等于该段落
-        val earlierThanNewParagraph = getNewParagraphPosition(
-            startDate,
-            createTime,
-            paragraph.paragraphId,
-            if (isHiddenParagraphShown) 1 else 0,
-        )
-
-        // 计算有几个日期分隔符
-        val dateSeparatorCount = getDiaryCountByTimeRange(
-            startDate.atStartOfDay(),
-            createTime,
-        )
-
-        // 插入段落
-        val paragraphId = insertParagraph(paragraph)
-
-        // 插入新媒体
-        mediaUriList?.let {
-            mediaDao.insertMedia(it.map { uri ->
-                MediaEntity(
-                    fileUri = uri,
-                    parentParagraphId = paragraphId
-                )
-            })
-        }
-
-        // 插入位置信息
-        if (locationPair != null) {
-            val location = locationPair.second
-            val locationEntity = LocationEntity(
-                paragraphId = paragraphId,
-                latitude = location.latitude,
-                longitude = location.longitude,
-                altitude = location.altitude,
-                isFineLocation = locationPair.first,
-                provider = location.provider,
-            )
-            insertLocation(locationEntity)
-        }
-
-        return earlierThanNewParagraph + dateSeparatorCount
-    }
+//    /**
+//     * 插入段落的事务。
+//     *
+//     * @param startDate 写日记界面的起始日期
+//     * @param paragraph 新段落实例
+//     * @param mediaUriList 该段落新添加的媒体的 [Uri] 列表
+//     * @param locationPair 段落的位置信息
+//     * @param isHiddenParagraphShown 隐藏的段落是否显示
+//     * @param mediaDao 媒体 Dao 类
+//     * @return 新添加的段落在当前界面中的下标
+//     */
+//    @Transaction
+//    fun addParagraph(
+//        startDate: LocalDate,
+//        paragraph: ParagraphEntity?,
+//        mediaUriList: List<Uri>?,
+//        locationPair: Pair<Boolean, Location>?,
+//        isHiddenParagraphShown: Boolean,
+//        mediaDao: MediaDao?,
+//    ): Int {
+//        if (paragraph == null || mediaDao == null) return -1
+//
+//        // 段落只保存时刻，日期取自所属日记，组合后得到完整的记录时间
+//        val diaryDate = getDiaryDateByDiaryId(paragraph.parentDiaryId) ?: startDate
+//        val createTime = diaryDate.atTime(paragraph.createTime ?: LocalTime.MIDNIGHT)
+//
+//        // 获取从起始日期开始，有多少个段落日期小于等于该段落
+//        val earlierThanNewParagraph = getNewParagraphPosition(
+//            startDate,
+//            createTime,
+//            paragraph.paragraphId,
+//            if (isHiddenParagraphShown) 1 else 0,
+//        )
+//
+//        // 计算有几个日期分隔符
+//        val dateSeparatorCount = getDiaryCountByTimeRange(
+//            startDate.atStartOfDay(),
+//            createTime,
+//        )
+//
+//        // 插入段落
+//        val paragraphId = insertParagraph(paragraph)
+//
+//        // 插入新媒体
+//        mediaUriList?.let {
+//            mediaDao.insertMedia(it.map { uri ->
+//                MediaEntity(
+//                    fileUri = uri,
+//                    parentParagraphId = paragraphId
+//                )
+//            })
+//        }
+//
+//        // 插入位置信息
+//        if (locationPair != null) {
+//            val location = locationPair.second
+//            val locationEntity = LocationEntity(
+//                paragraphId = paragraphId,
+//                latitude = location.latitude,
+//                longitude = location.longitude,
+//                altitude = location.altitude,
+//                isFineLocation = locationPair.first,
+//                provider = location.provider,
+//            )
+//            insertLocation(locationEntity)
+//        }
+//
+//        return earlierThanNewParagraph + dateSeparatorCount
+//    }
 
     /**
      * 批量插入日记段落。

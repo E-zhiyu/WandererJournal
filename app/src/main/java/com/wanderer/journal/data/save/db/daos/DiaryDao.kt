@@ -115,7 +115,7 @@ interface DiaryDao {
      * @return 日记编号
      */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertDiary(diary: DiaryEntity): Long?
+    fun insertDiary(diary: DiaryEntity): Long
 
     /**
      * 查询目标日期的日记编号。
@@ -133,18 +133,6 @@ interface DiaryDao {
      */
     @Query("DELETE FROM diaries WHERE diaryDate == :date")
     fun deleteDiaryByDate(date: LocalDate)
-
-    /**
-     * 事务处理：获取日期所对应的日记编号。
-     *
-     * @param date 日期
-     * @return 日期所对应的日记编号
-     */
-    @Transaction
-    fun getOrCreateDiaryIdByDate(date: LocalDate): Long? {
-        val diaryId = getDiaryIdByDate(date)
-        return diaryId ?: insertDiary(DiaryEntity(diaryDate = date))
-    }
 
     /**
      * 更新日记日期。

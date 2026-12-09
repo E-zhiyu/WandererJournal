@@ -14,18 +14,6 @@ import java.time.temporal.ChronoUnit
 
 object DiaryService {
     /**
-     * 通过日期获取日记编号，没有则创建日记
-     *
-     * @param date    日记日期
-     * @param context 上下文
-     * @return 日记编号
-     */
-    suspend fun getOrCreateDiaryIdByDate(date: LocalDate, context: Context): Long? =
-        withContext(Dispatchers.IO) {
-            DiaryDb.getInstance(context).diaryDao().getOrCreateDiaryIdByDate(date)
-        }
-
-    /**
      * 删除日记并删除该日记中段落的媒体文件
      *
      * @param diary   待删除的日记对象

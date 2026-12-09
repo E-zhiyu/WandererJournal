@@ -410,10 +410,13 @@ fun ParagraphScreen(
                     onSend = {
                         val content = draft.text.trim()
                         if (content.isNotEmpty()) {
-                            onSendParagraph(content, attachment)
-                            // TODO(数据层)：保存段落、移动媒体文件、写入情绪标签与隐私类别
+                            paragraphViewModel.addParagraph(
+                                content = content,
+                                attachment = attachment,
+                                context = context
+                            )
                             draft = TextFieldValue("")
-                            attachment = ParagraphAttachment(date = enterDate)
+                            attachment = ParagraphAttachment(date = attachment.date)
                             editingContent = null
                         }
                     },
@@ -702,15 +705,15 @@ private fun ParagraphTopBar(
 
                 // 读/写模式切换
                 IconButton(onClick = onToggleMode) {
-                    if (mode.isRead) {
+                    if (mode.isWrite) {
                         Icon(
                             imageVector = Icons.Default.Create,
-                            contentDescription = stringResource(R.string.toggle_write_mode)
+                            contentDescription = stringResource(R.string.toggle_read_mode)
                         )
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.baseline_menu_book_24),
-                            contentDescription = stringResource(R.string.toggle_read_mode)
+                            contentDescription = stringResource(R.string.toggle_write_mode)
                         )
                     }
                 }
