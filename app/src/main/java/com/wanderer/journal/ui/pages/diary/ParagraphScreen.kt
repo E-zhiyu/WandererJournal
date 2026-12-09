@@ -69,13 +69,11 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.milliseconds
 
 sealed class ParagraphAction(val paragraph: ParagraphDisplay) {
     class Modify(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
@@ -266,8 +264,6 @@ fun ParagraphScreen(
     }
     LaunchedEffect(mode, showAttachmentSheet, showRoleSheet) {
         if (mode.isWrite && !showAttachmentSheet && !showRoleSheet) {
-            // 等待输入框完成布局后再请求焦点
-            delay(80.milliseconds)
             focusRequester.requestFocus()
         }
     }
