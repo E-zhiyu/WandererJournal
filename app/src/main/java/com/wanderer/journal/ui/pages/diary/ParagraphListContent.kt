@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.diary
 
-import android.content.ClipData
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -37,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,7 +61,6 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -327,7 +322,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            // TODO:修改内容
+                            onDoAction(ParagraphAction.Modify(paragraph))
                         },
                         shape = MenuDefaults.leadingItemShape
                     )

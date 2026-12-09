@@ -97,8 +97,8 @@ import java.time.LocalTime
  * @param draft 当前输入的文本
  * @param onDraftChange 文本变更回调
  * @param focusRequester 焦点请求器，用于切换模式时自动弹出键盘
- * @param editingContent 正在编辑的段落原文，为 null 表示新增段落
- * @param onExitEdit 退出编辑模式回调
+ * @param showModifyHeader 是否显示编辑模式抬头
+ * @param onExitModify 退出编辑模式回调
  * @param attachment 当前段落的附属数据
  * @param onOpenAttachment 打开段落附属数据对话框
  * @param onSend 发送段落
@@ -110,8 +110,8 @@ fun ParagraphInputBar(
     draft: TextFieldValue,
     onDraftChange: (TextFieldValue) -> Unit,
     focusRequester: FocusRequester,
-    editingContent: String?,
-    onExitEdit: () -> Unit,
+    showModifyHeader: Boolean,
+    onExitModify: () -> Unit,
     attachment: ParagraphAttachment,
     onOpenAttachment: () -> Unit,
     onSend: () -> Unit,
@@ -128,8 +128,8 @@ fun ParagraphInputBar(
             .onSizeChanged { onHeightChanged(it.height) }
     ) {
         // 编辑已有段落时的提示卡片
-        if (editingContent != null) {
-            EditModeHeader(originalContent = editingContent, onExitEdit = onExitEdit)
+        if (showModifyHeader) {
+            ModifyModeHeader(originalContent = draft.text, onExitModify = onExitModify)
         }
 
         // 待发送的媒体预览
@@ -265,10 +265,10 @@ private fun attachmentSummaryText(attachment: ParagraphAttachment): String? {
  * 编辑已有段落时的提示卡片。
  *
  * @param originalContent 段落原文
- * @param onExitEdit 退出编辑模式回调
+ * @param onExitModify 退出编辑模式回调
  */
 @Composable
-private fun EditModeHeader(originalContent: String, onExitEdit: () -> Unit) {
+private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
             modifier = Modifier
@@ -289,7 +289,7 @@ private fun EditModeHeader(originalContent: String, onExitEdit: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = onExitEdit) {
+            IconButton(onClick = onExitModify) {
                 Icon(
                     painter = painterResource(R.drawable.outline_close_small_24),
                     contentDescription = stringResource(R.string.close_btn)
@@ -1119,22 +1119,6 @@ internal fun RoleSelectContent(
             }
         }
     }
-}
-
-/**
- * 判断一次文本变化里新增的单个字符（用于检测输入「@」）。
- *
- * @param newText 变化后的文本
- * @param oldText 变化前的文本
- * @return 新增的字符，不是「新增一个字符」的变化时返回 null
- */
-internal fun detectAddedChar(newText: String, oldText: String): Char? {
-    if (newText.length != oldText.length + 1) return null
-    var index = 0
-    while (index < oldText.length && newText[index] == oldText[index]) {
-        index++
-    }
-    return newText[index]
 }
 
 /**

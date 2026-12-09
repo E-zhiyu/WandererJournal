@@ -108,12 +108,15 @@ data class ParagraphDisplay(
     val mediaUris: List<String> = emptyList(),
     val privacyType: ParagraphPrivacyType = ParagraphPrivacyType.PUBLIC,
     val location: String? = null,
+
+    // TODO:在数据类中直接使用 LocationEntity，而非显示位置字符串
 )
 
 /**
  * 段落列表中的元素：日期分隔项或段落项。
  */
 sealed interface ParagraphListEntry {
+    // TODO:去除该类，转而使用日记作为日期分组
     val key: String
 
     /** 日期分隔项 */

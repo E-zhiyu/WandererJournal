@@ -32,3 +32,19 @@ fun shortenFileSize(fileSize: Long): String {
 
     return formatted + FILE_SIZE_CHAR[index]
 }
+
+/**
+ * 判断一次文本变化里新增的单个字符（用于检测输入「@」）。
+ *
+ * @param newText 变化后的文本
+ * @param oldText 变化前的文本
+ * @return 新增的字符，不是「新增一个字符」的变化时返回 null
+ */
+internal fun detectAddedChar(newText: String, oldText: String): Char? {
+    if (newText.length != oldText.length + 1) return null
+    var index = 0
+    while (index < oldText.length && newText[index] == oldText[index]) {
+        index++
+    }
+    return newText[index]
+}

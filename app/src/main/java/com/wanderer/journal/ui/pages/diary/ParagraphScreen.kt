@@ -67,6 +67,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.flow.drop
@@ -151,8 +152,8 @@ fun ParagraphScreen(
     var mode by remember { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
-    var editingContent by remember { mutableStateOf<String?>(null) }
-    var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }
+    var modifyingTarget by remember { mutableStateOf<ParagraphDisplay?>(null) }        // 正在修改的段落编号
+    var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // ---- 对话框与底部弹窗状态 ----
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -277,7 +278,28 @@ fun ParagraphScreen(
     val doParagraphAction: (action: ParagraphAction) -> Unit = {
         when (it) {
             is ParagraphAction.Modify -> {
-                // TODO:修改内容
+                val display = it.paragraph
+                val emotions = display.emotions.associateBy(
+                    keySelector = { emotion -> emotion.emotionId },
+                    valueTransform = { emotion -> emotion.degree }
+                )
+
+                // 修改文本框内容和附属数据
+                modifyingTarget = display
+                draft = TextFieldValue(
+                    text = display.content,
+                    selection = TextRange(display.content.length)
+                )
+                attachment = ParagraphAttachment(
+                    mediaUris = display.mediaUris,
+                    emotions = emotions,
+                    privacyType = display.privacyType,
+                    date = display.date,
+                    time = display.time
+                )
+
+                // 申请焦点
+                focusRequester.requestFocus()
             }
 
             is ParagraphAction.Copy -> {
@@ -392,9 +414,10 @@ fun ParagraphScreen(
                     draft = draft,
                     onDraftChange = onDraftChange,
                     focusRequester = focusRequester,
-                    editingContent = editingContent,
-                    onExitEdit = {
-                        editingContent = null
+                    showModifyHeader = modifyingTarget != null,
+                    onExitModify = {
+                        modifyingTarget = null
+                        attachment = ParagraphAttachment(date = enterDate)
                         draft = TextFieldValue("")
                     },
                     attachment = attachment,
@@ -406,14 +429,18 @@ fun ParagraphScreen(
                     onSend = {
                         val content = draft.text.trim()
                         if (content.isNotEmpty()) {
-                            paragraphViewModel.addParagraph(
-                                content = content,
-                                attachment = attachment,
-                                context = context
-                            )
+                            if (modifyingTarget == null) {
+                                paragraphViewModel.addParagraph(
+                                    content = content,
+                                    attachment = attachment,
+                                    context = context
+                                )
+                            } else {
+                                // TODO:修改段落
+                            }
                             draft = TextFieldValue("")
                             attachment = ParagraphAttachment(date = attachment.date)
-                            editingContent = null
+                            modifyingTarget = null
                         }
                     },
                     onRemoveMedia = { index ->
