@@ -328,6 +328,7 @@
     <string name="clear">清除</string>
     <string name="copy_paragraph_message">已复制段落内容。</string>
     <string name="delete_paragraph_message">段落已删除。</string>
+    <string name="delete_paragraph_dialog_message">删除后该段落对应的情绪标签、媒体文件等数据将永久删除且无法恢复，确认删除该段落吗？</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

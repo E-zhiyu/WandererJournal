@@ -95,8 +95,7 @@ fun ParagraphLazyList(
     flashParagraphId: Long?,
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
-    onCopyContent: () -> Unit,
-    onDelete: (ParagraphDisplay) -> Unit,
+    onDoAction: (ParagraphAction) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -134,8 +133,7 @@ fun ParagraphLazyList(
                         onFlashFinished = onFlashFinished,
                         normalRadius = normalRadius,
                         onRevealContent = { onRevealContent(entry.paragraph.paragraphId) },
-                        onCopyContent = onCopyContent,
-                        onDelete = onDelete
+                        onDoAction = onDoAction,
                     )
                 }
             }
@@ -190,8 +188,7 @@ fun ParagraphCard(
     onFlashFinished: () -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     onRevealContent: () -> Unit,
-    onCopyContent: () -> Unit,
-    onDelete: (ParagraphDisplay) -> Unit,
+    onDoAction: (ParagraphAction) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
@@ -320,9 +317,6 @@ fun ParagraphCard(
                     }
                     .size(0.dp)
             ) {
-                val clipboard = LocalClipboard.current
-                val scope = rememberCoroutineScope()
-
                 LargeRadiusDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
@@ -343,13 +337,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            scope.launch {
-                                val clipData =
-                                    ClipData.newPlainText("[Wanderer]Paragraph", paragraph.content)
-                                val clipEntry = ClipEntry(clipData)
-                                clipboard.setClipEntry(clipEntry)
-                            }
-                            onCopyContent()
+                            onDoAction(ParagraphAction.Copy(paragraph))
                         },
                         shape = MenuDefaults.middleItemShape
                     )
@@ -372,7 +360,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            onDelete(paragraph)
+                            onDoAction(ParagraphAction.Delete(paragraph))
                         },
                         shape = MenuDefaults.trailingItemShape
                     )

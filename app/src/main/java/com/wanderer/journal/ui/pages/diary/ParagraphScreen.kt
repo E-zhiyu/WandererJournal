@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.content.ClipData
 import android.content.res.Configuration
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -48,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -64,6 +67,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -72,6 +76,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+
+sealed class ParagraphAction(val paragraph: ParagraphDisplay) {
+    class Modify(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
+    class Copy(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
+    class Share(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
+    class Delete(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
+}
 
 /**
  * 段落界面（读写二合一）。
@@ -119,6 +130,14 @@ fun ParagraphScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
+    val clipboard = LocalClipboard.current
+
+    // 文本资源
+    val biometricTitle = stringResource(R.string.show_private_paragraph)
+    val showHiddenParagraphMessage = stringResource(R.string.show_private_paragraph_message)
+    val hideHiddenParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
+    val copyMessage = stringResource(R.string.copy_paragraph_message)
+    val deleteMessage = stringResource(R.string.delete_paragraph_message)
 
     // SnackBar显示
     var snackMessage by remember { mutableStateOf<String?>(null) }
@@ -253,10 +272,37 @@ fun ParagraphScreen(
         }
     }
 
-    // 文本资源
-    val biometricTitle = stringResource(R.string.show_private_paragraph)
-    val showHiddenParagraphMessage = stringResource(R.string.show_private_paragraph_message)
-    val hideHiddenParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
+    // 删除段落对话框是否显示
+    var deleteTarget by remember { mutableStateOf<ParagraphDisplay?>(null) }
+
+    /**
+     * 执行段落操作
+     */
+    val doParagraphAction: (action: ParagraphAction) -> Unit = {
+        when (it) {
+            is ParagraphAction.Modify -> {
+                // TODO:修改内容
+            }
+
+            is ParagraphAction.Copy -> {
+                scope.launch {
+                    val clipData =
+                        ClipData.newPlainText("[Wanderer]Paragraph", it.paragraph.content)
+                    val clipEntry = ClipEntry(clipData)
+                    clipboard.setClipEntry(clipEntry)
+                }
+                snackMessage = copyMessage
+            }
+
+            is ParagraphAction.Share -> {
+                // TODO:分享
+            }
+
+            is ParagraphAction.Delete -> {
+                deleteTarget = it.paragraph
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -405,8 +451,6 @@ fun ParagraphScreen(
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState()
                         } else {
-                            val copyMessage = stringResource(R.string.copy_paragraph_message)
-                            val deleteMessage = stringResource(R.string.delete_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -420,18 +464,9 @@ fun ParagraphScreen(
                                 revealedParagraphIds = revealedParagraphIds,
                                 highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
-                                    revealedParagraphIds = revealedParagraphIds + paragraphId
+                                    revealedParagraphIds += paragraphId
                                 },
-                                onCopyContent = {
-                                    snackMessage = copyMessage
-                                },
-                                onDelete = {
-                                    paragraphViewModel.deleteParagraph(
-                                        paragraph = it,
-                                        context = context
-                                    )
-                                    snackMessage = deleteMessage
-                                },
+                                onDoAction = doParagraphAction
                             )
                         }
 
@@ -471,8 +506,6 @@ fun ParagraphScreen(
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState(bottomPadding = inputBarHeightDp)
                         } else {
-                            val copyMessage = stringResource(R.string.copy_paragraph_message)
-                            val deleteMessage = stringResource(R.string.delete_paragraph_message)
                             ParagraphLazyList(
                                 entries = entries,
                                 listState = listState,
@@ -484,26 +517,28 @@ fun ParagraphScreen(
                                 onFlashFinished = { flashParagraphId = null },
                                 revealedParagraphIds = revealedParagraphIds,
                                 onRevealContent = { paragraphId ->
-                                    revealedParagraphIds = revealedParagraphIds + paragraphId
+                                    revealedParagraphIds += paragraphId
                                 },
-                                onCopyContent = {
-                                    snackMessage = copyMessage
-                                },
-                                // TODO:尝试将多个操作用一个类表示
-                                onDelete = {
-                                    paragraphViewModel.deleteParagraph(
-                                        paragraph = it,
-                                        context = context
-                                    )
-                                    // TODO:加上弹窗
-                                    snackMessage = deleteMessage
-                                },
+                                onDoAction = doParagraphAction
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    // 段落删除对话框
+    deleteTarget?.let {
+        MessageDialog(
+            onDismiss = { deleteTarget = null },
+            title = stringResource(R.string.delete_paragraph),
+            message = stringResource(R.string.delete_paragraph_dialog_message),
+            onConfirm = {
+                paragraphViewModel.deleteParagraph(paragraph = it, context = context)
+                snackMessage = deleteMessage
+            }
+        )
     }
 
     // 过滤对话框
