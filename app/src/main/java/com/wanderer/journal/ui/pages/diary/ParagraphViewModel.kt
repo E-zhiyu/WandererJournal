@@ -3,19 +3,16 @@ package com.wanderer.journal.ui.pages.diary
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
-import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.data.save.db.services.ParagraphService
-import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,9 +50,8 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      * 首次查询完成前为 `null`，界面据此显示加载状态，避免先闪一下空状态。
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val paragraphs: StateFlow<List<ParagraphDisplay>?> = _paragraphFilter
+    val paragraphs: StateFlow<List<ParagraphUnionModel>?> = _paragraphFilter
         .flatMapLatest { db.paragraphDao().getAllParagraphFlow(it.showHiddenParagraph) }
-        .map { models -> models.map { it.toDisplay() } }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -123,14 +119,14 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      * @param paragraph 需要删除的段落的显示模型
      * @param context 上下文
      */
-    fun deleteParagraph(paragraph: ParagraphDisplay, context: Context) {
+    fun deleteParagraph(paragraph: ParagraphUnionModel, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             // 删除数据库记录
-            db.paragraphDao().deleteParagraphById(paragraph.paragraphId)
+            db.paragraphDao().deleteParagraphById(paragraph.paragraph.paragraphId)
 
             // 删除媒体文件
-            for (uri in paragraph.mediaUris) {
-                deleteFile(uri = uri.toUri(), context = context)
+            for ([_, fileUri] in paragraph.mediaList) {
+                deleteFile(uri = fileUri, context = context)
             }
         }
     }
@@ -170,44 +166,6 @@ fun paragraphViewModel(): ParagraphViewModel {
         }
     )
 }
-
-/**
- * 把段落联合模型映射为界面模型。
- *
- * 段落的日期来自所属日记的 `diaryDate`，时刻来自 `createTime`（为空时表示未记录时刻）。
- */
-internal fun ParagraphUnionModel.toDisplay(): ParagraphDisplay = ParagraphDisplay(
-    paragraphId = paragraph.paragraphId,
-    date = date,
-    time = paragraph.createTime,
-    content = paragraph.content,
-    emotions = emotionModelList.map { union ->
-        ParagraphEmotion(
-            emotionId = union.ref.emotionId,
-            name = union.emotionTag.name,
-            degree = union.ref.degree
-        )
-    },
-    mediaUris = mediaList.map { it.fileUri.toString() },
-    privacyType = toPrivacyType(paragraph.privacyType),
-    location = location?.let { location ->
-        LocationHelper.locationToString(
-            location.latitude,
-            location.longitude,
-            location.altitude,
-            location.isFineLocation
-        ).trim().ifEmpty { null }
-    }
-)
-
-/**
- * 把数据库中保存的隐私类别整数转换为枚举。
- *
- * @param raw 数据库中保存的隐私类别
- * @return 对应的隐私类别，越界时按公开处理
- */
-private fun toPrivacyType(raw: Int): ParagraphPrivacyType =
-    ParagraphPrivacyType.entries.toTypedArray().getOrElse(raw) { ParagraphPrivacyType.PUBLIC }
 
 /**
  * 按关系远近把角色分组。

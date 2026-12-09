@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -252,8 +253,8 @@ private fun attachmentSummaryText(attachment: ParagraphAttachment): String? {
     if (attachment.emotions.isNotEmpty()) {
         parts.add("$emotionLabel ${attachment.emotions.size}")
     }
-    if (attachment.privacyType != ParagraphPrivacyType.PUBLIC) {
-        parts.add(attachment.privacyType.title)
+    if (attachment.privacyType != ParagraphPrivacyType.PUBLIC.ordinal) {
+        parts.add(ParagraphPrivacyType.entries[attachment.privacyType].title)
     }
     attachment.date.let { parts.add(it.format(CustomDateTimeFormatter.LocalDate)) }
     attachment.time?.let { parts.add(it.format(CustomDateTimeFormatter.Time)) }
@@ -306,7 +307,7 @@ private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) 
  * @param onRemoveMedia 移除指定媒体回调
  */
 @Composable
-private fun AttachmentMediaStrip(uris: List<String>, onRemoveMedia: (Int) -> Unit) {
+private fun AttachmentMediaStrip(uris: List<Uri>, onRemoveMedia: (Int) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         LazyRow(
             modifier = Modifier
@@ -334,7 +335,7 @@ private fun AttachmentMediaStrip(uris: List<String>, onRemoveMedia: (Int) -> Uni
  */
 @Composable
 fun MediaThumbnail(
-    uri: String,
+    uri: Uri,
     size: Dp,
     onRemove: (() -> Unit)? = null
 ) {
@@ -346,20 +347,13 @@ fun MediaThumbnail(
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center
         ) {
-            if (uri.isBlank()) {
-                Icon(
-                    painter = painterResource(R.drawable.outline_perm_media_24),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline
-                )
-            } else {
-                AsyncImage(
-                    model = uri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            AsyncImage(
+                model = uri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                error = painterResource(R.drawable.outline_perm_media_24)
+            )
         }
 
         if (onRemove != null) {
@@ -590,7 +584,7 @@ internal fun ParagraphAttachmentContent(
  */
 @Composable
 private fun AttachmentMediaPage(
-    uris: List<String>,
+    uris: List<Uri>,
     onTakePicture: () -> Unit,
     onPickFromAlbum: () -> Unit,
     onRemoveMedia: (Int) -> Unit
@@ -844,12 +838,12 @@ private fun AttachmentPrivacyPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.Medium))
-                    .clickable { onAttachmentChange(attachment.copy(privacyType = type)) }
+                    .clickable { onAttachmentChange(attachment.copy(privacyType = type.ordinal)) }
                     .padding(horizontal = 8.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(
-                    selected = attachment.privacyType == type,
+                    selected = attachment.privacyType == type.ordinal,
                     onClick = null
                 )
                 Column(modifier = Modifier.padding(start = 8.dp)) {

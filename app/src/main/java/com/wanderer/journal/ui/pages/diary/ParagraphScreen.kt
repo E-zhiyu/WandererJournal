@@ -61,11 +61,13 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -76,11 +78,11 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-sealed class ParagraphAction(val paragraph: ParagraphDisplay) {
-    class Modify(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
-    class Copy(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
-    class Share(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
-    class Delete(paragraph: ParagraphDisplay) : ParagraphAction(paragraph)
+sealed class ParagraphAction(val model: ParagraphUnionModel) {
+    class Modify(model: ParagraphUnionModel) : ParagraphAction(model)
+    class Copy(model: ParagraphUnionModel) : ParagraphAction(model)
+    class Share(model: ParagraphUnionModel) : ParagraphAction(model)
+    class Delete(model: ParagraphUnionModel) : ParagraphAction(model)
 }
 
 /**
@@ -108,7 +110,7 @@ fun ParagraphScreen(
     onNavigateBack: () -> Unit,
     enterDate: LocalDate,
     initialMode: ParagraphMode = ParagraphMode.WRITE,
-    paragraphs: List<ParagraphDisplay> = emptyList(),
+    paragraphs: List<ParagraphUnionModel> = emptyList(),
     filterMatchedParagraphIds: List<Long> = emptyList(),
     isLoading: Boolean = false,
     emotionTags: List<ParagraphEmotion> = emptyList(),
@@ -152,7 +154,7 @@ fun ParagraphScreen(
     var mode by remember { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
-    var modifyingTarget by remember { mutableStateOf<ParagraphDisplay?>(null) }        // 正在修改的段落编号
+    var modifyingTarget by remember { mutableStateOf<ParagraphUnionModel?>(null) }        // 正在修改的段落编号
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // ---- 对话框与底部弹窗状态 ----
@@ -239,7 +241,7 @@ fun ParagraphScreen(
      */
     val scrollToParagraph: (Long) -> Unit = { paragraphId ->
         val index = entries.indexOfFirst {
-            it is ParagraphListEntry.Item && it.paragraph.paragraphId == paragraphId
+            it is ParagraphListEntry.Item && it.model.paragraph.paragraphId == paragraphId
         }
         if (index >= 0) {
             scope.launch {
@@ -270,7 +272,7 @@ fun ParagraphScreen(
     }
 
     // 删除段落对话框是否显示
-    var deleteTarget by remember { mutableStateOf<ParagraphDisplay?>(null) }
+    var deleteTarget by remember { mutableStateOf<ParagraphUnionModel?>(null) }
 
     /**
      * 执行段落操作
@@ -278,24 +280,24 @@ fun ParagraphScreen(
     val doParagraphAction: (action: ParagraphAction) -> Unit = {
         when (it) {
             is ParagraphAction.Modify -> {
-                val display = it.paragraph
-                val emotions = display.emotions.associateBy(
-                    keySelector = { emotion -> emotion.emotionId },
-                    valueTransform = { emotion -> emotion.degree }
+                val model = it.model
+                val emotions = model.emotionModelList.associateBy(
+                    keySelector = { emotion -> emotion.emotionTag.emotionId },
+                    valueTransform = { emotion -> emotion.ref.degree }
                 )
 
                 // 修改文本框内容和附属数据
-                modifyingTarget = display
+                modifyingTarget = model
                 draft = TextFieldValue(
-                    text = display.content,
-                    selection = TextRange(display.content.length)
+                    text = model.paragraph.content,
+                    selection = TextRange(model.paragraph.content.length)
                 )
                 attachment = ParagraphAttachment(
-                    mediaUris = display.mediaUris,
+                    mediaUris = model.mediaList.map { media -> media.fileUri },
                     emotions = emotions,
-                    privacyType = display.privacyType,
-                    date = display.date,
-                    time = display.time
+                    privacyType = model.paragraph.privacyType,
+                    date = model.date,
+                    time = model.paragraph.createTime
                 )
 
                 // 申请焦点
@@ -305,7 +307,7 @@ fun ParagraphScreen(
             is ParagraphAction.Copy -> {
                 scope.launch {
                     val clipData =
-                        ClipData.newPlainText("[Wanderer]Paragraph", it.paragraph.content)
+                        ClipData.newPlainText("[Wanderer]Paragraph", it.model.paragraph.content)
                     val clipEntry = ClipEntry(clipData)
                     clipboard.setClipEntry(clipEntry)
                 }
@@ -317,7 +319,7 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Delete -> {
-                deleteTarget = it.paragraph
+                deleteTarget = it.model
             }
         }
     }
@@ -764,7 +766,7 @@ private fun ParagraphScreenReadPreview() {
             onNavigateBack = {},
             enterDate = LocalDate.now(),
             initialMode = ParagraphMode.READ,
-            paragraphs = previewParagraphs,
+            paragraphs = emptyList(),
             emotionTags = previewEmotionTags,
             searchHistory = listOf("雨", "同学", "做完"),
             commonRoles = previewCommonRoles,
@@ -791,7 +793,7 @@ private fun ParagraphScreenWritePreview() {
             onNavigateBack = {},
             enterDate = LocalDate.now(),
             initialMode = ParagraphMode.WRITE,
-            paragraphs = previewParagraphs,
+            paragraphs = emptyList(),
             emotionTags = previewEmotionTags,
             commonRoles = previewCommonRoles,
             roleGroups = previewRoleGroups
@@ -901,9 +903,9 @@ private fun ParagraphAttachmentDateTimePreview() {
 }
 
 private val previewAttachment: ParagraphAttachment = ParagraphAttachment(
-    mediaUris = listOf("", ""),
+    mediaUris = listOf("".toUri(), "".toUri()),
     emotions = mapOf(1L to 3, 3L to 2),
-    privacyType = ParagraphPrivacyType.HIDE_CONTENT,
+    privacyType = ParagraphPrivacyType.HIDE_CONTENT.ordinal,
     date = LocalDate.now(),
     time = java.time.LocalTime.of(21, 30)
 )

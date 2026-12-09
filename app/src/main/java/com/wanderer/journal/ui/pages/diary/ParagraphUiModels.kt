@@ -1,10 +1,12 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -34,10 +36,7 @@ data class ParagraphEmotion(
     val emotionId: Long,
     val name: String,
     val degree: Int = 1
-) {
-    /** 与旧界面保持一致：名称 + 罗马数字表示的等级 */
-    val displayText: String get() = "$name ${degreeToRoman(degree)}"
-}
+)
 
 /** 情绪强度等级的最小值 */
 const val MIN_EMOTION_DEGREE: Int = 1
@@ -91,32 +90,9 @@ fun IntRange.toRomanRangeText(): String =
     else "${degreeToRoman(first)} ~ ${degreeToRoman(last)}"
 
 /**
- * 段落列表中显示一个段落所需的全部数据。
- *
- * 由数据库中的 [com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel]
- * 映射而来（见 [com.wanderer.journal.ui.pages.diary.toDisplay]）。
- *
- * @property time 段落记录的时刻，数据库中没有记录时刻时为 null
- */
-@Immutable
-data class ParagraphDisplay(
-    val paragraphId: Long,
-    val date: LocalDate,
-    val time: LocalTime?,
-    val content: String,
-    val emotions: List<ParagraphEmotion> = emptyList(),
-    val mediaUris: List<String> = emptyList(),
-    val privacyType: ParagraphPrivacyType = ParagraphPrivacyType.PUBLIC,
-    val location: String? = null,
-
-    // TODO:在数据类中直接使用 LocationEntity，而非显示位置字符串
-)
-
-/**
  * 段落列表中的元素：日期分隔项或段落项。
  */
 sealed interface ParagraphListEntry {
-    // TODO:去除该类，转而使用日记作为日期分组
     val key: String
 
     /** 日期分隔项 */
@@ -125,8 +101,8 @@ sealed interface ParagraphListEntry {
     }
 
     /** 段落项 */
-    data class Item(val paragraph: ParagraphDisplay) : ParagraphListEntry {
-        override val key: String get() = "paragraph-${paragraph.paragraphId}"
+    data class Item(val model: ParagraphUnionModel) : ParagraphListEntry {
+        override val key: String get() = "paragraph-${model.paragraph.paragraphId}"
     }
 }
 
@@ -135,7 +111,7 @@ sealed interface ParagraphListEntry {
  *
  * @return 带日期分隔项的列表内容
  */
-fun List<ParagraphDisplay>.withDateSeparators(): List<ParagraphListEntry> {
+fun List<ParagraphUnionModel>.withDateSeparators(): List<ParagraphListEntry> {
     val result = ArrayList<ParagraphListEntry>(size + 8)
     var lastDate: LocalDate? = null
     forEach { paragraph ->
@@ -195,9 +171,9 @@ data class ParagraphFilter(
  */
 @Immutable
 data class ParagraphAttachment(
-    val mediaUris: List<String> = emptyList(),
+    val mediaUris: List<Uri> = emptyList(),
     val emotions: Map<Long, Int> = emptyMap(),
-    val privacyType: ParagraphPrivacyType = ParagraphPrivacyType.PUBLIC,
+    val privacyType: Int = ParagraphPrivacyType.PUBLIC.ordinal,
     val date: LocalDate,
     val time: LocalTime? = null
 ) {
@@ -205,7 +181,7 @@ data class ParagraphAttachment(
     val isEmpty: Boolean
         get() = mediaUris.isEmpty() &&
                 emotions.isEmpty() &&
-                privacyType == ParagraphPrivacyType.PUBLIC
+                privacyType == ParagraphPrivacyType.PUBLIC.ordinal
 }
 
 /**
@@ -235,59 +211,6 @@ internal val previewEmotionTags: List<ParagraphEmotion> = listOf(
     ParagraphEmotion(4, "焦虑"),
     ParagraphEmotion(5, "期待")
 )
-
-internal val previewParagraphs: List<ParagraphDisplay> = run {
-    val today = LocalDate.now()
-    val yesterday = today.minusDays(1)
-    listOf(
-        ParagraphDisplay(
-            paragraphId = 1,
-            date = today,
-            time = LocalTime.of(8, 12),
-            content = "早上的雾还没有散，走到楼下才发现自行车座上落了一层水汽。",
-            emotions = listOf(
-                ParagraphEmotion(2, "平静", 3),
-                ParagraphEmotion(5, "期待", 2)
-            ),
-            location = "北京市朝阳区"
-        ),
-        ParagraphDisplay(
-            paragraphId = 2,
-            date = today,
-            time = LocalTime.of(12, 36),
-            content = "中午和许久没见的同学吃了顿饭，聊了很多以前的事，笑着笑着就沉默了。",
-            emotions = listOf(ParagraphEmotion(1, "开心", 4)),
-            mediaUris = listOf("", "", ""),
-            privacyType = ParagraphPrivacyType.HIDE_CONTENT
-        ),
-        ParagraphDisplay(
-            paragraphId = 3,
-            date = today,
-            time = LocalTime.of(22, 5),
-            content = "晚上终于把拖了很久的事情做完了，虽然很累，但心里松了一大截。",
-            emotions = listOf(
-                ParagraphEmotion(3, "疲惫", 3),
-                ParagraphEmotion(1, "开心", 2)
-            ),
-            privacyType = ParagraphPrivacyType.HIDE_FROM_LIST
-        ),
-        ParagraphDisplay(
-            paragraphId = 4,
-            date = yesterday,
-            time = LocalTime.of(9, 40),
-            content = "一整天下雨，哪里也没去。窗外的雨声听久了有点像白噪音。",
-            emotions = listOf(ParagraphEmotion(2, "平静", 2))
-        ),
-        ParagraphDisplay(
-            paragraphId = 5,
-            date = yesterday,
-            time = LocalTime.of(23, 58),
-            content = "睡前突然有点焦虑，明天的事情一件一件排下来，好像怎么也做不完。",
-            emotions = listOf(ParagraphEmotion(4, "焦虑", 4)),
-            location = "北京市海淀区"
-        )
-    )
-}
 
 internal val previewCommonRoles: List<String> = listOf("我", "母亲", "父亲", "室友")
 

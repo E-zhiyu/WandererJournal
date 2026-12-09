@@ -322,7 +322,7 @@ interface ParagraphDao {
             parentDiaryId = diaryId,
             content = content.trim(),
             createTime = attachment.time ?: LocalTime.now(),
-            privacyType = attachment.privacyType.ordinal
+            privacyType = attachment.privacyType
         )
         val paragraphId = insertParagraph(paragraphEntity)
 
@@ -334,7 +334,6 @@ interface ParagraphDao {
 
         // 复制文件到私有目录
         val copiedUris = attachment.mediaUris
-            .map { it.toUri() }
             .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
             .mapNotNull { copyFile(context, it, DirectoryPaths.MEDIA.getDir(context)) }
             .map { it.toUri() }

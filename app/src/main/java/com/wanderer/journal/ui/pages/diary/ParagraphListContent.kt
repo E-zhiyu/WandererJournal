@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -58,6 +59,9 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.composite.union.EmotionTagRefUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
@@ -120,14 +124,14 @@ fun ParagraphLazyList(
                         }
 
                     ParagraphCard(
-                        paragraph = entry.paragraph,
-                        contentVisible = entry.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT ||
-                                revealedParagraphIds.contains(entry.paragraph.paragraphId),
+                        model = entry.model,
+                        contentVisible = entry.model.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT.ordinal ||
+                                revealedParagraphIds.contains(entry.model.paragraph.paragraphId),
                         highlightKeywords = highlightKeywords,
-                        shouldFlash = entry.paragraph.paragraphId == flashParagraphId,
+                        shouldFlash = entry.model.paragraph.paragraphId == flashParagraphId,
                         onFlashFinished = onFlashFinished,
                         normalRadius = normalRadius,
-                        onRevealContent = { onRevealContent(entry.paragraph.paragraphId) },
+                        onRevealContent = { onRevealContent(entry.model.paragraph.paragraphId) },
                         onDoAction = onDoAction,
                     )
                 }
@@ -168,7 +172,7 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * 段落内容中的角色引用会按 [com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule]
  * 渲染为高亮链接，搜索关键词也会高亮显示。
  *
- * @param paragraph 段落数据
+ * @param model 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
  * @param normalRadius 没有按下时的圆角大小
@@ -176,7 +180,7 @@ fun ParagraphDateSeparator(date: LocalDate) {
  */
 @Composable
 fun ParagraphCard(
-    paragraph: ParagraphDisplay,
+    model: ParagraphUnionModel,
     contentVisible: Boolean,
     highlightKeywords: List<String> = emptyList(),
     shouldFlash: Boolean,
@@ -191,7 +195,7 @@ fun ParagraphCard(
 
     // 闪烁强度：0f = 正常，0.8f = 高亮峰值
     val flash = remember { Animatable(0f) }
-    LaunchedEffect(shouldFlash, paragraph.paragraphId) {
+    LaunchedEffect(shouldFlash, model.paragraph.paragraphId) {
         if (shouldFlash) {
             // 闪烁动画
             flash.animateTo(1f, tween(280))
@@ -207,9 +211,9 @@ fun ParagraphCard(
 
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
     val annotatedContent =
-        remember(paragraph.content, highlightKeywords) {
+        remember(model.paragraph.content, highlightKeywords) {
             hierarchicToAnnotatedString(
-                raw = paragraph.content,
+                raw = model.paragraph.content,
                 highlightedKeywords = highlightKeywords,
                 roleHighlightColor = roleHighlightColor,
                 searchHighlightColor = searchHighlightColor,
@@ -254,8 +258,8 @@ fun ParagraphCard(
                     .padding(15.dp)
             ) {
                 // 媒体预览
-                if (paragraph.mediaUris.isNotEmpty() && contentVisible) {
-                    ParagraphMediaPreview(paragraph.mediaUris)
+                if (model.mediaList.isNotEmpty() && contentVisible) {
+                    ParagraphMediaPreview(model.mediaList.map { it.fileUri })
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
@@ -271,9 +275,9 @@ fun ParagraphCard(
                 )
 
                 // 情绪标签
-                if (paragraph.emotions.isNotEmpty() && contentVisible) {
+                if (model.emotionModelList.isNotEmpty() && contentVisible) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    ParagraphEmotionChips(paragraph.emotions)
+                    ParagraphEmotionChips(model.emotionModelList)
                 }
 
                 // 位置、隐私类别色块与时间
@@ -282,17 +286,28 @@ fun ParagraphCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val locationStr = if (model.location != null) {
+                        LocationHelper.locationToString(
+                            model.location.latitude,
+                            model.location.longitude,
+                            model.location.altitude,
+                            model.location.isFineLocation
+                        )
+                    } else {
+                        ""
+                    }
                     Text(
-                        text = paragraph.location ?: "",
+                        text = locationStr,
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.outline,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    ParagraphPrivacyDot(paragraph.privacyType)
+                    ParagraphPrivacyDot(model.paragraph.privacyType)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = paragraph.time?.format(CustomDateTimeFormatter.Time).orEmpty(),
+                        text = model.paragraph.createTime?.format(CustomDateTimeFormatter.Time)
+                            .orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.outline
                     )
@@ -322,7 +337,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            onDoAction(ParagraphAction.Modify(paragraph))
+                            onDoAction(ParagraphAction.Modify(model))
                         },
                         shape = MenuDefaults.leadingItemShape
                     )
@@ -332,7 +347,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            onDoAction(ParagraphAction.Copy(paragraph))
+                            onDoAction(ParagraphAction.Copy(model))
                         },
                         shape = MenuDefaults.middleItemShape
                     )
@@ -355,7 +370,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            onDoAction(ParagraphAction.Delete(paragraph))
+                            onDoAction(ParagraphAction.Delete(model))
                         },
                         shape = MenuDefaults.trailingItemShape
                     )
@@ -381,7 +396,7 @@ fun ParagraphCard(
  * @param uris 媒体文件的 Uri 列表，空字符串表示占位预览
  */
 @Composable
-private fun ParagraphMediaPreview(uris: List<String>) {
+private fun ParagraphMediaPreview(uris: List<Uri>) {
     if (uris.isEmpty()) return
 
     val columns = min(3, uris.size)
@@ -453,7 +468,7 @@ private fun ParagraphMediaPreview(uris: List<String>) {
  * @param emotions 情绪标签列表
  */
 @Composable
-fun ParagraphEmotionChips(emotions: List<ParagraphEmotion>) {
+fun ParagraphEmotionChips(emotions: List<EmotionTagRefUnionModel>) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -468,7 +483,7 @@ fun ParagraphEmotionChips(emotions: List<ParagraphEmotion>) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = emotion.displayText,
+                    text = emotion.emotionTag.name,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
@@ -483,10 +498,10 @@ fun ParagraphEmotionChips(emotions: List<ParagraphEmotion>) {
  * @param privacyType 隐私类别
  */
 @Composable
-fun ParagraphPrivacyDot(privacyType: ParagraphPrivacyType) {
-    if (privacyType == ParagraphPrivacyType.PUBLIC) return
+fun ParagraphPrivacyDot(privacyType: Int) {
+    if (privacyType == ParagraphPrivacyType.PUBLIC.ordinal) return
 
-    val color = if (privacyType == ParagraphPrivacyType.HIDE_CONTENT) {
+    val color = if (privacyType == ParagraphPrivacyType.HIDE_CONTENT.ordinal) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.secondary
