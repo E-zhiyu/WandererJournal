@@ -908,10 +908,14 @@ private fun ParagraphAttachmentLocationRecordedPreview() {
         longitude = 116.00860
         altitude = 32.5
     }
+    val originalLocation = Pair(true, location)
     MaterialAppTheme {
         Surface {
             ParagraphAttachmentContent(
-                attachment = previewAttachment.copy(location = Pair(true, location)),
+                attachment = previewAttachment.copy(
+                    location = originalLocation,
+                    locationMode = ParagraphLocationMode.ORIGINAL
+                ),
                 emotionTags = previewEmotionTags,
                 onAttachmentChange = {},
                 onTakePicture = {},
@@ -919,7 +923,42 @@ private fun ParagraphAttachmentLocationRecordedPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.LOCATION
+                initialTab = ParagraphAttachmentTab.LOCATION,
+                originalLocation = originalLocation
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Attachment - Location Recording",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun ParagraphAttachmentLocationRecordingPreview() {
+    val location = Location("gps").apply {
+        latitude = 29.68220
+        longitude = 116.00860
+        altitude = 32.5
+    }
+    val originalLocation = Pair(true, location)
+    MaterialAppTheme {
+        Surface {
+            ParagraphAttachmentContent(
+                attachment = previewAttachment.copy(
+                    location = null,
+                    locationMode = ParagraphLocationMode.CURRENT
+                ),
+                emotionTags = previewEmotionTags,
+                onAttachmentChange = {},
+                onTakePicture = {},
+                onPickFromAlbum = {},
+                onAddEmotionTag = {},
+                onPickDate = {},
+                onPickTime = {},
+                initialTab = ParagraphAttachmentTab.LOCATION,
+                originalLocation = originalLocation
             )
         }
     }

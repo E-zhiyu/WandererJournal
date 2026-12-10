@@ -169,9 +169,9 @@ data class ParagraphFilter(
  * @property privacyType 段落的隐私类别
  * @property date 段落所属日期，为 null 时使用当前日记的日期
  * @property time 段落的记录时间，为 null 时使用发送时的时间
- * @property location 段落的位置信息，前半部分表示是否为精确位置
- * @property locationRecording 是否正在记录位置。与 [location] 无关：修改段落时它初始为 false，
- * 而 [location] 里带着段落原有的位置
+ * @property location 段落要保存的位置，前半部分表示是否为精确位置；来源见 [locationMode]
+ * @property locationMode 位置来源。修改段落时它初始为 [ParagraphLocationMode.ORIGINAL]（段落本来
+ * 就有位置）或 [ParagraphLocationMode.NONE]，不会自动开始记录当前位置
  */
 @Immutable
 data class ParagraphAttachment(
@@ -181,14 +181,32 @@ data class ParagraphAttachment(
     val date: LocalDate,
     val time: LocalTime? = null,
     val location: Pair<Boolean, Location>? = null,
-    val locationRecording: Boolean = false,
+    val locationMode: ParagraphLocationMode =
+        if (location != null) ParagraphLocationMode.ORIGINAL else ParagraphLocationMode.NONE,
 ) {
+    /** 是否正在记录当前位置。只有位置来源为 [ParagraphLocationMode.CURRENT] 时才会监听 */
+    val isLocationRecording: Boolean
+        get() = locationMode == ParagraphLocationMode.CURRENT
+
     /** 是否没有设置任何附属数据 */
     val isEmpty: Boolean
         get() = mediaUris.isEmpty() &&
                 emotions.isEmpty() &&
                 privacyType == ParagraphPrivacyType.PUBLIC.ordinal &&
                 location == null
+}
+
+/**
+ * 段落位置的来源。
+ *
+ * @property CURRENT 记录当前位置，需要「位置记录」开关处于开启状态
+ * @property ORIGINAL 沿用段落原有的位置，只有段落本来就有位置时才可选
+ * @property NONE 不记录位置
+ */
+enum class ParagraphLocationMode {
+    CURRENT,
+    ORIGINAL,
+    NONE
 }
 
 /**
