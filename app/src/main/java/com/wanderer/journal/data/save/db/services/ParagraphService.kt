@@ -1,22 +1,10 @@
 package com.wanderer.journal.data.save.db.services
 
-import android.content.Context
-import android.location.Location
-import android.net.Uri
 import androidx.sqlite.db.SimpleSQLiteQuery
-import com.hjq.permissions.XXPermissions
-import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.data.save.db.entities.MediaEntity
-import com.wanderer.journal.data.save.db.entities.ParagraphEntity
-import com.wanderer.journal.helpers.file.FileHelper
 import com.wanderer.journal.ui.pages.diary.ParagraphFilter
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.LocalTime
 
 object ParagraphService {
 //    /**
@@ -58,69 +46,6 @@ object ParagraphService {
 //            db.mediaDao()
 //        )
 //    }
-
-    /**
-     * 更新段落并插入新添加的媒体
-     *
-     * @param paragraph 更新后的段落
-     * @param mediaList 最终的媒体列表
-     * @param location  段落的位置信息
-     * @param context   上下文
-     */
-    suspend fun modifyParagraph(
-        paragraph: ParagraphEntity,
-        mediaList: List<MediaEntity>,
-        location: Location?,
-        context: Context,
-    ) = withContext(Dispatchers.IO) {
-        val db = DiaryDb.getInstance(context)
-        val paragraphDao = db.paragraphDao()
-
-        val locationPair: Pair<Boolean, Location>? = location?.let {
-            val isFineLocation = XXPermissions.isGrantedPermission(
-                context,
-                PermissionLists.getAccessFineLocationPermission()
-            )
-            isFineLocation to it
-        }
-
-        val oldMediaUriSet = paragraphDao.modifyParagraph(
-            paragraph,
-            mediaList,
-            locationPair,
-            db.mediaDao()
-        )
-
-        // 删除旧媒体文件
-        oldMediaUriSet?.forEach { uri ->
-            FileHelper.deleteFile(uri, context)
-        }
-    }
-
-    /**
-     * 根据段落编号更新创建时间
-     *
-     * @param paragraphId            需要更新的段落的编号
-     * @param startDate              列表中最开始的日期
-     * @param newCreateTime          更新后的创建时间
-     * @param isHiddenParagraphShown 隐藏的段落是否显示
-     * @param db                     数据库实例
-     * @return 更新后段落在列表中的下标
-     */
-    suspend fun modifyCreateTime(
-        paragraphId: Long,
-        startDate: LocalDate,
-        newCreateTime: LocalTime,
-        isHiddenParagraphShown: Boolean,
-        db: DiaryDb,
-    ): Int = withContext(Dispatchers.IO) {
-        db.paragraphDao().modifyCreateTime(
-            startDate,
-            newCreateTime,
-            paragraphId,
-            isHiddenParagraphShown
-        )
-    }
 
     /**
      * 获取匹配搜索的段落的编号

@@ -964,6 +964,7 @@ private fun AttachmentLocationPage(
                 onCheckedChange = onEnabledChange
             )
         }
+        // TODO:第一次授予定位权限时误判为粗略位置
 
         // 位置：开关关闭时为段落原有的位置，开启后为实时获取到的位置
         Surface(

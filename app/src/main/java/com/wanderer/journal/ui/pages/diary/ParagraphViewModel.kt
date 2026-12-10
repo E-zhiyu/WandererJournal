@@ -132,22 +132,40 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
     }
 
     /**
-     * 添加段落
+     * 发送段落
      *
+     * @param paragraphId 要修改的段落的编号，为 `null` 时添加段落，否则修改其所指的段落
      * @param content 段落文本内容
      * @param attachment 段落附属数据
      * @param context 上下文
      */
-    fun addParagraph(content: String, attachment: ParagraphAttachment, context: Context) {
+    fun sendParagraph(
+        paragraphId: Long?,
+        content: String,
+        attachment: ParagraphAttachment,
+        context: Context
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.paragraphDao().addParagraph(
-                content = content,
-                attachment = attachment,
-                context = context,
-                diaryDao = db.diaryDao(),
-                mediaDao = db.mediaDao(),
-                emotionTagDao = db.emotionTagDao()
-            )
+            if (paragraphId != null) {
+                db.paragraphDao().modifyParagraph(
+                    paragraphId = paragraphId,
+                    content = content,
+                    attachment = attachment,
+                    context = context,
+                    diaryDao = db.diaryDao(),
+                    mediaDao = db.mediaDao(),
+                    emotionTagDao = db.emotionTagDao()
+                )
+            } else {
+                db.paragraphDao().addParagraph(
+                    content = content,
+                    attachment = attachment,
+                    context = context,
+                    diaryDao = db.diaryDao(),
+                    mediaDao = db.mediaDao(),
+                    emotionTagDao = db.emotionTagDao()
+                )
+            }
         }
     }
 }

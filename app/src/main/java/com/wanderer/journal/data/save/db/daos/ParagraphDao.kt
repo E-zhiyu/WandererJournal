@@ -303,6 +303,7 @@ interface ParagraphDao {
      *
      * @param content 段落文本内容
      * @param attachment 段落附属数据
+     * @param context 上下文
      */
     @Transaction
     suspend fun addParagraph(
@@ -418,8 +419,6 @@ interface ParagraphDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertLocation(location: LocationEntity)
 
-    // TODO:第一次授予定位权限时误判为粗略位置
-
     /**
      * 批量插入日记段落。
      *
@@ -457,44 +456,6 @@ interface ParagraphDao {
     fun getDiaryCountByTimeRange(start: LocalDateTime, end: LocalDateTime): Int
 
     /**
-     * 修改段落创建时间。
-     *
-     * 段落只保存时刻，日期由所属日记决定，因此这里只更新 `createTime`。
-     *
-     * @param startDate 列表中最开始的日期
-     * @param newCreateTime 修改后的创建时刻
-     * @param paragraphId 需要修改的段落的 ID
-     * @param isHiddenParagraphShown 隐藏的段落是否显示
-     * @return 修改后的段落在列表中的下标
-     */
-    fun modifyCreateTime(
-        startDate: LocalDate,
-        newCreateTime: LocalTime?,
-        paragraphId: Long,
-        isHiddenParagraphShown: Boolean,
-    ): Int {
-        // 段落所属日记的日期与新的时刻组合，得到完整的记录时间
-        val diaryDate = getDiaryDateByParagraphId(paragraphId) ?: startDate
-        val newDateTime = diaryDate.atTime(newCreateTime ?: LocalTime.MIDNIGHT)
-
-        // 获取从起始日期开始，有多少个段落日期小于等于该段落
-        val earlierThanNewParagraph = getNewParagraphPosition(
-            startDate,
-            newDateTime,
-            paragraphId,
-            if (isHiddenParagraphShown) 1 else 0,
-        )
-
-        // 计算有几个日期分隔符
-        val dateSeparatorCount = getDiaryCountByTimeRange(startDate.atStartOfDay(), newDateTime)
-
-        // 更新段落
-        updateCreateTimeById(paragraphId, newCreateTime)
-
-        return earlierThanNewParagraph + dateSeparatorCount
-    }
-
-    /**
      * 单线程更新段落。
      *
      * @param paragraphList 更新后的段落列表
@@ -528,53 +489,74 @@ interface ParagraphDao {
     fun deleteLocationByParagraphId(paragraphId: Long)
 
     /**
-     * 段落更新事务。
+     * 修改段落
      *
-     * @param paragraph 更新后的段落实体
-     * @param mediaList 最终的媒体列表
-     * @param locationPair 段落的位置信息
-     * @param mediaDao 媒体 Dao 类
-     * @return 需要删除的媒体文件的 Uri 集合
+     * @param paragraphId 修改的段落编号
+     * @param content 段落文本内容
+     * @param attachment 段落附属数据
+     * @param context 上下文
      */
     @Transaction
-    fun modifyParagraph(
-        paragraph: ParagraphEntity?,
-        mediaList: List<MediaEntity>,
-        locationPair: Pair<Boolean, Location>?,
+    suspend fun modifyParagraph(
+        paragraphId: Long,
+        content: String,
+        attachment: ParagraphAttachment,
+        context: Context,
+        diaryDao: DiaryDao,
         mediaDao: MediaDao,
-    ): Set<Uri>? {
-        if (paragraph == null) return null
-        val paragraphId = paragraph.paragraphId
-
-        // 获取在数据库中的媒体文件 Uri，并计算需要删除的媒体文件的 Uri
-        val oldMediaUriSet = HashSet(getMediaUriByParagraphId(paragraphId))
-        val newMediaUriSet = mediaList.map { media -> media.fileUri }.toSet()
-        oldMediaUriSet.removeAll(newMediaUriSet)
-
-        // 更新段落
-        updateParagraph(paragraph)
-
-        // 更新媒体
-        mediaDao.deleteMediaByParagraphId(paragraphId)
-        mediaDao.insertMedia(mediaList)
-
-        // 更新位置信息
-        deleteLocationByParagraphId(paragraphId)
-        if (locationPair != null) {
-            val location = locationPair.second
-            val locationEntity = LocationEntity(
-                paragraphId,
-                location.latitude,
-                location.longitude,
-                location.altitude.takeIf { location.hasAltitude() },
-                locationPair.first,
-                location.provider,
-            )
-            insertLocation(locationEntity)
-        }
-
-        return oldMediaUriSet
+        emotionTagDao: EmotionTagDao
+    ) {
+        // TODO:完成修改逻辑
     }
+
+//    /**
+//     * 段落更新事务。
+//     *
+//     * @param paragraph 更新后的段落实体
+//     * @param mediaList 最终的媒体列表
+//     * @param locationPair 段落的位置信息
+//     * @param mediaDao 媒体 Dao 类
+//     * @return 需要删除的媒体文件的 Uri 集合
+//     */
+//    @Transaction
+//    fun modifyParagraph(
+//        paragraph: ParagraphEntity?,
+//        mediaList: List<MediaEntity>,
+//        locationPair: Pair<Boolean, Location>?,
+//        mediaDao: MediaDao,
+//    ): Set<Uri>? {
+//        if (paragraph == null) return null
+//        val paragraphId = paragraph.paragraphId
+//
+//        // 获取在数据库中的媒体文件 Uri，并计算需要删除的媒体文件的 Uri
+//        val oldMediaUriSet = HashSet(getMediaUriByParagraphId(paragraphId))
+//        val newMediaUriSet = mediaList.map { media -> media.fileUri }.toSet()
+//        oldMediaUriSet.removeAll(newMediaUriSet)
+//
+//        // 更新段落
+//        updateParagraph(paragraph)
+//
+//        // 更新媒体
+//        mediaDao.deleteMediaByParagraphId(paragraphId)
+//        mediaDao.insertMedia(mediaList)
+//
+//        // 更新位置信息
+//        deleteLocationByParagraphId(paragraphId)
+//        if (locationPair != null) {
+//            val location = locationPair.second
+//            val locationEntity = LocationEntity(
+//                paragraphId,
+//                location.latitude,
+//                location.longitude,
+//                location.altitude.takeIf { location.hasAltitude() },
+//                locationPair.first,
+//                location.provider,
+//            )
+//            insertLocation(locationEntity)
+//        }
+//
+//        return oldMediaUriSet
+//    }
 
     /**
      * 通过段落编号删除段落

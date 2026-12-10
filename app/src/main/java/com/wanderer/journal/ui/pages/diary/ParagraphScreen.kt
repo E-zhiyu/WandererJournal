@@ -155,7 +155,7 @@ fun ParagraphScreen(
     var mode by remember { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
-    var modifyingTarget by remember { mutableStateOf<ParagraphUnionModel?>(null) }        // 正在修改的段落编号
+    var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // ---- 对话框与底部弹窗状态 ----
@@ -288,7 +288,7 @@ fun ParagraphScreen(
                 )
 
                 // 修改文本框内容
-                modifyingTarget = model
+                modifyingTargetId = model.paragraph.paragraphId
                 draft = TextFieldValue(
                     text = model.paragraph.content,
                     selection = TextRange(model.paragraph.content.length)
@@ -432,9 +432,9 @@ fun ParagraphScreen(
                     draft = draft,
                     onDraftChange = onDraftChange,
                     focusRequester = focusRequester,
-                    showModifyHeader = modifyingTarget != null,
+                    showModifyHeader = modifyingTargetId != null,
                     onExitModify = {
-                        modifyingTarget = null
+                        modifyingTargetId = null
                         attachment = ParagraphAttachment(date = enterDate)
                         draft = TextFieldValue("")
                     },
@@ -447,18 +447,15 @@ fun ParagraphScreen(
                     onSend = {
                         val content = draft.text.trim()
                         if (content.isNotEmpty()) {
-                            if (modifyingTarget == null) {
-                                paragraphViewModel.addParagraph(
-                                    content = content,
-                                    attachment = attachment,
-                                    context = context
-                                )
-                            } else {
-                                // TODO:修改段落
-                            }
+                            paragraphViewModel.sendParagraph(
+                                paragraphId = modifyingTargetId,
+                                content = content,
+                                attachment = attachment,
+                                context = context
+                            )
                             draft = TextFieldValue("")
                             attachment = ParagraphAttachment(date = attachment.date)
-                            modifyingTarget = null
+                            modifyingTargetId = null
                         }
                     },
                     onRemoveMedia = { index ->
