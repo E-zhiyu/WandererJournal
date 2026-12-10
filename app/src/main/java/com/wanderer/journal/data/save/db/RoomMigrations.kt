@@ -96,7 +96,7 @@ object RoomMigrations {
         }
     }
 
-    // 实体类字段改为非空后重建表，同时把段落的 createTime 改为只保存当日时刻
+    // 实体类字段改为非空后重建表，同时把段落的 createTime 改为只保存当日时刻、位置的海拔改为可空
     val MIGRATION_11_12: Migration = object : Migration(11, 12) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // ---------- 日记：diaryDate 改为非空 ----------
@@ -266,6 +266,27 @@ object RoomMigrations {
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS `index_lifeNoteHistories_updateDateTime` ON `lifeNoteHistories` (`updateDateTime`)"
             )
+
+            // ---------- 位置：altitude 改为可空 ----------
+            // 旧版本用 0 表示「没有海拔」，无法与真实海拔 0 区分，迁移后统一用 NULL 表示。
+            // 该表随段落的重建而重建，放在最后执行以保证外键指向的 paragraphs 已经就绪。
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `locations_new` (`paragraphId` INTEGER NOT NULL, " +
+                        "`latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `altitude` REAL, " +
+                        "`isFineLocation` INTEGER NOT NULL DEFAULT 1, `provider` TEXT DEFAULT '', " +
+                        "PRIMARY KEY(`paragraphId`), " +
+                        "FOREIGN KEY(`paragraphId`) REFERENCES `paragraphs`(`paragraphId`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+            )
+            db.execSQL(
+                "INSERT INTO `locations_new` (`paragraphId`, `latitude`, `longitude`, `altitude`, " +
+                        "`isFineLocation`, `provider`) " +
+                        "SELECT `paragraphId`, `latitude`, `longitude`, " +
+                        "CASE WHEN `altitude` = 0 THEN NULL ELSE `altitude` END, " +
+                        "`isFineLocation`, `provider` FROM `locations` " +
+                        "WHERE `paragraphId` IN (SELECT `paragraphId` FROM `paragraphs`)"
+            )
+            db.execSQL("DROP TABLE IF EXISTS `locations`")
+            db.execSQL("ALTER TABLE `locations_new` RENAME TO `locations`")
         }
     }
 }

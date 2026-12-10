@@ -622,7 +622,7 @@ interface ParagraphDao {
                 paragraphId,
                 location.latitude,
                 location.longitude,
-                location.altitude,
+                location.altitude.takeIf { location.hasAltitude() },
                 locationPair.first,
                 location.provider,
             )

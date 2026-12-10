@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonNames
  * @property paragraphId 段落编号（外键）
  * @property latitude 纬度
  * @property longitude 经度
- * @property altitude 海拔
+ * @property altitude 海拔，为 null 表示没有海拔信息
  * @property isFineLocation 是否为精确位置
  * @property provider 位置提供者
  */
@@ -37,7 +37,7 @@ data class LocationEntity(
     val paragraphId: Long,
     val latitude: Double,
     val longitude: Double,
-    val altitude: Double,
+    val altitude: Double?,
     @ColumnInfo(defaultValue = "1")
     @JsonNames("fineLocation")
     val isFineLocation: Boolean,

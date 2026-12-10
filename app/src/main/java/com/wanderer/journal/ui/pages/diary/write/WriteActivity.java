@@ -514,7 +514,11 @@ public class WriteActivity extends AppCompatActivity {
                             Location tempLocation = new Location(oldLocationEntity.getProvider());
                             tempLocation.setLatitude(oldLocationEntity.getLatitude());
                             tempLocation.setLongitude(oldLocationEntity.getLongitude());
-                            tempLocation.setAltitude(oldLocationEntity.getAltitude());
+                            // 海拔可能为空，此时不设置，避免拆箱空指针，也避免把「无海拔」写成 0
+                            Double oldAltitude = oldLocationEntity.getAltitude();
+                            if (oldAltitude != null) {
+                                tempLocation.setAltitude(oldAltitude);
+                            }
                             moveMediaFiles(content, tempLocation);
                         })
                         .setNegativeButton("移除", (dialog, which) ->
