@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -143,11 +142,6 @@ fun ParagraphInputBar(
         // 编辑已有段落时的提示卡片
         if (showModifyHeader) {
             ModifyModeHeader(originalContent = draft.text, onExitModify = onExitModify)
-        }
-
-        // 待发送的媒体预览
-        if (attachment.mediaUris.isNotEmpty()) {
-            AttachmentMediaStrip(uris = attachment.mediaUris, onRemoveMedia = onRemoveMedia)
         }
 
         Surface(
@@ -306,32 +300,6 @@ private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) 
                 Icon(
                     painter = painterResource(R.drawable.outline_close_small_24),
                     contentDescription = stringResource(R.string.close_btn)
-                )
-            }
-        }
-    }
-}
-
-/**
- * 待发送媒体的横向预览条。
- *
- * @param uris 媒体 Uri 列表
- * @param onRemoveMedia 移除指定媒体回调
- */
-@Composable
-private fun AttachmentMediaStrip(uris: List<Uri>, onRemoveMedia: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 10.dp, top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            itemsIndexed(items = uris) { index, uri ->
-                MediaThumbnail(
-                    uri = uri,
-                    size = 80.dp,
-                    onRemove = { onRemoveMedia(index) }
                 )
             }
         }
