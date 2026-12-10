@@ -26,6 +26,14 @@ interface MediaDao {
     fun deleteMediaById(id: Long)
 
     /**
+     * 通过媒体编号删除媒体记录
+     *
+     * @param ids 待删除的媒体记录的编号
+     */
+    @Query("DELETE FROM medias WHERE mediaId IN (:ids)")
+    fun deleteMediaById(ids : List<Long>)
+
+    /**
      * 通过段落编号删除媒体记录。
      *
      * @param paragraphId 需要删除媒体记录的段落编号
