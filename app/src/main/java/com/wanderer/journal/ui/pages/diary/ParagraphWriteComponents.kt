@@ -71,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -145,7 +146,7 @@ fun ParagraphInputBar(
 
         Surface(
             color = colorScheme.surfaceContainer,
-            shape = RoundedCornerShape(topStart = Radius.Large, topEnd = Radius.Large),
+            shape = if (showModifyHeader) RectangleShape else Radius.Top,
             tonalElevation = 3.dp,
             shadowElevation = 8.dp
         ) {
@@ -234,7 +235,10 @@ fun ParagraphInputBar(
  */
 @Composable
 private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = Radius.Top
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
