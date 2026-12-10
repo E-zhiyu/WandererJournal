@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.diary
 
 import android.content.ClipData
 import android.content.res.Configuration
+import android.location.Location
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
@@ -286,18 +287,33 @@ fun ParagraphScreen(
                     valueTransform = { emotion -> emotion.ref.degree }
                 )
 
-                // 修改文本框内容和附属数据
+                // 修改文本框内容
                 modifyingTarget = model
                 draft = TextFieldValue(
                     text = model.paragraph.content,
                     selection = TextRange(model.paragraph.content.length)
                 )
+
+                // 修改附属数据
+                val locationPair = if (model.location == null) {
+                    null
+                } else {
+                    val location = Location(model.location.provider).apply {
+                        latitude = model.location.latitude
+                        longitude = model.location.longitude
+                        model.location.altitude?.let {
+                            altitude = model.location.altitude
+                        }
+                    }
+                    Pair(model.location.isFineLocation, location)
+                }
                 attachment = ParagraphAttachment(
                     mediaUris = model.mediaList.map { media -> media.fileUri },
                     emotions = emotions,
                     privacyType = model.paragraph.privacyType,
                     date = model.date,
-                    time = model.paragraph.createTime
+                    time = model.paragraph.createTime,
+                    location = locationPair
                 )
 
                 // 申请焦点

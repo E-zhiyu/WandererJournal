@@ -177,7 +177,7 @@ data class ParagraphAttachment(
     val privacyType: Int = ParagraphPrivacyType.PUBLIC.ordinal,
     val date: LocalDate,
     val time: LocalTime? = null,
-    val location: Location? = null,
+    val location: Pair<Boolean, Location>? = null,
 ) {
     /** 是否没有设置任何附属数据 */
     val isEmpty: Boolean
@@ -199,7 +199,7 @@ enum class ParagraphAttachmentTab(
 ) {
     MEDIA(R.string.media, R.drawable.outline_perm_media_24),
     EMOTION(R.string.emotion_tag, R.drawable.outline_mood_24),
-    LOCATION(R.string.location,R.drawable.outline_location_on_24),
+    LOCATION(R.string.location, R.drawable.outline_location_on_24),
     PRIVACY(R.string.privacy_type, R.drawable.outline_security_24),
     DATE_TIME(R.string.date_time, R.drawable.outline_date_range_24)
 }

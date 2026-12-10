@@ -91,11 +91,9 @@ fun requestAutoStartPermission(context: Context) {
         intent = Intent(Settings.ACTION_SETTINGS)
     } else {
         intent = Intent()
-        intent.setComponent(
-            ComponentName(
-                "com.miui.securitycenter",
-                "com.miui.permcenter.autostart.AutoStartManagementActivity"
-            )
+        intent.component = ComponentName(
+            "com.miui.securitycenter",
+            "com.miui.permcenter.autostart.AutoStartManagementActivity"
         )
     }
 

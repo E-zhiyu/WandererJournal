@@ -1,8 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
 import android.net.Uri
 import android.widget.Toast
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -88,6 +85,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.hjq.permissions.XXPermissions
+import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
@@ -451,7 +450,14 @@ fun ParagraphAttachmentSheet(
     LocationTrackingEffect(
         enabled = locationEnabled,
         onLocation = { location ->
-            attachment = latestAttachment.copy(location = location)
+            attachment = latestAttachment.copy(
+                location = Pair(
+                    XXPermissions.isGrantedPermission(
+                        context,
+                        PermissionLists.getAccessFineLocationPermission()
+                    ), location
+                )
+            )
         },
         onFailed = { message ->
             locationEnabled = false
@@ -480,7 +486,11 @@ fun ParagraphAttachmentSheet(
                     // 关闭时一并丢掉已记录的位置，与旧界面保持一致
                     locationEnabled = false
                     attachment = attachment.copy(location = null)
-                } else if (context.hasAnyLocationPermission()) {
+                } else if (XXPermissions.isGrantedPermission(
+                        context,
+                        PermissionLists.getAccessCoarseLocationPermission()
+                    )
+                ) {
                     locationEnabled = true
                 } else {
                     locationPermissionLauncher.launch(LocationPermissions)
@@ -893,13 +903,18 @@ private fun AttachmentEmotionPage(
 @Composable
 private fun AttachmentLocationPage(
     enabled: Boolean,
-    location: Location?,
+    location: Pair<Boolean, Location>?,
     onEnabledChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
 
     // 没有精确位置权限时，即使拿到了位置也只能算粗略位置
-    val isFineLocation = remember(context) { context.hasFineLocationPermission() }
+    val isFineLocation = remember(context) {
+        XXPermissions.isGrantedPermission(
+            context,
+            PermissionLists.getAccessFineLocationPermission()
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -955,9 +970,9 @@ private fun AttachmentLocationPage(
                 Text(
                     text = when {
                         location != null -> LocationHelper.locationToString(
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                            altitude = location.altitude.takeIf { location.hasAltitude() },
+                            latitude = location.second.latitude,
+                            longitude = location.second.longitude,
+                            altitude = location.second.altitude.takeIf { location.second.hasAltitude() },
                             isFineLocation = isFineLocation
                         )
 
@@ -1027,25 +1042,6 @@ private fun LocationTrackingEffect(
         }
     }
 }
-
-/**
- * 是否已获得精确位置权限。
- */
-private fun Context.hasFineLocationPermission(): Boolean =
-    ContextCompat.checkSelfPermission(
-        this,
-        Manifest.permission.ACCESS_FINE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED
-
-/**
- * 是否已获得任一档定位权限。
- */
-private fun Context.hasAnyLocationPermission(): Boolean =
-    hasFineLocationPermission() ||
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
 
 /** 申请定位权限时一并申请的权限 */
 private val LocationPermissions = arrayOf(

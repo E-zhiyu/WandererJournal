@@ -14,8 +14,6 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.hjq.permissions.XXPermissions
-import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
@@ -351,14 +349,11 @@ interface ParagraphDao {
             insertLocation(
                 LocationEntity(
                     paragraphId = paragraphId,
-                    latitude = it.latitude,
-                    longitude = it.longitude,
-                    altitude = if (it.hasAltitude()) it.altitude else null,
-                    isFineLocation = XXPermissions.isGrantedPermission(
-                        context,
-                        PermissionLists.getAccessFineLocationPermission()
-                    ),
-                    provider = it.provider
+                    latitude = it.second.latitude,
+                    longitude = it.second.longitude,
+                    altitude = if (it.second.hasAltitude()) it.second.altitude else null,
+                    isFineLocation = it.first,
+                    provider = it.second.provider
                 )
             )
         }
@@ -423,75 +418,8 @@ interface ParagraphDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertLocation(location: LocationEntity)
 
-//    /**
-//     * 插入段落的事务。
-//     *
-//     * @param startDate 写日记界面的起始日期
-//     * @param paragraph 新段落实例
-//     * @param mediaUriList 该段落新添加的媒体的 [Uri] 列表
-//     * @param locationPair 段落的位置信息
-//     * @param isHiddenParagraphShown 隐藏的段落是否显示
-//     * @param mediaDao 媒体 Dao 类
-//     * @return 新添加的段落在当前界面中的下标
-//     */
-//    @Transaction
-//    fun addParagraph(
-//        startDate: LocalDate,
-//        paragraph: ParagraphEntity?,
-//        mediaUriList: List<Uri>?,
-//        locationPair: Pair<Boolean, Location>?,
-//        isHiddenParagraphShown: Boolean,
-//        mediaDao: MediaDao?,
-//    ): Int {
-//        if (paragraph == null || mediaDao == null) return -1
-//
-//        // 段落只保存时刻，日期取自所属日记，组合后得到完整的记录时间
-//        val diaryDate = getDiaryDateByDiaryId(paragraph.parentDiaryId) ?: startDate
-//        val createTime = diaryDate.atTime(paragraph.createTime ?: LocalTime.MIDNIGHT)
-//
-//        // 获取从起始日期开始，有多少个段落日期小于等于该段落
-//        val earlierThanNewParagraph = getNewParagraphPosition(
-//            startDate,
-//            createTime,
-//            paragraph.paragraphId,
-//            if (isHiddenParagraphShown) 1 else 0,
-//        )
-//
-//        // 计算有几个日期分隔符
-//        val dateSeparatorCount = getDiaryCountByTimeRange(
-//            startDate.atStartOfDay(),
-//            createTime,
-//        )
-//
-//        // 插入段落
-//        val paragraphId = insertParagraph(paragraph)
-//
-//        // 插入新媒体
-//        mediaUriList?.let {
-//            mediaDao.insertMedia(it.map { uri ->
-//                MediaEntity(
-//                    fileUri = uri,
-//                    parentParagraphId = paragraphId
-//                )
-//            })
-//        }
-//
-//        // 插入位置信息
-//        if (locationPair != null) {
-//            val location = locationPair.second
-//            val locationEntity = LocationEntity(
-//                paragraphId = paragraphId,
-//                latitude = location.latitude,
-//                longitude = location.longitude,
-//                altitude = location.altitude,
-//                isFineLocation = locationPair.first,
-//                provider = location.provider,
-//            )
-//            insertLocation(locationEntity)
-//        }
-//
-//        return earlierThanNewParagraph + dateSeparatorCount
-//    }
+    // TODO:附属数据的位置界面的开关和当前位置卡片需要隔开一定距离
+    // TODO:第一次授予定位权限时误判为粗略位置
 
     /**
      * 批量插入日记段落。
