@@ -855,6 +855,35 @@ private fun ParagraphAttachmentEmotionPreview() {
 }
 
 @Preview(
+    name = "Attachment - Location",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Attachment - Location Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun ParagraphAttachmentLocationPreview() {
+    MaterialAppTheme {
+        Surface {
+            ParagraphAttachmentContent(
+                attachment = previewAttachment,
+                emotionTags = previewEmotionTags,
+                onAttachmentChange = {},
+                onTakePicture = {},
+                onPickFromAlbum = {},
+                onAddEmotionTag = {},
+                onPickDate = {},
+                onPickTime = {},
+                initialTab = ParagraphAttachmentTab.LOCATION
+            )
+        }
+    }
+}
+
+@Preview(
     name = "Attachment - Privacy",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO

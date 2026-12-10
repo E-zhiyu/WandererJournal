@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.location.Location
 import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -175,13 +176,15 @@ data class ParagraphAttachment(
     val emotions: Map<Long, Int> = emptyMap(),
     val privacyType: Int = ParagraphPrivacyType.PUBLIC.ordinal,
     val date: LocalDate,
-    val time: LocalTime? = null
+    val time: LocalTime? = null,
+    val location: Location? = null,
 ) {
     /** 是否没有设置任何附属数据 */
     val isEmpty: Boolean
         get() = mediaUris.isEmpty() &&
                 emotions.isEmpty() &&
-                privacyType == ParagraphPrivacyType.PUBLIC.ordinal
+                privacyType == ParagraphPrivacyType.PUBLIC.ordinal &&
+                location == null
 }
 
 /**
@@ -196,6 +199,7 @@ enum class ParagraphAttachmentTab(
 ) {
     MEDIA(R.string.media, R.drawable.outline_perm_media_24),
     EMOTION(R.string.emotion_tag, R.drawable.outline_mood_24),
+    LOCATION(R.string.location,R.drawable.outline_location_on_24),
     PRIVACY(R.string.privacy_type, R.drawable.outline_security_24),
     DATE_TIME(R.string.date_time, R.drawable.outline_date_range_24)
 }

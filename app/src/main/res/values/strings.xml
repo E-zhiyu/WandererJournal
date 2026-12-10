@@ -329,6 +329,16 @@
     <string name="copy_paragraph_message">已复制段落内容。</string>
     <string name="delete_paragraph_message">段落已删除。</string>
     <string name="delete_paragraph_dialog_message">删除后该段落对应的情绪标签、媒体文件等数据将永久删除且无法恢复，确认删除该段落吗？</string>
+    <string name="location">地理位置</string>
+    <string name="location_record">位置记录</string>
+    <string name="location_record_subtitle">开启后编写段落时将记录当前位置</string>
+    <string name="location_locating">正在获取当前位置…</string>
+    <string name="location_current">当前位置</string>
+    <string name="location_not_recorded">未记录地理位置</string>
+    <string name="location_not_recorded_hint">开启“位置记录”后，发送段落时会一并保存当前位置。</string>
+    <string name="location_permission_required">请授予定位权限</string>
+    <string name="location_service_disabled">请开启定位服务</string>
+    <string name="location_service_unavailable">位置服务初始化异常</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

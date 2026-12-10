@@ -1,6 +1,13 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -19,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -47,16 +55,19 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -82,6 +94,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import kotlinx.coroutines.launch
@@ -393,6 +406,8 @@ fun MediaThumbnail(
  * @param onPickFromAlbum 从相册中选择
  * @param onAddEmotionTag 新建情绪标签
  * @param onDismiss 对话框消失回调
+ *
+ * 位置记录的开关与监听都由这里持有：底部弹窗的内容会被重建，状态放在内容里会丢。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -413,6 +428,38 @@ fun ParagraphAttachmentSheet(
 
     var attachment by remember { mutableStateOf(attachment) }
 
+    // 位置：开关状态与监听都放在对话框这一层。底部弹窗的内容会被重建（分页位置靠
+    // rememberSaveable 保住，普通 remember 不会），状态放在内容层会连同开关一起被重置。
+    val context = LocalContext.current
+    var locationEnabled by remember { mutableStateOf(attachment.location != null) }
+    val latestAttachment by rememberUpdatedState(attachment)
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants.values.any { it }) {
+            locationEnabled = true
+        } else {
+            Toast.makeText(
+                context,
+                R.string.location_permission_required,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    LocationTrackingEffect(
+        enabled = locationEnabled,
+        onLocation = { location ->
+            attachment = latestAttachment.copy(location = location)
+        },
+        onFailed = { message ->
+            locationEnabled = false
+            attachment = latestAttachment.copy(location = null)
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    )
+
     ModalBottomSheet(
         onDismissRequest = { onDismiss(attachment) },
         sheetState = sheetState,
@@ -427,6 +474,18 @@ fun ParagraphAttachmentSheet(
             onAddEmotionTag = onAddEmotionTag,
             onPickDate = { showDatePicker = true },
             onPickTime = { showTimePicker = true },
+            locationEnabled = locationEnabled,
+            onLocationEnabledChange = { open ->
+                if (!open) {
+                    // 关闭时一并丢掉已记录的位置，与旧界面保持一致
+                    locationEnabled = false
+                    attachment = attachment.copy(location = null)
+                } else if (context.hasAnyLocationPermission()) {
+                    locationEnabled = true
+                } else {
+                    locationPermissionLauncher.launch(LocationPermissions)
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -479,6 +538,8 @@ fun ParagraphAttachmentSheet(
  * @param onPickDate 选择日期
  * @param onPickTime 选择时间
  * @param initialTab 初始显示的分页
+ * @param locationEnabled 是否正在记录位置
+ * @param onLocationEnabledChange 位置记录开关变更回调
  */
 @Composable
 internal fun ParagraphAttachmentContent(
@@ -491,7 +552,9 @@ internal fun ParagraphAttachmentContent(
     onPickDate: () -> Unit,
     onPickTime: () -> Unit,
     modifier: Modifier = Modifier,
-    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA
+    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA,
+    locationEnabled: Boolean = attachment.location != null,
+    onLocationEnabledChange: (Boolean) -> Unit = {}
 ) {
     val tabs = ParagraphAttachmentTab.entries
     val pagerState = rememberPagerState(
@@ -499,7 +562,6 @@ internal fun ParagraphAttachmentContent(
         pageCount = { tabs.size }
     )
     val scope = rememberCoroutineScope()
-
     Column(
         modifier = modifier.navigationBarsPadding()
     ) {
@@ -562,6 +624,12 @@ internal fun ParagraphAttachmentContent(
                     emotionTags = emotionTags,
                     onAttachmentChange = onAttachmentChange,
                     onAddEmotionTag = onAddEmotionTag
+                )
+
+                ParagraphAttachmentTab.LOCATION -> AttachmentLocationPage(
+                    enabled = locationEnabled,
+                    location = attachment.location,
+                    onEnabledChange = onLocationEnabledChange
                 )
 
                 ParagraphAttachmentTab.PRIVACY -> AttachmentPrivacyPage(
@@ -814,6 +882,178 @@ private fun AttachmentEmotionPage(
 }
 
 /**
+ * 地理位置类别分页。
+ *
+ * 顶部是「位置记录」开关，下方实时显示当前位置的度分秒坐标（有海拔时一并显示）。
+ *
+ * @param enabled 是否正在记录位置
+ * @param location 最近一次获取到的位置，尚未获取到时为 null
+ * @param onEnabledChange 开关变更回调
+ */
+@Composable
+private fun AttachmentLocationPage(
+    enabled: Boolean,
+    location: Location?,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+
+    // 没有精确位置权限时，即使拿到了位置也只能算粗略位置
+    val isFineLocation = remember(context) { context.hasFineLocationPermission() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Interval.DefaultPadding)
+    ) {
+        Text(
+            text = stringResource(R.string.location),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = Interval.DefaultPadding, bottom = 8.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Radius.Medium))
+                .clickable { onEnabledChange(!enabled) }
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.location_record),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.location_record_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChange
+            )
+        }
+
+        // 实时位置
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(Radius.Medium),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = stringResource(R.string.location_current),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = when {
+                        location != null -> LocationHelper.locationToString(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            altitude = location.altitude.takeIf { location.hasAltitude() },
+                            isFineLocation = isFineLocation
+                        )
+
+                        enabled -> stringResource(R.string.location_locating)
+                        else -> stringResource(R.string.location_not_recorded)
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (!enabled) {
+                    Text(
+                        text = stringResource(R.string.location_not_recorded_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 持续获取当前位置。
+ *
+ * 监听的生命周期跟随调用处的组合：只要 [enabled] 为 true 就注册监听，离开组合或关闭开关时自动注销。
+ *
+ * @param enabled 是否开启位置记录
+ * @param onLocation 位置更新回调
+ * @param onFailed 获取失败回调（没有权限、定位服务未开启等），参数为提示文本
+ */
+@Composable
+private fun LocationTrackingEffect(
+    enabled: Boolean,
+    onLocation: (Location) -> Unit,
+    onFailed: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val currentOnLocation by rememberUpdatedState(onLocation)
+    val currentOnFailed by rememberUpdatedState(onFailed)
+
+    val locationServiceDisabledMessage = stringResource(R.string.location_service_disabled)
+    DisposableEffect(enabled, context) {
+        if (!enabled) return@DisposableEffect onDispose {}
+
+        val listeners = LocationHelper.requestCurrentLocation(
+            context,
+            object : LocationHelper.CurrentLocationListener {
+                override fun onUpdated(location: Location) {
+                    currentOnLocation(location)
+                }
+
+                override fun onProviderDisabled(provider: String) {
+                    currentOnFailed(locationServiceDisabledMessage)
+                }
+
+                override fun onListenStarted() = Unit
+
+                override fun onRequestFailed(message: String) {
+                    currentOnFailed(message)
+                }
+            }
+        )
+
+        onDispose {
+            // 【要点】这里必须用 return 返回的列表注销，不能依赖 Provider 关闭时的自动清理
+            LocationHelper.removeLocationListeners(context, listeners)
+        }
+    }
+}
+
+/**
+ * 是否已获得精确位置权限。
+ */
+private fun Context.hasFineLocationPermission(): Boolean =
+    ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * 是否已获得任一档定位权限。
+ */
+private fun Context.hasAnyLocationPermission(): Boolean =
+    hasFineLocationPermission() ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+/** 申请定位权限时一并申请的权限 */
+private val LocationPermissions = arrayOf(
+    Manifest.permission.ACCESS_FINE_LOCATION,
+    Manifest.permission.ACCESS_COARSE_LOCATION
+)
+
+/**
  * 隐私类别分页。
  */
 @Composable
@@ -929,6 +1169,7 @@ private fun AttachmentDateTimePage(
  */
 @Composable
 private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit) {
+    // TODO:可以换成PressableCard
     Surface(
         shape = RoundedCornerShape(Radius.Medium),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
