@@ -418,7 +418,6 @@ interface ParagraphDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertLocation(location: LocationEntity)
 
-    // TODO:附属数据的位置界面的开关和当前位置卡片需要隔开一定距离
     // TODO:第一次授予定位权限时误判为粗略位置
 
     /**

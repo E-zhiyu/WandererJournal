@@ -407,6 +407,7 @@ fun MediaThumbnail(
  * @param onDismiss 对话框消失回调
  *
  * 位置记录的开关与监听都由这里持有：底部弹窗的内容会被重建，状态放在内容里会丢。
+ * 修改已有位置信息的段落时，开关初始为关闭并保留原有位置，只有手动开启才会覆盖。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -430,7 +431,12 @@ fun ParagraphAttachmentSheet(
     // 位置：开关状态与监听都放在对话框这一层。底部弹窗的内容会被重建（分页位置靠
     // rememberSaveable 保住，普通 remember 不会），状态放在内容层会连同开关一起被重置。
     val context = LocalContext.current
-    var locationEnabled by remember { mutableStateOf(attachment.location != null) }
+
+    // 打开对话框时段落已有的位置（修改段落时会一起带过来）。开关只表示「是否用当前位置
+    // 覆盖它」，初始状态取自附属数据：修改段落时为 false，因此不会一打开分页就开始监听、
+    // 把原有位置瞬间刷成当前位置。
+    val originalLocation = remember { attachment.location }
+    var locationEnabled by remember { mutableStateOf(attachment.locationRecording) }
     val latestAttachment by rememberUpdatedState(attachment)
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -438,6 +444,7 @@ fun ParagraphAttachmentSheet(
     ) { grants ->
         if (grants.values.any { it }) {
             locationEnabled = true
+            attachment = attachment.copy(locationRecording = true)
         } else {
             Toast.makeText(
                 context,
@@ -460,8 +467,12 @@ fun ParagraphAttachmentSheet(
             )
         },
         onFailed = { message ->
+            // 没能开始记录，回退到打开对话框时的位置（新段落没有原有位置，等同于清空）
             locationEnabled = false
-            attachment = latestAttachment.copy(location = null)
+            attachment = latestAttachment.copy(
+                location = originalLocation,
+                locationRecording = false
+            )
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     )
@@ -483,15 +494,19 @@ fun ParagraphAttachmentSheet(
             locationEnabled = locationEnabled,
             onLocationEnabledChange = { open ->
                 if (!open) {
-                    // 关闭时一并丢掉已记录的位置，与旧界面保持一致
+                    // 关闭时停止记录，并恢复段落原有的位置（新段落没有原有位置，等同于清空）
                     locationEnabled = false
-                    attachment = attachment.copy(location = null)
+                    attachment = attachment.copy(
+                        location = originalLocation,
+                        locationRecording = false
+                    )
                 } else if (XXPermissions.isGrantedPermission(
                         context,
                         PermissionLists.getAccessCoarseLocationPermission()
                     )
                 ) {
                     locationEnabled = true
+                    attachment = attachment.copy(locationRecording = true)
                 } else {
                     locationPermissionLauncher.launch(LocationPermissions)
                 }
@@ -548,7 +563,8 @@ fun ParagraphAttachmentSheet(
  * @param onPickDate 选择日期
  * @param onPickTime 选择时间
  * @param initialTab 初始显示的分页
- * @param locationEnabled 是否正在记录位置
+ * @param locationEnabled 位置记录开关的状态。它与「是否已有位置」无关：修改段落时开关是关闭的，
+ * 但 [ParagraphAttachment.location] 里仍带着段落原有的位置
  * @param onLocationEnabledChange 位置记录开关变更回调
  */
 @Composable
@@ -563,7 +579,7 @@ internal fun ParagraphAttachmentContent(
     onPickTime: () -> Unit,
     modifier: Modifier = Modifier,
     initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA,
-    locationEnabled: Boolean = attachment.location != null,
+    locationEnabled: Boolean = false,
     onLocationEnabledChange: (Boolean) -> Unit = {}
 ) {
     val tabs = ParagraphAttachmentTab.entries
@@ -894,10 +910,10 @@ private fun AttachmentEmotionPage(
 /**
  * 地理位置类别分页。
  *
- * 顶部是「位置记录」开关，下方实时显示当前位置的度分秒坐标（有海拔时一并显示）。
+ * 顶部是「位置记录」开关，下方显示坐标：开关关闭时显示段落原有的位置，开启后显示实时获取到的位置。
  *
  * @param enabled 是否正在记录位置
- * @param location 最近一次获取到的位置，尚未获取到时为 null
+ * @param location 当前要保存的位置。开关关闭时为段落原有的位置，开启后为最近一次获取到的位置
  * @param onEnabledChange 开关变更回调
  */
 @Composable
@@ -922,15 +938,10 @@ private fun AttachmentLocationPage(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Interval.DefaultPadding)
     ) {
-        Text(
-            text = stringResource(R.string.location),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = Interval.DefaultPadding, bottom = 8.dp)
-        )
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = Interval.DefaultPadding)
                 .clip(RoundedCornerShape(Radius.Medium))
                 .clickable { onEnabledChange(!enabled) }
                 .padding(horizontal = 8.dp, vertical = 10.dp),
@@ -954,15 +965,23 @@ private fun AttachmentLocationPage(
             )
         }
 
-        // 实时位置
+        // 位置：开关关闭时为段落原有的位置，开启后为实时获取到的位置
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             shape = RoundedCornerShape(Radius.Medium),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Interval.AdjacentPadding)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
-                    text = stringResource(R.string.location_current),
+                    text = stringResource(
+                        if (!enabled && location != null) {
+                            R.string.location_recorded
+                        } else {
+                            R.string.location_current
+                        }
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -981,9 +1000,15 @@ private fun AttachmentLocationPage(
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
-                if (!enabled) {
+                // 关闭时的说明：已有位置说明它会被保留，没有位置则提示如何记录
+                val hintRes = when {
+                    enabled -> null
+                    location != null -> R.string.location_recorded_hint
+                    else -> R.string.location_not_recorded_hint
+                }
+                if (hintRes != null) {
                     Text(
-                        text = stringResource(R.string.location_not_recorded_hint),
+                        text = stringResource(hintRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.padding(top = 4.dp)

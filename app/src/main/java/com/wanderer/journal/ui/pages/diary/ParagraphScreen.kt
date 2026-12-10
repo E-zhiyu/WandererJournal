@@ -900,6 +900,35 @@ private fun ParagraphAttachmentLocationPreview() {
 }
 
 @Preview(
+    name = "Attachment - Location Recorded",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun ParagraphAttachmentLocationRecordedPreview() {
+    val location = Location("gps").apply {
+        latitude = 29.68220
+        longitude = 116.00860
+        altitude = 32.5
+    }
+    MaterialAppTheme {
+        Surface {
+            ParagraphAttachmentContent(
+                attachment = previewAttachment.copy(location = Pair(true, location)),
+                emotionTags = previewEmotionTags,
+                onAttachmentChange = {},
+                onTakePicture = {},
+                onPickFromAlbum = {},
+                onAddEmotionTag = {},
+                onPickDate = {},
+                onPickTime = {},
+                initialTab = ParagraphAttachmentTab.LOCATION
+            )
+        }
+    }
+}
+
+@Preview(
     name = "Attachment - Privacy",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO
