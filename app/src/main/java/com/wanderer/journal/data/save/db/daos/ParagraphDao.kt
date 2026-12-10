@@ -14,6 +14,8 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.hjq.permissions.XXPermissions
+import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
@@ -344,7 +346,22 @@ interface ParagraphDao {
         }
         mediaDao.insertMedia(mediaList)
 
-        // TODO:附属数据里加上定位信息
+        // 添加位置信息
+        attachment.location?.let {
+            insertLocation(
+                LocationEntity(
+                    paragraphId = paragraphId,
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    altitude = if (it.hasAltitude()) it.altitude else null,
+                    isFineLocation = XXPermissions.isGrantedPermission(
+                        context,
+                        PermissionLists.getAccessFineLocationPermission()
+                    ),
+                    provider = it.provider
+                )
+            )
+        }
 
         return paragraphId
     }
