@@ -430,8 +430,6 @@ interface ParagraphDao {
             MediaEntity(fileUri = it, parentParagraphId = paragraphId)
         }
         mediaDao.insertMedia(newMediaList)
-
-        // TODO:测试含媒体的段落修改逻辑是否正确（是否删除旧文件、是否添加新文件）
     }
 
     /**
