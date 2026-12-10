@@ -1705,7 +1705,7 @@ public class WriteActivity extends AppCompatActivity {
         if (open && !viewModel.isLocationOn()) {
             //监听位置
             LocationHelper.removeLocationListeners(this, locationListenerList);  //清理旧的监听器
-            locationListenerList = LocationHelper.requestCurrentLocation(this, new LocationHelper.CurrentLocationListener() {
+            LocationHelper.LocationRequestResult result = LocationHelper.requestCurrentLocation(this, new LocationHelper.CurrentLocationListener() {
                 @Override
                 public void onUpdated(Location location) {
                     viewModel.setLocation(location);
@@ -1715,29 +1715,32 @@ public class WriteActivity extends AppCompatActivity {
                 public void onProviderDisabled(String provider) {
                     requestLocation(false);
                 }
-
-                @Override
-                public void onListenStarted() {
-                    //弹出提示
-                    IPermission fineLocation = PermissionLists.getAccessFineLocationPermission();
-                    IPermission coarseLocation = PermissionLists.getAccessCoarseLocationPermission();
-                    boolean isFineGranted = XXPermissions.isGrantedPermission(WriteActivity.this, fineLocation);
-                    boolean isCoarseGranted = XXPermissions.isGrantedPermission(WriteActivity.this, coarseLocation);
-                    if (isFineGranted && isCoarseGranted) {
-                        Toast.makeText(WriteActivity.this, "编写段落时将记录地理位置", Toast.LENGTH_SHORT).show();
-                    } else if (isCoarseGranted) {
-                        Toast.makeText(WriteActivity.this, "编写段落时将记录粗略的地理位置", Toast.LENGTH_SHORT).show();
-                    }
-
-                    viewModel.setLocationOn(true);
-                }
-
-                @Override
-                public void onRequestFailed(String message) {
-                    Toast.makeText(WriteActivity.this, message, Toast.LENGTH_SHORT).show();
-                    requestLocation(false);
-                }
             });
+
+            if (result.isStarted()) {
+                locationListenerList = result.getListeners();
+
+                //弹出提示
+                IPermission fineLocation = PermissionLists.getAccessFineLocationPermission();
+                IPermission coarseLocation = PermissionLists.getAccessCoarseLocationPermission();
+                boolean isFineGranted = XXPermissions.isGrantedPermission(WriteActivity.this, fineLocation);
+                boolean isCoarseGranted = XXPermissions.isGrantedPermission(WriteActivity.this, coarseLocation);
+                if (isFineGranted && isCoarseGranted) {
+                    Toast.makeText(WriteActivity.this, "编写段落时将记录地理位置", Toast.LENGTH_SHORT).show();
+                } else if (isCoarseGranted) {
+                    Toast.makeText(WriteActivity.this, "编写段落时将记录粗略的地理位置", Toast.LENGTH_SHORT).show();
+                }
+
+                viewModel.setLocationOn(true);
+            } else {
+                Toast.makeText(this, result.message(this), Toast.LENGTH_SHORT).show();
+                Integer messageRes = result.getMessageRes();
+                if (messageRes != null && messageRes == R.string.location_service_disabled) {
+                    //定位服务未启用时跳到系统开关界面
+                    LocationHelper.openLocationServiceSettings(this);
+                }
+                requestLocation(false);
+            }
         } else if (!open) {
             if (viewModel.isLocationOn()) {
                 Toast.makeText(this, "已关闭位置记录", Toast.LENGTH_SHORT).show();

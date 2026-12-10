@@ -400,19 +400,32 @@ fun ParagraphAttachmentSheet(
     // rememberSaveable 保住，普通 remember 不会），状态放在内容层会连同开关一起被重置。
     val context = LocalContext.current
 
-    // 打开对话框时段落已有的位置（修改段落时会一起带过来）。开关只表示「是否用当前位置
-    // 覆盖它」，初始状态取自附属数据：修改段落时为 false，因此不会一打开分页就开始监听、
-    // 把原有位置瞬间刷成当前位置。
-    val originalLocation = remember { attachment.location }
-    var locationEnabled by remember { mutableStateOf(attachment.locationRecording) }
-    val latestAttachment by rememberUpdatedState(attachment)
+    val originalLocation = remember { attachment.location }                 // 开始监听位置前原本的位置
+    var locationEnabled by remember { mutableStateOf(attachment.locationRecording) }    // 是否正在监听位置
+    val latestAttachment by rememberUpdatedState(attachment)    // 段落附属信息
+
+    // 打开开关前先确认真的能定位，否则开关会先亮起来、再被失败回调灭回去。
+    // 检查放在这里而不是监听回调里，开关在视觉上就不会出现「开了又关」的闪动。
+    fun startLocationRecording() {
+        val problemRes = LocationHelper.checkLocationAvailable(context)
+        if (problemRes == null) {
+            locationEnabled = true
+            attachment = attachment.copy(locationRecording = true)
+            return
+        }
+
+        Toast.makeText(context, problemRes, Toast.LENGTH_SHORT).show()
+        if (problemRes == R.string.location_service_disabled) {
+            LocationHelper.openLocationServiceSettings(context)
+        }
+    }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.any { it }) {
-            locationEnabled = true
-            attachment = attachment.copy(locationRecording = true)
+            // 授权后同样先确认定位服务是否开启，再打开开关
+            startLocationRecording()
         } else {
             Toast.makeText(
                 context,
@@ -473,8 +486,7 @@ fun ParagraphAttachmentSheet(
                         PermissionLists.getAccessCoarseLocationPermission()
                     )
                 ) {
-                    locationEnabled = true
-                    attachment = attachment.copy(locationRecording = true)
+                    startLocationRecording()
                 } else {
                     locationPermissionLauncher.launch(LocationPermissions)
                 }
@@ -890,6 +902,7 @@ private fun AttachmentLocationPage(
     location: Pair<Boolean, Location>?,
     onEnabledChange: (Boolean) -> Unit
 ) {
+    // TODO:需要能够删除原始位置
     val context = LocalContext.current
 
     // 没有精确位置权限时，即使拿到了位置也只能算粗略位置
@@ -995,7 +1008,7 @@ private fun AttachmentLocationPage(
  *
  * @param enabled 是否开启位置记录
  * @param onLocation 位置更新回调
- * @param onFailed 获取失败回调（没有权限、定位服务未开启等），参数为提示文本
+ * @param onFailed 获取失败回调（定位服务被关闭等），参数为提示文本
  */
 @Composable
 private fun LocationTrackingEffect(
@@ -1011,7 +1024,7 @@ private fun LocationTrackingEffect(
     DisposableEffect(enabled, context) {
         if (!enabled) return@DisposableEffect onDispose {}
 
-        val listeners = LocationHelper.requestCurrentLocation(
+        val result = LocationHelper.requestCurrentLocation(
             context,
             object : LocationHelper.CurrentLocationListener {
                 override fun onUpdated(location: Location) {
@@ -1021,18 +1034,15 @@ private fun LocationTrackingEffect(
                 override fun onProviderDisabled(provider: String) {
                     currentOnFailed(locationServiceDisabledMessage)
                 }
-
-                override fun onListenStarted() = Unit
-
-                override fun onRequestFailed(message: String) {
-                    currentOnFailed(message)
-                }
             }
         )
 
+        // 正常情况下开关打开前已经检查过，这里只会拦住检查之后才发生的变化
+        result.message(context)?.let { currentOnFailed(it) }
+
         onDispose {
-            // 【要点】这里必须用 return 返回的列表注销，不能依赖 Provider 关闭时的自动清理
-            LocationHelper.removeLocationListeners(context, listeners)
+            // 【要点】这里必须用返回的列表注销，不能依赖 Provider 关闭时的自动清理
+            LocationHelper.removeLocationListeners(context, result.listeners)
         }
     }
 }
