@@ -26,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -42,7 +41,8 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
@@ -54,10 +54,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -225,6 +227,15 @@ fun ParagraphFilterSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
+        Text(
+            text = stringResource(R.string.filter_diary_paragraph),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Interval.DefaultPadding),
+            textAlign = TextAlign.Center
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -232,15 +243,6 @@ fun ParagraphFilterSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = Interval.DefaultPadding)
         ) {
-            Text(
-                text = stringResource(R.string.filter_diary_paragraph),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Interval.DefaultPadding),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-
             ParagraphSearchField(
                 keyword = filter.keyword,
                 onKeywordChange = { keyword -> filter = filter.copy(keyword = keyword) },
@@ -381,12 +383,19 @@ private fun ParagraphSearchField(
             .fillMaxWidth()
             .padding(horizontal = Interval.DefaultPadding)
     ) {
-        OutlinedTextField(
+        TextField(
             value = keyword,
             onValueChange = onKeywordChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent
+            ),
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = {
                 Text(
@@ -416,48 +425,25 @@ private fun ParagraphSearchField(
             modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
         )
 
+        val multiWordSearchAnd = stringResource(R.string.multi_word_search_and)
+        val mutiWordSearchOr = stringResource(R.string.multi_word_search_or)
         ButtonGroup(
             overflowIndicator = { menuState ->
                 ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
             },
-            modifier = Modifier.fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            // 「同时出现」：多个关键词必须全部命中
-            customItem(
-                buttonGroupContent = {
-                    ToggleButton(
-                        checked = andMode,
-                        onCheckedChange = { checked -> if (checked) onAndModeChange(true) },
-                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    ) {
-                        Text(text = stringResource(R.string.multi_word_search_and))
-                    }
-                },
-                menuContent = {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.multi_word_search_and)) },
-                        onClick = { onAndModeChange(true) }
-                    )
-                }
+            toggleableItem(
+                checked = andMode,
+                label = multiWordSearchAnd,
+                onCheckedChange = { checked -> if (checked) onAndModeChange(true) }
             )
 
-            // 「出现任一」：命中任意一个关键词即可
-            customItem(
-                buttonGroupContent = {
-                    ToggleButton(
-                        checked = !andMode,
-                        onCheckedChange = { checked -> if (checked) onAndModeChange(false) },
-                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    ) {
-                        Text(text = stringResource(R.string.multi_word_search_or))
-                    }
-                },
-                menuContent = {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.multi_word_search_or)) },
-                        onClick = { onAndModeChange(false) }
-                    )
-                }
+            toggleableItem(
+                checked = !andMode,
+                label = mutiWordSearchOr,
+                onCheckedChange = { checked -> if (checked) onAndModeChange(false) }
             )
         }
     }
