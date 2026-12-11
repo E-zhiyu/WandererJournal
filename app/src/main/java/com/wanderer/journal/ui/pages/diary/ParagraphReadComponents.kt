@@ -416,71 +416,50 @@ private fun ParagraphSearchField(
             modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
         )
 
-        MultiWordSearchToggleGroup(
-            andMode = andMode,
-            onAndModeChange = onAndModeChange,
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
             modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-/**
- * 多词搜索模式切换：两个被 [ButtonGroup] 包住的 [ToggleButton]。
- *
- * 两种模式互斥，点击已选中的那个不会把两个都取消。
- *
- * @param andMode 是否处于「同时包含」模式，否则为「包含任一」
- * @param onAndModeChange 模式变更回调
- */
-@Composable
-private fun MultiWordSearchToggleGroup(
-    andMode: Boolean,
-    onAndModeChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
-        modifier = modifier
-    ) {
-        // 「同时出现」：多个关键词必须全部命中
-        customItem(
-            buttonGroupContent = {
-                ToggleButton(
-                    checked = andMode,
-                    onCheckedChange = { checked -> if (checked) onAndModeChange(true) },
-                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-                ) {
-                    Text(text = stringResource(R.string.multi_word_search_and))
+        ) {
+            // 「同时出现」：多个关键词必须全部命中
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = andMode,
+                        onCheckedChange = { checked -> if (checked) onAndModeChange(true) },
+                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    ) {
+                        Text(text = stringResource(R.string.multi_word_search_and))
+                    }
+                },
+                menuContent = {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.multi_word_search_and)) },
+                        onClick = { onAndModeChange(true) }
+                    )
                 }
-            },
-            menuContent = {
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.multi_word_search_and)) },
-                    onClick = { onAndModeChange(true) }
-                )
-            }
-        )
+            )
 
-        // 「出现任一」：命中任意一个关键词即可
-        customItem(
-            buttonGroupContent = {
-                ToggleButton(
-                    checked = !andMode,
-                    onCheckedChange = { checked -> if (checked) onAndModeChange(false) },
-                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-                ) {
-                    Text(text = stringResource(R.string.multi_word_search_or))
+            // 「出现任一」：命中任意一个关键词即可
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = !andMode,
+                        onCheckedChange = { checked -> if (checked) onAndModeChange(false) },
+                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    ) {
+                        Text(text = stringResource(R.string.multi_word_search_or))
+                    }
+                },
+                menuContent = {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.multi_word_search_or)) },
+                        onClick = { onAndModeChange(false) }
+                    )
                 }
-            },
-            menuContent = {
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.multi_word_search_or)) },
-                    onClick = { onAndModeChange(false) }
-                )
-            }
-        )
+            )
+        }
     }
 }
 
