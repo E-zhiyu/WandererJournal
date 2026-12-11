@@ -317,7 +317,10 @@ fun ParagraphScreen(
                 )
 
                 // 申请焦点
-                focusRequester.requestFocus()
+                scope.launch {
+                    focusRequester.requestFocus()
+                    keyboard?.show()
+                }
             }
 
             is ParagraphAction.Copy -> {
