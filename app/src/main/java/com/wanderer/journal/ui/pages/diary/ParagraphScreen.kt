@@ -119,8 +119,6 @@ fun ParagraphScreen(
     commonRoles: List<String> = emptyList(),
     roleGroups: List<Pair<String, List<String>>> = emptyList(),
     onSendParagraph: (content: String, attachment: ParagraphAttachment) -> Unit = { _, _ -> },
-    onTakePicture: () -> Unit = {}, // TODO:拍照和相册选择照片应该在 Screen 中处理回调
-    onPickFromAlbum: () -> Unit = {},
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
@@ -602,8 +600,6 @@ fun ParagraphScreen(
         ParagraphAttachmentSheet(
             attachment = attachment,
             emotionTags = emotionTags,
-            onTakePicture = onTakePicture,
-            onPickFromAlbum = onPickFromAlbum,
             onAddEmotionTag = onAddEmotionTag,
             onDismiss = {
                 showAttachmentSheet = false

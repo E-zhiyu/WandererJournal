@@ -8,15 +8,70 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
+
+/**
+ * 获取打开 SAF 用于选择多个媒体文件的函数
+ *
+ * @param onResult 选择结果回调，包含所有选择的媒体文件的 content 类型 [Uri]
+ * @return 用于打开媒体选择对话框的函数
+ */
+@Composable
+fun rememberPickMultipleVisualMediaLauncher(
+    onResult: (List<Uri>) -> Unit
+): (request: PickVisualMediaRequest) -> Unit {
+    val currentOnResult by rememberUpdatedState(onResult)
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uri ->
+        currentOnResult(uri)
+    }
+
+    return remember(launcher) {
+        { request ->
+            launcher.launch(request)
+        }
+    }
+}
+
+/**
+ * 获取打开系统相机并拍照的函数
+ *
+ * @param onResult 拍照结果回调，形参为 `true` 表示拍照成功，否则表示拍照失败或取消拍照
+ * @return 打开系统相机进行拍照的函数
+ */
+@Composable
+fun rememberTakePictureLauncher(
+    onResult: (Boolean, Uri) -> Unit
+): (contentUri: Uri) -> Unit {
+    var currentUri by remember { mutableStateOf<Uri?>(null) }
+    val currentOnResult by rememberUpdatedState(onResult)
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { isShot ->
+        currentUri?.let { currentOnResult(isShot, it) }
+    }
+
+    return remember(launcher) {
+        { contentUri ->
+            currentUri = contentUri
+            launcher.launch(contentUri)
+        }
+    }
+}
 
 /**
  * 获取用于打开 SAF 选择文件的函数

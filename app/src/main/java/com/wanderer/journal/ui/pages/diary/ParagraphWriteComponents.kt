@@ -5,6 +5,7 @@ import android.location.Location
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import coil3.compose.AsyncImage
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
@@ -91,13 +93,17 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
+import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -327,26 +333,16 @@ fun MediaThumbnail(
 /**
  * 段落附属数据对话框。
  *
- * 媒体、情绪标签、隐私类别与日期时间分别放在不同的分页中，
- * 通过 [PrimaryScrollableTabRow] 切换分页，也可以左右滑动切换。
- *
  * @param attachment 当前的附属数据
  * @param emotionTags 全量情绪标签
- * @param onTakePicture 拍照
- * @param onPickFromAlbum 从相册中选择
  * @param onAddEmotionTag 新建情绪标签
  * @param onDismiss 对话框消失回调
- *
- * 位置记录的开关与监听都由这里持有：底部弹窗的内容会被重建，状态放在内容里会丢。
- * 修改已有位置信息的段落时，开关初始为关闭并保留原有位置，只有手动开启才会覆盖。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParagraphAttachmentSheet(
     attachment: ParagraphAttachment,
     emotionTags: List<ParagraphEmotion>,
-    onTakePicture: () -> Unit,
-    onPickFromAlbum: () -> Unit,
     onAddEmotionTag: () -> Unit,
     onDismiss: (ParagraphAttachment) -> Unit
 ) {
@@ -468,6 +464,18 @@ fun ParagraphAttachmentSheet(
         }
     )
 
+    // 拍照函数
+    val takePicture = rememberTakePictureLauncher { isShot, pictureUri ->
+        if (isShot) {
+            attachment = attachment.copy(mediaUris = attachment.mediaUris + pictureUri)
+        }
+    }
+
+    // 相片选择函数
+    val pickFromAlbum = rememberPickMultipleVisualMediaLauncher { uris ->
+        attachment = attachment.copy(mediaUris = attachment.mediaUris + uris)
+    }
+
     ModalBottomSheet(
         onDismissRequest = { onDismiss(settleLocation()) },
         sheetState = sheetState,
@@ -477,8 +485,32 @@ fun ParagraphAttachmentSheet(
             attachment = attachment,
             emotionTags = emotionTags,
             onAttachmentChange = { attachment = it },
-            onTakePicture = onTakePicture,
-            onPickFromAlbum = onPickFromAlbum,
+            onTakePicture = {
+                // TODO:检查相机权限
+                //在缓存目录下创建一个临时文件
+                val photoFile = File.createTempFile(
+                    "IMG_",
+                    ".jpg",
+                    DirectoryPaths.MEDIA_TEMP.getDir(context)
+                )
+
+                //通过 FileProvider 获取 Content URI
+                val contentUri = FileProvider.getUriForFile(
+                    context,
+                    context.packageName + ".fileprovider",
+                    photoFile
+                )
+
+                // 启动相机
+                takePicture(contentUri)
+            },
+            onPickFromAlbum = {
+                pickFromAlbum(
+                    PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        .build()
+                )
+            },
             onAddEmotionTag = onAddEmotionTag,
             onPickDate = { showDatePicker = true },
             onPickTime = { showTimePicker = true },
@@ -1213,7 +1245,7 @@ private fun AttachmentDateTimePage(
 @Composable
 private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit) {
     PressableCard(
-        onClick = {onClick()}
+        onClick = { onClick() }
     ) {
         Row(
             modifier = Modifier
