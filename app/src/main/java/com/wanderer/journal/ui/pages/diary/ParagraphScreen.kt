@@ -99,9 +99,6 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
  * @param searchHistory 搜索历史
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组
- * @param onSendParagraph 发送段落回调
- * @param onTakePicture 拍照回调
- * @param onPickFromAlbum 从相册中选择媒体回调
  * @param onAddEmotionTag 新建情绪标签回调
  * @param onAddRole 新建角色回调
  * @param onClearSearchHistory 清除搜索历史回调
@@ -118,7 +115,6 @@ fun ParagraphScreen(
     searchHistory: List<String> = emptyList(),
     commonRoles: List<String> = emptyList(),
     roleGroups: List<Pair<String, List<String>>> = emptyList(),
-    onSendParagraph: (content: String, attachment: ParagraphAttachment) -> Unit = { _, _ -> },
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
