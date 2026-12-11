@@ -943,7 +943,6 @@ private fun AttachmentLocationPage(
                 onCheckedChange = onRecordingChange
             )
         }
-        // TODO:第一次授予定位权限时误判为粗略位置
 
         Text(
             text = stringResource(R.string.location_source),
