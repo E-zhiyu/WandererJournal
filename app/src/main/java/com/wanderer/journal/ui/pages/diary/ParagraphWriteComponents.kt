@@ -99,6 +99,7 @@ import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
+import com.wanderer.journal.helpers.permission.requestPermission
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
@@ -481,28 +482,47 @@ fun ParagraphAttachmentSheet(
         sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
+        val cameraNotGrantedMessage = stringResource(R.string.camera_not_granted_message)
         ParagraphAttachmentContent(
             attachment = attachment,
             emotionTags = emotionTags,
             onAttachmentChange = { attachment = it },
             onTakePicture = {
-                // TODO:检查相机权限
-                //在缓存目录下创建一个临时文件
-                val photoFile = File.createTempFile(
-                    "IMG_",
-                    ".jpg",
-                    DirectoryPaths.MEDIA_TEMP.getDir(context)
-                )
+                fun openCamera() {
+                    //在缓存目录下创建一个临时文件
+                    val photoFile = File.createTempFile(
+                        "IMG_",
+                        ".jpg",
+                        DirectoryPaths.MEDIA_TEMP.getDir(context)
+                    )
 
-                //通过 FileProvider 获取 Content URI
-                val contentUri = FileProvider.getUriForFile(
-                    context,
-                    context.packageName + ".fileprovider",
-                    photoFile
-                )
+                    //通过 FileProvider 获取 Content URI
+                    val contentUri = FileProvider.getUriForFile(
+                        context,
+                        context.packageName + ".fileprovider",
+                        photoFile
+                    )
 
-                // 启动相机
-                takePicture(contentUri)
+                    // 启动相机
+                    takePicture(contentUri)
+                }
+
+                requestPermission(
+                    context = context,
+                    activity = null,
+                    onAllGranted = {
+                        openCamera()
+                    },
+                    onRequested = { granted, _ ->
+                        if (granted.isNotEmpty()) {
+                            openCamera()
+                        } else {
+                            Toast.makeText(context, cameraNotGrantedMessage, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    },
+                    permissions = listOf(PermissionLists.getCameraPermission())
+                )
             },
             onPickFromAlbum = {
                 pickFromAlbum(
