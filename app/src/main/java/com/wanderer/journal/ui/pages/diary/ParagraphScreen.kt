@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.pages.diary
 import android.content.ClipData
 import android.content.res.Configuration
 import android.location.Location
+import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
@@ -332,6 +333,21 @@ fun ParagraphScreen(
             is ParagraphAction.Delete -> {
                 deleteTarget = it.model
             }
+        }
+    }
+
+    // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
+    val readModeHasFilter = mode.isRead && filter.hasFilter
+    val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
+    BackHandler(
+        enabled = readModeHasFilter || writeModeIsModifying
+    ) {
+        if (readModeHasFilter) {
+            paragraphViewModel.setFilter(ParagraphFilter())
+        } else if (writeModeIsModifying) {
+            modifyingTargetId = null
+            attachment = ParagraphAttachment(date = enterDate)
+            draft = TextFieldValue("")
         }
     }
 
