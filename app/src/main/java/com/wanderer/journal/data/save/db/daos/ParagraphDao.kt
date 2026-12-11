@@ -21,6 +21,7 @@ import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.file.copyFile
+import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.ui.pages.diary.ParagraphAttachment
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
@@ -415,9 +416,8 @@ interface ParagraphDao {
 
         // 获取已有的媒体，计算出需要删除的媒体 Uri
         val existedMediaUris = getMediaByParagraphId(paragraphId)
-        val deleteMediaIds = existedMediaUris
+        val deleteMedias = existedMediaUris
             .filter { !attachment.mediaUris.contains(it.fileUri) }
-            .map { it.mediaId }
 
         // 将 content 类型的 Uri 复制到私有目录
         val copiedUris = attachment.mediaUris
@@ -425,11 +425,16 @@ interface ParagraphDao {
             .mapNotNull { copyFile(context, it, DirectoryPaths.MEDIA.getDir(context))?.toUri() }
 
         // 写入媒体信息
-        mediaDao.deleteMediaById(deleteMediaIds)
+        mediaDao.deleteMediaById(deleteMedias.map { it.mediaId })
         val newMediaList = copiedUris.map {
             MediaEntity(fileUri = it, parentParagraphId = paragraphId)
         }
         mediaDao.insertMedia(newMediaList)
+
+        // 删除未关联的媒体文件
+        for ([_, fileUri] in deleteMedias) {
+            deleteFile(fileUri, context)
+        }
     }
 
     /**
