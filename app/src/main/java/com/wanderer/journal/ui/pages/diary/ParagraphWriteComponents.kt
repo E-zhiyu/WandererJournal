@@ -94,6 +94,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import kotlinx.coroutines.launch
@@ -1200,13 +1201,6 @@ private fun AttachmentDateTimePage(
                 ?: stringResource(R.string.use_send_time),
             onClick = onPickTime
         )
-
-        Text(
-            text = stringResource(R.string.date_time_follow_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.padding(top = 10.dp)
-        )
     }
 }
 
@@ -1219,16 +1213,12 @@ private fun AttachmentDateTimePage(
  */
 @Composable
 private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit) {
-    // TODO:可以换成PressableCard
-    Surface(
-        shape = RoundedCornerShape(Radius.Medium),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = Modifier.fillMaxWidth()
+    PressableCard(
+        onClick = {onClick()}
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
