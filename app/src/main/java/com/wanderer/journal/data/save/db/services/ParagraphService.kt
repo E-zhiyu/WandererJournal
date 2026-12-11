@@ -67,8 +67,7 @@ object ParagraphService {
             sql.append(" AND p.privacyType != 2 ")
         }
 
-        val keywords = filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        val args = getSearchArgs(keywords, filter.emotionWhiteList, sql, filter.andMode)
+        val args = getSearchArgs(filter.keywords, filter.emotionWhiteList, sql, filter.andMode)
 
         // 媒体
         if (filter.mediaRequired) {
@@ -94,7 +93,7 @@ object ParagraphService {
      * @return 匹配 SQL 中参数通配符的参数列表
      */
     private fun getSearchArgs(
-        keywordList: List<String>?,
+        keywordList: List<String>,
         emotionWhiteList: Map<Long, IntRange>?,
         sql: StringBuilder,
         isAndMode: Boolean,
@@ -102,13 +101,11 @@ object ParagraphService {
         val args = mutableListOf<Any>()
 
         // 动态拼接多词内容过滤 (LIKE 方案)
-        val useContentFilter = !keywordList.isNullOrEmpty()
-        if (useContentFilter) {
+        if (keywordList.isNotEmpty()) {
             sql.append(" AND (")
             val joiner = if (isAndMode) " AND " else " OR "
-            val effectiveKeywords = keywordList.filter { it.isNotEmpty() }
 
-            effectiveKeywords.forEachIndexed { index, keyword ->
+            keywordList.forEachIndexed { index, keyword ->
                 // 转义处理，防止用户输入 % 或 _ 导致逻辑崩溃
                 val safeKeyword = keyword
                     .replace("/", "//")
@@ -118,7 +115,7 @@ object ParagraphService {
                 sql.append(" content LIKE ? ESCAPE '/'")
                 args.add("%$safeKeyword%")
 
-                if (index < effectiveKeywords.size - 1) {
+                if (index < keywordList.size - 1) {
                     sql.append(joiner)
                 }
             }

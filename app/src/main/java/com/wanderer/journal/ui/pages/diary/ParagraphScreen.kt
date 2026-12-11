@@ -209,9 +209,7 @@ fun ParagraphScreen(
 
     // 搜索关键词高亮
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
-    val highlightKeywords = remember(filter.keyword) {
-        filter.keyword.split("\\s+".toRegex()).filter { it.isNotEmpty() }
-    }
+    val highlightKeywords = remember(filter.keyword) { filter.keywords }
 
     // 进入界面时的初始位置滚动
     LaunchedEffect(isLoading, entries.size) {
@@ -478,13 +476,6 @@ fun ParagraphScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 if (mode.isRead) {
                     // ---------------- 读日记模式 ----------------
-                    ParagraphSearchHeader(
-                        filter = filter,
-                        onFilterChange = { paragraphViewModel.setFilter(it) },
-                        searchHistory = searchHistory,
-                        onClearHistory = onClearSearchHistory
-                    )
-
                     Box(modifier = Modifier.weight(1f)) {
                         if (isLoading) {
                             ParagraphLoadingState()
@@ -586,6 +577,8 @@ fun ParagraphScreen(
         ParagraphFilterSheet(
             initialFilter = filter,
             emotionTags = emotionTags,
+            searchHistory = searchHistory,
+            onClearSearchHistory = onClearSearchHistory,
             onDismiss = {
                 showFilterSheet = false
                 paragraphViewModel.setFilter(it)

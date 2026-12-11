@@ -11,6 +11,9 @@ import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnion
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** 关键词之间的分隔符号：任意空白字符，可以连续出现 */
+private val KeywordSeparators = "\\s+".toRegex()
+
 /**
  * 段落界面的两种模式。
  *
@@ -146,6 +149,14 @@ data class ParagraphFilter(
     val locationRequired: Boolean = false,
     val showHiddenParagraph: Boolean = false,
 ) {
+    /** 关键词集合：把 [keyword] 按空白符号切分后的结果 */
+    val keywords: List<String>
+        get() = if (keyword.isBlank()) {
+            emptyList()
+        } else {
+            keyword.trim().split(KeywordSeparators).filter { it.isNotEmpty() }
+        }
+
     /** 是否设置了任意筛选条件 */
     val hasFilter: Boolean
         get() = keyword.isNotBlank() ||

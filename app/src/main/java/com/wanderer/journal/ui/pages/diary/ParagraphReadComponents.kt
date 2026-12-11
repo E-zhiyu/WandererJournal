@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.diary
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -39,6 +42,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
@@ -50,9 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -75,125 +77,6 @@ private val EmotionRangePanelWidth = 300.dp
 
 /** 情绪等级范围悬浮面板与窗口边缘的最小间距 */
 private val EmotionRangePanelMargin = 16.dp
-
-/**
- * 读日记模式顶部的搜索框。
- *
- * 获得焦点后会展开多词搜索模式切换与搜索历史，失去焦点后自动收起。
- *
- * @param filter 当前的搜索与筛选条件
- * @param onFilterChange 筛选条件变更回调
- * @param searchHistory 搜索历史
- * @param onClearHistory 清除搜索历史回调
- */
-@Composable
-fun ParagraphSearchHeader(
-    filter: ParagraphFilter,
-    onFilterChange: (ParagraphFilter) -> Unit,
-    searchHistory: List<String>,
-    onClearHistory: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val keyboard = LocalSoftwareKeyboardController.current
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = filter.keyword,
-            onValueChange = { keyword -> onFilterChange(filter.copy(keyword = keyword)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Interval.SidePadding, vertical = 4.dp)
-                .onFocusChanged { state -> expanded = state.isFocused },
-            singleLine = true,
-            shape = CircleShape,
-            textStyle = MaterialTheme.typography.bodyLarge,
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.diary_read_search_hint),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            },
-            leadingIcon = {
-                Icon(imageVector = Icons.Filled.Search, contentDescription = null)
-            },
-            trailingIcon = {
-                if (filter.keyword.isNotEmpty()) {
-                    IconButton(onClick = {
-                        onFilterChange(filter.copy(keyword = ""))
-                        keyboard?.hide()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close_btn)
-                        )
-                    }
-                }
-            }
-        )
-
-        AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Interval.SidePadding, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // 多词搜索模式
-                    FilterChip(
-                        selected = filter.andMode,
-                        onClick = { onFilterChange(filter.copy(andMode = !filter.andMode)) },
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    if (filter.andMode) {
-                                        R.string.multi_word_search_and
-                                    } else {
-                                        R.string.multi_word_search_or
-                                    }
-                                )
-                            )
-                        }
-                    )
-                }
-
-                if (filter.keyword.isBlank() && searchHistory.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Interval.SidePadding),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_history),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = onClearHistory) {
-                            Text(text = stringResource(R.string.clear_search_history))
-                        }
-                    }
-
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Interval.SidePadding),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        searchHistory.forEach { keyword ->
-                            SuggestionChip(
-                                onClick = { onFilterChange(filter.copy(keyword = keyword)) },
-                                label = { Text(text = keyword) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /**
  * 匹配项跳转面板：匹配项计数、上一项与下一项。
@@ -309,10 +192,15 @@ fun JumpPositionDialog(
 }
 
 /**
- * 读日记模式的段落筛选对话框：情绪标签、媒体与地理位置。
+ * 读日记模式的段落筛选对话框：内容搜索、多词搜索模式、情绪标签、媒体与地理位置。
+ *
+ * 对话框内的改动只保存在本地状态里，关闭对话框（[onDismiss]）时才回传给界面，
+ * 因此输入过程中不会反复查询数据库。
  *
  * @param initialFilter 当前的筛选条件
  * @param emotionTags 全量情绪标签
+ * @param searchHistory 搜索历史
+ * @param onClearSearchHistory 清除搜索历史回调
  * @param onDismiss 对话框消失回调，传递修改后的过滤条件
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -320,6 +208,8 @@ fun JumpPositionDialog(
 fun ParagraphFilterSheet(
     initialFilter: ParagraphFilter,
     emotionTags: List<ParagraphEmotion>,
+    searchHistory: List<String>,
+    onClearSearchHistory: () -> Unit,
     onDismiss: (ParagraphFilter) -> Unit
 ) {
     var filter by remember { mutableStateOf(initialFilter) }
@@ -338,6 +228,7 @@ fun ParagraphFilterSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = Interval.DefaultPadding)
         ) {
@@ -349,6 +240,48 @@ fun ParagraphFilterSheet(
                     .padding(bottom = Interval.DefaultPadding),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
+
+            ParagraphSearchField(
+                keyword = filter.keyword,
+                onKeywordChange = { keyword -> filter = filter.copy(keyword = keyword) },
+                andMode = filter.andMode,
+                onAndModeChange = { andMode -> filter = filter.copy(andMode = andMode) }
+            )
+
+            // 关键词为空时把搜索历史当成快捷输入
+            if (filter.keywords.isEmpty() && searchHistory.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Interval.DefaultPadding, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.search_history),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(onClick = onClearSearchHistory) {
+                        Text(text = stringResource(R.string.clear_search_history))
+                    }
+                }
+
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Interval.DefaultPadding),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    searchHistory.forEach { keyword ->
+                        SuggestionChip(
+                            onClick = { filter = filter.copy(keyword = keyword) },
+                            label = { Text(text = keyword) }
+                        )
+                    }
+                }
+            }
 
             // 情绪标签
             Text(
@@ -425,6 +358,129 @@ fun ParagraphFilterSheet(
                 )
             }
         }
+    }
+}
+
+/**
+ * 筛选对话框内的内容搜索框：关键词输入与多词搜索模式切换。
+ *
+ * @param keyword 关键词
+ * @param onKeywordChange 关键词变更回调
+ * @param andMode 是否处于「同时包含」的多词搜索模式
+ * @param onAndModeChange 多词搜索模式变更回调
+ */
+@Composable
+private fun ParagraphSearchField(
+    keyword: String,
+    onKeywordChange: (String) -> Unit,
+    andMode: Boolean,
+    onAndModeChange: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Interval.DefaultPadding)
+    ) {
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = onKeywordChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = CircleShape,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.diary_read_search_hint),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            leadingIcon = {
+                Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+            },
+            trailingIcon = {
+                if (keyword.isNotEmpty()) {
+                    IconButton(onClick = { onKeywordChange("") }) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close_btn)
+                        )
+                    }
+                }
+            }
+        )
+
+        Text(
+            text = stringResource(R.string.multi_word_search),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
+        )
+
+        MultiWordSearchToggleGroup(
+            andMode = andMode,
+            onAndModeChange = onAndModeChange,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * 多词搜索模式切换：两个被 [ButtonGroup] 包住的 [ToggleButton]。
+ *
+ * 两种模式互斥，点击已选中的那个不会把两个都取消。
+ *
+ * @param andMode 是否处于「同时包含」模式，否则为「包含任一」
+ * @param onAndModeChange 模式变更回调
+ */
+@Composable
+private fun MultiWordSearchToggleGroup(
+    andMode: Boolean,
+    onAndModeChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        modifier = modifier
+    ) {
+        // 「同时出现」：多个关键词必须全部命中
+        customItem(
+            buttonGroupContent = {
+                ToggleButton(
+                    checked = andMode,
+                    onCheckedChange = { checked -> if (checked) onAndModeChange(true) },
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+                ) {
+                    Text(text = stringResource(R.string.multi_word_search_and))
+                }
+            },
+            menuContent = {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.multi_word_search_and)) },
+                    onClick = { onAndModeChange(true) }
+                )
+            }
+        )
+
+        // 「出现任一」：命中任意一个关键词即可
+        customItem(
+            buttonGroupContent = {
+                ToggleButton(
+                    checked = !andMode,
+                    onCheckedChange = { checked -> if (checked) onAndModeChange(false) },
+                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+                ) {
+                    Text(text = stringResource(R.string.multi_word_search_or))
+                }
+            },
+            menuContent = {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.multi_word_search_or)) },
+                    onClick = { onAndModeChange(false) }
+                )
+            }
+        )
     }
 }
 
