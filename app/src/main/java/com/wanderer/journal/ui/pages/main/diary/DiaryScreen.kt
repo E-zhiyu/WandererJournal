@@ -349,6 +349,7 @@ fun DiaryListItem(
             displayText = { "@${it.groupValues[1]}" },
             payload = { it.groupValues[2] },
             onClick = { roleId ->
+                // TODO:角色输入界面重构后，修改此处的导航逻辑
                 context.startActivity(
                     Intent(context, RoleInputActivity::class.java).apply {
                         putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())

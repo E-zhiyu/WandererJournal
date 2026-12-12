@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.diary
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +69,7 @@ import com.wanderer.journal.helpers.text.RichTextRule
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import java.time.LocalDate
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -190,6 +193,7 @@ fun ParagraphCard(
     onRevealContent: () -> Unit,
     onDoAction: (ParagraphAction) -> Unit,
 ) {
+    val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
     val searchHighlightColor = colorScheme.error
@@ -218,7 +222,14 @@ fun ParagraphCard(
             pattern = RichTextRegex.ROLE_REF.pattern.toRegex(),
             displayText = { "@${it.groupValues[1]}" },
             payload = { it.groupValues[2] },
-            onClick = null,                             // TODO(角色详情)：接入后在这里跳转
+            onClick = { roleId ->
+                // TODO:角色输入界面重构后，修改此处的导航逻辑
+                context.startActivity(
+                    Intent(context, RoleInputActivity::class.java).apply {
+                        putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())
+                    }
+                )
+            }
         )
     }
     val rules = remember(roleRule) { listOf(roleRule) }
