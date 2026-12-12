@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.main
 
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
@@ -557,6 +558,15 @@ private fun MainTabs(
         pageCount = { MainDestination.entries.size }
     )
     val scope = rememberCoroutineScope()
+
+    // 先回到最初的界面，然后再返回退出应用
+    BackHandler(
+        enabled = pagerState.settledPage != startIndex
+    ) {
+        scope.launch {
+            pagerState.animateScrollToPage(startIndex)
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
