@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,6 +104,8 @@ import com.wanderer.journal.helpers.permission.requestPermission
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
+import com.wanderer.journal.ui.components.immersiveSheetBottomInset
+import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -480,6 +483,7 @@ fun ParagraphAttachmentSheet(
     ModalBottomSheet(
         onDismissRequest = { onDismiss(settleLocation()) },
         sheetState = sheetState,
+        contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         val cameraNotGrantedMessage = stringResource(R.string.camera_not_granted_message)
@@ -621,9 +625,9 @@ internal fun ParagraphAttachmentContent(
         pageCount = { tabs.size }
     )
     val scope = rememberCoroutineScope()
-    Column(
-        modifier = modifier.navigationBarsPadding()
-    ) {
+
+    // 底部导航栏由各分页的滚动内容自己让出，见 AttachmentXxxPage
+    Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.paragraph_attachment),
             style = MaterialTheme.typography.titleLarge,
@@ -721,7 +725,11 @@ private fun AttachmentMediaPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Interval.DefaultPadding)
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+            )
     ) {
         Row(
             modifier = Modifier
@@ -828,7 +836,11 @@ private fun AttachmentEmotionPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Interval.DefaultPadding)
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+            )
     ) {
         Row(
             modifier = Modifier
@@ -967,7 +979,11 @@ private fun AttachmentLocationPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Interval.DefaultPadding)
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+            )
     ) {
         Row(
             modifier = Modifier
@@ -1167,7 +1183,11 @@ private fun AttachmentPrivacyPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Interval.DefaultPadding)
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+            )
     ) {
         Text(
             text = stringResource(R.string.privacy_type),
@@ -1229,7 +1249,11 @@ private fun AttachmentDateTimePage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Interval.DefaultPadding)
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+            )
     ) {
         Text(
             text = stringResource(R.string.date_time),
@@ -1313,6 +1337,7 @@ fun RoleSelectSheet(
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // TODO:输入框的文本要渲染为角色富文本
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -1322,14 +1347,14 @@ fun RoleSelectSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         RoleSelectContent(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
             onRoleSelected = onRoleSelected,
-            onAddRole = onAddRole,
-            modifier = Modifier.fillMaxWidth()
+            onAddRole = onAddRole
         )
     }
 }
@@ -1350,17 +1375,13 @@ internal fun RoleSelectContent(
     roleGroups: List<Pair<String, List<String>>>,
     onRoleSelected: (String) -> Unit,
     onAddRole: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
+    // TODO:添加搜索框，支持搜索角色名称（显示名称、真实名称）
     val pageCount = roleGroups.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
 
-    Column(
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = Interval.DefaultPadding)
-    ) {
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1391,8 +1412,9 @@ internal fun RoleSelectContent(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Interval.DefaultPadding, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(horizontal = Interval.DefaultPadding)
             ) {
                 items(items = commonRoles) { role ->
                     SuggestionChip(
@@ -1424,14 +1446,19 @@ internal fun RoleSelectContent(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp),
+                    .height(500.dp)
+                    .padding(top = 8.dp),
                 overscrollEffect = null
             ) { page ->
                 FlowRow(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(Interval.DefaultPadding),
+                        .padding(
+                            start = Interval.DefaultPadding,
+                            end = Interval.DefaultPadding,
+                            bottom = immersiveSheetBottomInset()
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -1455,6 +1482,7 @@ internal fun RoleSelectContent(
  * @param roleName 角色名称
  * @return 替换后的输入内容与光标位置
  */
+// TODO:修改该方法使得输入框中显示富文本
 internal fun replaceMention(draft: TextFieldValue, atIndex: Int, roleName: String): TextFieldValue {
     if (atIndex !in draft.text.indices) return draft
     val newText = draft.text.replaceRange(atIndex, atIndex + 1, "@$roleName ")

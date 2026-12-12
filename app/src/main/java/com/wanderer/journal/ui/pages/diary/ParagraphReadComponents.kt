@@ -72,6 +72,8 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.components.immersiveSheetBottomInset
+import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import kotlin.math.roundToInt
 
 /** 情绪等级范围悬浮面板的宽度 */
@@ -225,6 +227,8 @@ fun ParagraphFilterSheet(
         onDismissRequest = { onDismiss(filter) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // 弹窗表面铺到屏幕底边，导航栏高度下沉到下方滚动内容的底部内边距里
+        contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Text(
@@ -241,7 +245,7 @@ fun ParagraphFilterSheet(
                 .fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = Interval.DefaultPadding)
+                .padding(bottom = Interval.DefaultPadding + immersiveSheetBottomInset())
         ) {
             ParagraphSearchField(
                 keyword = filter.keyword,
