@@ -12,10 +12,12 @@ public enum RichTextRegex {
     );
     private final String regexStr;  //正则表达式字符串
     private final int minLength;    //最短匹配文本的长度
+    private final Pattern pattern;  //编译后的正则（Pattern 不可变且线程安全，构造时编译一次即可）
 
     RichTextRegex(String regexStr, int minLength) {
         this.regexStr = regexStr;
         this.minLength = minLength;
+        this.pattern = Pattern.compile(regexStr);
     }
 
     public String getRegexStr() {
@@ -29,7 +31,7 @@ public enum RichTextRegex {
      */
     @NonNull
     public Pattern getPattern() {
-        return Pattern.compile(regexStr);
+        return pattern;
     }
 
     /**

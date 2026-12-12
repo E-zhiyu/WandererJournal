@@ -57,12 +57,14 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule
+import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.save.db.entities.composite.union.EmotionTagRefUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.LocationHelper
-import com.wanderer.journal.helpers.text.hierarchicToAnnotatedString
+import com.wanderer.journal.helpers.text.RichTextRule
+import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
 import java.time.LocalDate
@@ -169,8 +171,7 @@ fun ParagraphDateSeparator(date: LocalDate) {
 /**
  * 单个段落的卡片。
  *
- * 段落内容中的角色引用会按 [com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule]
- * 渲染为高亮链接，搜索关键词也会高亮显示。
+ * 段落内容中命中的富文本规则（目前是角色引用）会渲染为高亮链接，搜索关键词也会高亮显示。
  *
  * @param model 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
@@ -210,21 +211,24 @@ fun ParagraphCard(
     val animatedColor = lerp(baseColor, flashColor, flash.value)
 
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
-    val annotatedContent =
-        remember(model.paragraph.content, highlightKeywords) {
-            hierarchicToAnnotatedString(
-                raw = model.paragraph.content,
-                highlightedKeywords = highlightKeywords,
-                roleHighlightColor = roleHighlightColor,
-                searchHighlightColor = searchHighlightColor,
-                rules = listOf(object : RoleRefTextRule() {
-                    override fun onClick(clickData: String) {
-                        // TODO(角色详情)：接入角色详情页后在这里跳转
-                    }
-                }),
-                onLinkClick = { _, _ -> }
-            )
-        }
+    val roleRule = remember(roleHighlightColor) {
+        RichTextRule(
+            key = KeyStrings.ROLE_ID.v(),
+            color = roleHighlightColor,
+            pattern = RichTextRegex.ROLE_REF.pattern.toRegex(),
+            displayText = { "@${it.groupValues[1]}" },
+            payload = { it.groupValues[2] },
+            onClick = null,                             // TODO(角色详情)：接入后在这里跳转
+        )
+    }
+    val rules = remember(roleRule) { listOf(roleRule) }
+
+    val annotatedContent = rememberRichText(
+        text = model.paragraph.content,
+        rules = rules,
+        keywords = highlightKeywords,
+        keywordColor = searchHighlightColor,
+    )
 
     Box(
         modifier = Modifier
