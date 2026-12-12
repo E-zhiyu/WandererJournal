@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.pages.diary
 import android.content.ClipData
 import android.content.res.Configuration
 import android.location.Location
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -73,6 +74,8 @@ import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnion
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -91,6 +94,7 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
  * 段落界面（读写二合一）。
  *
  * @param onNavigateBack 返回回调
+ * @param onSkipToFullScreenMedia 打开全屏大图的回调（带上「从哪一格展开」的转场描述）
  * @param enterDate 进入界面时对应的日记日期
  * @param initialMode 初始模式
  * @param paragraphs 待显示的段落
@@ -107,6 +111,7 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
 @Composable
 fun ParagraphScreen(
     onNavigateBack: () -> Unit,
+    onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit = { _, _ -> },
     enterDate: LocalDate,
     initialMode: ParagraphMode = ParagraphMode.WRITE,
     paragraphs: List<ParagraphUnionModel> = emptyList(),
@@ -128,6 +133,20 @@ fun ParagraphScreen(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboard.current
+
+    /**
+     * 打开全屏大图。
+     *
+     * [transition] 描述「从哪一格展开、退场回哪一格」，由缩略图按自身所在的位置算出来；
+     * 传下去之后这一层就是共享元素转场，进场与退场都由导航场景接管。
+     */
+    val openMedia: (Int, List<Uri>, SharedElementTransition) -> Unit =
+        { index, uris, transition ->
+            onSkipToFullScreenMedia(
+                ScreenNavKey.FullScreenMedia(uris.map { it.toString() }, index),
+                transition,
+            )
+        }
 
     // 文本资源
     val biometricTitle = stringResource(R.string.show_private_paragraph)
@@ -511,7 +530,8 @@ fun ParagraphScreen(
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds += paragraphId
                                 },
-                                onDoAction = doParagraphAction
+                                onDoAction = doParagraphAction,
+                                onOpenMedia = openMedia,
                             )
                         }
 
@@ -564,7 +584,8 @@ fun ParagraphScreen(
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds += paragraphId
                                 },
-                                onDoAction = doParagraphAction
+                                onDoAction = doParagraphAction,
+                                onOpenMedia = openMedia,
                             )
                         }
                     }

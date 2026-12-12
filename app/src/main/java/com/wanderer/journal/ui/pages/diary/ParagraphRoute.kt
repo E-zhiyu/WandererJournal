@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.data.save.store.viewmodels.SearchHistoryViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsSearchHistoryViewModel
+import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import java.time.LocalDate
 
 /**
@@ -14,6 +16,7 @@ import java.time.LocalDate
  * 再交给纯展示的 [ParagraphScreen]；界面本身不直接接触数据库。
  *
  * @param onNavigateBack 返回回调
+ * @param onSkipToFullScreenMedia 打开全屏大图的回调（带上共享元素转场）
  * @param enterDate 进入界面时对应的日记日期
  * @param initialMode 初始模式
  * @param viewModel 段落数据来源
@@ -22,6 +25,7 @@ import java.time.LocalDate
 @Composable
 fun ParagraphRoute(
     onNavigateBack: () -> Unit,
+    onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     enterDate: LocalDate,
     initialMode: ParagraphMode,
     viewModel: ParagraphViewModel = paragraphViewModel(),
@@ -36,6 +40,7 @@ fun ParagraphRoute(
 
     ParagraphScreen(
         onNavigateBack = onNavigateBack,
+        onSkipToFullScreenMedia = onSkipToFullScreenMedia,
         enterDate = enterDate,
         initialMode = initialMode,
         paragraphs = paragraphs.orEmpty(),

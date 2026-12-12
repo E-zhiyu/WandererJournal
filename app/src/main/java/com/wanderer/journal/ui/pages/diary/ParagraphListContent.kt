@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +35,10 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -69,6 +74,7 @@ import com.wanderer.journal.helpers.text.RichTextRule
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import java.time.LocalDate
 import kotlin.math.min
@@ -87,6 +93,8 @@ import kotlin.math.roundToInt
  * @param revealedParagraphIds 已展开内容的「不显示内容」段落编号
  * @param highlightKeywords 需要在段落内容中高亮的关键词（搜索时传入）
  * @param onRevealContent 请求展开某个段落内容的回调
+ * @param onDoAction 段落操作回调
+ * @param onOpenMedia 点开某段落缩略图的回调：序号、该段落的全部媒体、转场描述
  */
 @Composable
 fun ParagraphLazyList(
@@ -100,7 +108,12 @@ fun ParagraphLazyList(
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
     onDoAction: (ParagraphAction) -> Unit,
+    onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
+    // 缩略图的位置由各格子自己登记，点开时据此构造共享元素转场。
+    // 放在列表这一层：格子被回收时只丢这一格，段落重新组合后仍能找到别的格子当基准。
+    val mediaGeometry = rememberParagraphMediaGeometry(spacing = Interval.AdjacentPadding)
+
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
@@ -136,8 +149,10 @@ fun ParagraphLazyList(
                         shouldFlash = entry.model.paragraph.paragraphId == flashParagraphId,
                         onFlashFinished = onFlashFinished,
                         normalRadius = normalRadius,
+                        mediaGeometry = mediaGeometry,
                         onRevealContent = { onRevealContent(entry.model.paragraph.paragraphId) },
                         onDoAction = onDoAction,
+                        onOpenMedia = onOpenMedia,
                     )
                 }
             }
@@ -180,7 +195,9 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
  * @param normalRadius 没有按下时的圆角大小
+ * @param mediaGeometry 缩略图位置的登记表（供共享元素转场找落点）
  * @param onRevealContent 请求显示内容的回调
+ * @param onOpenMedia 点开缩略图的回调：序号、该段落的全部媒体、转场描述
  */
 @Composable
 fun ParagraphCard(
@@ -190,8 +207,10 @@ fun ParagraphCard(
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
+    mediaGeometry: ParagraphMediaGeometry,
     onRevealContent: () -> Unit,
     onDoAction: (ParagraphAction) -> Unit,
+    onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
@@ -274,7 +293,11 @@ fun ParagraphCard(
             ) {
                 // 媒体预览
                 if (model.mediaList.isNotEmpty() && contentVisible) {
-                    ParagraphMediaPreview(model.mediaList.map { it.fileUri })
+                    ParagraphMediaPreview(
+                        uris = model.mediaList.map { it.fileUri },
+                        geometry = mediaGeometry,
+                        onOpenMedia = onOpenMedia,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
@@ -403,34 +426,54 @@ fun ParagraphCard(
  * 从而抛出「measured with an infinity maximum height constraints」异常。
  *
  * 因此这里不再使用惰性网格，而是用 `Row`/`Column` 手动分行：
- * - 每行最多 3 个（媒体数量少于 3 时按实际数量分列）；
+ * - 每行最多 [PARAGRAPH_MEDIA_COLUMNS] 个（媒体数量少于该值时按实际数量分列）；
  * - 单元格用 `weight(1f)` 均分行宽，随卡片宽度自适应；
  * - 用 `aspectRatio(1f)` 让高度由宽度推导，得到正方形缩略图；
  * - 最后一行数量不足时补空位，保证单元格宽度与上方各行一致。
  *
+ * 点按某一格会以共享元素转场展开到全屏大图：格子把位置登记到 [geometry]，
+ * 退场时据此缩回原处（翻页后缩回翻到的那一格）。
+ *
  * @param uris 媒体文件的 Uri 列表，空字符串表示占位预览
+ * @param geometry 缩略图位置的登记表
+ * @param onOpenMedia 点开某一格的回调：序号、该段落的全部媒体、转场描述
  */
 @Composable
-private fun ParagraphMediaPreview(uris: List<Uri>) {
+private fun ParagraphMediaPreview(
+    uris: List<Uri>,
+    geometry: ParagraphMediaGeometry,
+    onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit,
+) {
     if (uris.isEmpty()) return
 
-    val columns = min(3, uris.size)
+    val uriStrings = remember(uris) { uris.map(Uri::toString) }
+
+    // 段落进入组合时把这一组媒体登记到几何里：退场要缩回的那一格可能不在屏上
+    // （用户翻到别的张时），届时要靠同段落的其它格子按格距推算。
+    DisposableEffect(uriStrings) {
+        geometry.register(uriStrings)
+        onDispose { geometry.unregister(uriStrings) }
+    }
+
+    val columns = min(PARAGRAPH_MEDIA_COLUMNS, uris.size)
     val gap = Interval.AdjacentPadding
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(gap)
     ) {
-        uris.chunked(columns).forEach { rowUris ->
+        uris.chunked(columns).forEachIndexed { rowIndex, rowUris ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                rowUris.forEachIndexed { index, uri ->
+                rowUris.forEachIndexed { columnIndex, uri ->
+                    val position = rowIndex * columns + columnIndex
+                    val uriString = uriStrings[position]
                     val shape = when (uris.size) {
                         1 -> RoundedCornerShape(Radius.Large)
                         2 -> {
-                            if (index == 0) RoundedCornerShape(
+                            if (columnIndex == 0) RoundedCornerShape(
                                 topStart = Radius.Large,
                                 topEnd = Radius.Small,
                                 bottomStart = Radius.Large,
@@ -445,8 +488,8 @@ private fun ParagraphMediaPreview(uris: List<Uri>) {
 
                         else -> {
                             // 3 列及以上：按列位置决定左右两侧圆角
-                            val isFirst = index == 0
-                            val isLast = index == rowUris.lastIndex
+                            val isFirst = columnIndex == 0
+                            val isLast = columnIndex == rowUris.lastIndex
                             val leftRadius = if (isFirst) Radius.Large else Radius.Small
                             val rightRadius = if (isLast) Radius.Large else Radius.Small
                             RoundedCornerShape(
@@ -457,16 +500,40 @@ private fun ParagraphMediaPreview(uris: List<Uri>) {
                             )
                         }
                     }
-                    AsyncImage(
-                        model = uri,
-                        contentDescription = stringResource(R.string.preview_of_media_file),
-                        contentScale = ContentScale.Crop,
+
+                    // 图片比例用来算「缩到多小刚好铺满这一格」，与缩略图的 Crop 对齐
+                    var imageAspect by remember(uriString) { mutableFloatStateOf(0f) }
+
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .clip(shape),
-                        error = painterResource(R.drawable.outline_error_24)
-                    )
+                            .clip(shape)
+                            // 位置随布局实时登记（滚动、编辑后都会重测），落点才不会算错
+                            .onGloballyPositioned {
+                                geometry.measure(uriString, it.boundsInRoot(), imageAspect)
+                            }
+                            // 点缩略图是「展开看图」，点卡片其它地方才是弹出操作菜单
+                            .clickable {
+                                onOpenMedia(position, uris, geometry.sharedElementFrom(uriString))
+                            }
+                    ) {
+                        AsyncImage(
+                            model = uri,
+                            contentDescription = stringResource(R.string.preview_of_media_file),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                            error = painterResource(R.drawable.outline_error_24),
+                            onSuccess = { state ->
+                                val image = state.result.image
+                                if (image.height > 0) {
+                                    val aspect = image.width.toFloat() / image.height
+                                    imageAspect = aspect
+                                    geometry.recordAspect(uriString, aspect)
+                                }
+                            }
+                        )
+                    }
                 }
                 // 最后一行不足 columns 个时用等宽空位占坑
                 repeat(columns - rowUris.size) {

@@ -465,6 +465,10 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.Write> { route ->
                 ParagraphRoute(
                     onNavigateBack = onNavigateBack,
+                    // 带转场入栈：全屏大图从被点的那一格「长」出来，退场时缩回那一格
+                    onSkipToFullScreenMedia = { media, transition ->
+                        onNavigateShared(media, transition)
+                    },
                     enterDate = route.date,
                     initialMode = ParagraphMode.WRITE
                 )
@@ -474,6 +478,9 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.Read> { route ->
                 ParagraphRoute(
                     onNavigateBack = onNavigateBack,
+                    onSkipToFullScreenMedia = { media, transition ->
+                        onNavigateShared(media, transition)
+                    },
                     enterDate = route.date,
                     initialMode = ParagraphMode.READ
                 )
