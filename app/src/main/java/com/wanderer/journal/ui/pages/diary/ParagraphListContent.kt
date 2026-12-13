@@ -71,6 +71,7 @@ import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnion
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.roleRichTextRule
+import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -557,7 +558,7 @@ fun ParagraphEmotionChips(emotions: List<EmotionTagRefUnionModel>) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = "${emotion.emotionTag.name} ${degreeToRoman(emotion.ref.degree)}",
+                    text = "${emotion.emotionTag.name} ${emotion.ref.degree.toRoman()}",
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )

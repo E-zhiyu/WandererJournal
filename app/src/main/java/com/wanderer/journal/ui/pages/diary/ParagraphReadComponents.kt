@@ -71,6 +71,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
@@ -623,13 +624,12 @@ private fun EmotionDegreeRangePanel(
                     text = if (range.first == range.last) {
                         stringResource(
                             R.string.emotion_degree_single_helper,
-                            degreeToRoman(range.first)
+                            range.first.toRoman()
                         )
                     } else {
                         stringResource(
                             R.string.emotion_degree_range_helper,
-                            degreeToRoman(range.first),
-                            degreeToRoman(range.last)
+                            range.first.toRoman(), range.last.toRoman()
                         )
                     },
                     style = MaterialTheme.typography.bodySmall,

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.helpers.text.toRoman
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -67,21 +68,6 @@ fun IntRange.normalizedDegreeRange(): IntRange =
     if (first <= last) this else last..first
 
 /**
- * 将情绪强度等级转换为罗马数字。
- *
- * @param degree 情绪强度等级
- * @return 罗马数字文本
- */
-fun degreeToRoman(degree: Int): String = when (degree) {
-    1 -> "I"
-    2 -> "II"
-    3 -> "III"
-    4 -> "IV"
-    5 -> "V"
-    else -> degree.toString()
-}
-
-/**
  * 情绪等级范围的可读文本。
  *
  * 上下限相同时表示「只保留某一个等级」，直接用单个等级表示（如「V」）；
@@ -90,8 +76,8 @@ fun degreeToRoman(degree: Int): String = when (degree) {
  * @return 等级范围的文本
  */
 fun IntRange.toRomanRangeText(): String =
-    if (first == last) degreeToRoman(first)
-    else "${degreeToRoman(first)} ~ ${degreeToRoman(last)}"
+    if (first == last) first.toRoman()
+    else "${first.toRoman()} ~ ${last.toRoman()}"
 
 /**
  * 段落列表中的元素：日期分隔项或段落项。

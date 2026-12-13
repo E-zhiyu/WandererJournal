@@ -106,6 +106,7 @@ import com.wanderer.journal.helpers.permission.requestPermission
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.richTextVisualTransformation
 import com.wanderer.journal.helpers.text.roleRichTextRule
+import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
@@ -907,7 +908,7 @@ private fun AttachmentEmotionPage(
                                 text = if (degree == null) {
                                     emotion.name
                                 } else {
-                                    "${emotion.name} ${degreeToRoman(degree)}"
+                                    "${emotion.name} ${degree.toRoman()}"
                                 }
                             )
                         }
@@ -946,7 +947,7 @@ private fun AttachmentEmotionPage(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        text = degreeToRoman(degree),
+                        text = degree.toRoman(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
