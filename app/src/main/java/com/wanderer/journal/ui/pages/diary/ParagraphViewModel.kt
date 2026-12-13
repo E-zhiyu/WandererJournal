@@ -194,11 +194,11 @@ fun paragraphViewModel(): ParagraphViewModel {
  * @return 分组标题与组内角色名称的配对列表
  */
 private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<String>>> {
-    // TODO:缺少“全部”分组的角色
     // TODO:应该按照显示名称的拼音首字母分组
     val relationships = RoleRelationship.entries.toTypedArray()
-    return groupBy { it.relationship }.map { [relationship, roles] ->
+    val grouped = groupBy { it.relationship }.map { [relationship, roles] ->
         val title = relationships.getOrNull(relationship)?.title.orEmpty()
-        title to roles.map { it.name }
+        title to roles.map { it.generateDisplayName() }
     }
+    return listOf("全部" to map { it.generateDisplayName() }) + grouped
 }
