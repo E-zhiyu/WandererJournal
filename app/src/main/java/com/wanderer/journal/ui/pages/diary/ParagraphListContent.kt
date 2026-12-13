@@ -65,12 +65,11 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
-import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.save.db.entities.composite.union.EmotionTagRefUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rememberRichText
-import com.wanderer.journal.helpers.text.roleRichTextRule
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
@@ -234,21 +233,20 @@ fun ParagraphCard(
     val animatedColor = lerp(baseColor, flashColor, flash.value)
 
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
-    val roleRule = remember(roleHighlightColor) {
-        roleRichTextRule(roleHighlightColor) { roleId ->
+    val roleRules = remember(context, roleHighlightColor) {
+        RoleRichText.rules(roleHighlightColor) { roleId ->
             // TODO:角色输入界面重构后，修改此处的导航逻辑
             context.startActivity(
                 Intent(context, RoleInputActivity::class.java).apply {
-                    putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())
+                    putExtra(RoleRichText.key, roleId.toLong())
                 }
             )
         }
     }
-    val rules = remember(roleRule) { listOf(roleRule) }
 
     val annotatedContent = rememberRichText(
         text = model.paragraph.content,
-        rules = rules,
+        rules = roleRules,
         keywords = highlightKeywords,
         keywordColor = searchHighlightColor,
     )

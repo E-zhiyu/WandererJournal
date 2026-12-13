@@ -14,7 +14,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.wanderer.journal.R;
-import com.wanderer.journal.auxiliary.enums.text.RichTextRegex;
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship;
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings;
 import com.wanderer.journal.data.save.db.DiaryDb;
@@ -26,6 +25,7 @@ import com.wanderer.journal.data.save.preference.TipPreference;
 import com.wanderer.journal.databinding.ActivityRoleInputBinding;
 import com.wanderer.journal.helpers.ExceptionHelper;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
+import com.wanderer.journal.helpers.text.rich.RoleRichText;
 import com.wanderer.journal.ui.others.adapters.NoFilteringArrayAdapter;
 import com.wanderer.journal.ui.others.dialogs.EditTextDialogBuilder;
 
@@ -327,11 +327,9 @@ public class RoleInputActivity extends AppCompatActivity {
                     .subscribe(
                             () -> {
                                 //更新草稿中的引用文本
-                                String replaceRegex = RichTextRegex.ROLE_REF.getRegexStr();
+                                String replaceRegex = RoleRichText.INSTANCE.getJavaPattern().pattern();
                                 String draft = DraftPreference.getDraft(this);
-                                String replacement = String.format(
-                                        Locale.getDefault(),
-                                        "[role_ref:@%s](%d)",
+                                String replacement = RoleRichText.INSTANCE.mention(
                                         role.getDisplayName().isEmpty() ? role.getName() : role.getDisplayName(),
                                         role.getRoleId()
                                 );

@@ -9,12 +9,11 @@ import androidx.annotation.Nullable;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textview.MaterialTextView;
 import com.wanderer.journal.auxiliary.classes.text.RoleRefTextRule;
-import com.wanderer.journal.auxiliary.enums.unique.KeyStrings;
+import com.wanderer.journal.helpers.text.rich.RoleRichText;
 
 import org.jetbrains.annotations.Contract;
 
 import java.util.List;
-import java.util.Locale;
 
 public class ParagraphTextConverter {
     /**
@@ -30,14 +29,10 @@ public class ParagraphTextConverter {
                 editable,
                 (annotation, raw) -> {
                     String key = annotation.getKey();
-                    if (key.equals(KeyStrings.ROLE_ID.v())) {    //角色引用
+                    if (key.equals(RoleRichText.INSTANCE.getKey())) {    //角色引用
                         String roleIdStr = annotation.getValue();
                         String roleName = raw.trim().replace("@", "");
-                        return String.format(
-                                Locale.getDefault(),
-                                "[role_ref:@%s](%s)",
-                                roleName, roleIdStr
-                        );
+                        return RoleRichText.INSTANCE.mention(roleName, roleIdStr);
                     } else {
                         return "";
                     }

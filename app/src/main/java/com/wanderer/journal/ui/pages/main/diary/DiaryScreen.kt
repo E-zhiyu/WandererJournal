@@ -55,12 +55,11 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
-import com.wanderer.journal.helpers.text.roleRichTextRule
+import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.LargeTopAppBarListScaffold
 import com.wanderer.journal.ui.components.PressableCard
@@ -340,19 +339,19 @@ fun DiaryListItem(
 
     // 富文本渲染：角色引用显示为「@名字」，点击跳到角色详情
     val highlightColor = MaterialTheme.colorScheme.primary
-    val roleRule = remember(context, highlightColor) {
-        roleRichTextRule(highlightColor) { roleId ->
+    val roleRules = remember(context, highlightColor) {
+        RoleRichText.rules(highlightColor) { roleId ->
             // TODO:角色输入界面重构后，修改此处的导航逻辑
             context.startActivity(
                 Intent(context, RoleInputActivity::class.java).apply {
-                    putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())
+                    putExtra(RoleRichText.key, roleId.toLong())
                 }
             )
         }
     }
     val annotated = rememberRichText(
         text = item.paragraphFragment,
-        rules = remember(roleRule) { listOf(roleRule) },
+        rules = roleRules,
     )
 
     Box(

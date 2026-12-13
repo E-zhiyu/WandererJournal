@@ -73,6 +73,8 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.helpers.text.rich.RoleRichText
+import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
@@ -443,7 +445,7 @@ fun ParagraphScreen(
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
                     val added = detectAddedChar(newValue.text, draft.text)
                     // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    draft = removeBrokenMention(draft.text, newValue) ?: newValue
+                    draft = removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -650,7 +652,7 @@ fun ParagraphScreen(
                     )
                 } else {
                     // 找不到「@」时把引用插在光标处，格式与 replaceMention 保持一致
-                    val mention = roleMentionText(role)
+                    val mention = RoleRichText.mention(role)
                     val caret = draft.selection.min.coerceIn(0, draft.text.length)
                     TextFieldValue(
                         text = draft.text.substring(0, caret) + mention +

@@ -15,8 +15,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
-import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import java.text.DecimalFormat
 
 /**
@@ -143,26 +141,6 @@ fun buildRichText(
     }
     return builder.toAnnotatedString()
 }
-
-/**
- * 角色引用的富文本规则：把 `[role_ref:@名字](编号)` 渲染成「@名字」。
- *
- * 段落、日记摘要与输入框共用这一条规则，保证同一段文字在各处显示一致。
- *
- * @param color   角色引用在界面上的颜色
- * @param onClick 点击回调，入参为角色编号；为 null 时不可点击
- */
-fun roleRichTextRule(
-    color: Color,
-    onClick: ((payload: String) -> Unit)? = null,
-): RichTextRule = RichTextRule(
-    key = KeyStrings.ROLE_ID.v(),
-    color = color,
-    pattern = RichTextRegex.ROLE_REF.pattern.toRegex(),
-    displayText = { "@${it.groupValues[1]}" },
-    payload = { it.groupValues[2] },
-    onClick = onClick,
-)
 
 /**
  * 把富文本规则做成输入框可用的视觉变换。
