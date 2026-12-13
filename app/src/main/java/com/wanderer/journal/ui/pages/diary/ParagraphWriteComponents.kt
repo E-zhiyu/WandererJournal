@@ -1338,7 +1338,6 @@ fun RoleSelectSheet(
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // TODO:输入框的文本要渲染为角色富文本
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
