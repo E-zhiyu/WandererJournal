@@ -64,14 +64,13 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.save.db.entities.composite.union.EmotionTagRefUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.LocationHelper
-import com.wanderer.journal.helpers.text.RichTextRule
 import com.wanderer.journal.helpers.text.rememberRichText
+import com.wanderer.journal.helpers.text.roleRichTextRule
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -235,21 +234,14 @@ fun ParagraphCard(
 
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
     val roleRule = remember(roleHighlightColor) {
-        RichTextRule(
-            key = KeyStrings.ROLE_ID.v(),
-            color = roleHighlightColor,
-            pattern = RichTextRegex.ROLE_REF.pattern.toRegex(),
-            displayText = { "@${it.groupValues[1]}" },
-            payload = { it.groupValues[2] },
-            onClick = { roleId ->
-                // TODO:角色输入界面重构后，修改此处的导航逻辑
-                context.startActivity(
-                    Intent(context, RoleInputActivity::class.java).apply {
-                        putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())
-                    }
-                )
-            }
-        )
+        roleRichTextRule(roleHighlightColor) { roleId ->
+            // TODO:角色输入界面重构后，修改此处的导航逻辑
+            context.startActivity(
+                Intent(context, RoleInputActivity::class.java).apply {
+                    putExtra(KeyStrings.ROLE_ID.v(), roleId.toLong())
+                }
+            )
+        }
     }
     val rules = remember(roleRule) { listOf(roleRule) }
 

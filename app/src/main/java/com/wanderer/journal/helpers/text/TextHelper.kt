@@ -9,9 +9,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
+import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import java.text.DecimalFormat
 
 /**
@@ -137,6 +142,114 @@ fun buildRichText(
         builder.appendPlainText(text, cursor, text.length, highlighter, keywordStyle)
     }
     return builder.toAnnotatedString()
+}
+
+/**
+ * 角色引用的富文本规则：把 `[role_ref:@名字](编号)` 渲染成「@名字」。
+ *
+ * 段落、日记摘要与输入框共用这一条规则，保证同一段文字在各处显示一致。
+ *
+ * @param color   角色引用在界面上的颜色
+ * @param onClick 点击回调，入参为角色编号；为 null 时不可点击
+ */
+fun roleRichTextRule(
+    color: Color,
+    onClick: ((payload: String) -> Unit)? = null,
+): RichTextRule = RichTextRule(
+    key = KeyStrings.ROLE_ID.v(),
+    color = color,
+    pattern = RichTextRegex.ROLE_REF.pattern.toRegex(),
+    displayText = { "@${it.groupValues[1]}" },
+    payload = { it.groupValues[2] },
+    onClick = onClick,
+)
+
+/**
+ * 把富文本规则做成输入框可用的视觉变换。
+ *
+ * 命中的原文（例如 `[role_ref:@名字](编号)`）在界面上折叠成规则定义的展示文本（`@名字`），
+ * 与段落里看到的富文本完全一致；原文仍然原样保存在输入内容里，保存与解析都不受影响。
+ * 内部同时给出原文下标与展示文本下标之间的换算，因而可以直接交给 `BasicTextField`
+ * 的 `visualTransformation` 使用（光标、选区、输入位置都会自动对齐）。
+ *
+ * 注意：规则需要是稳定的实例（在 Composable 中用 `remember` 持有），解析结果不会被缓存，
+ * 但每条正则本身只扫描一遍文本，输入框这种短文本的开销可以忽略。
+ *
+ * @param rules 富文本规则，参数顺序即匹配优先级（越靠前越优先）
+ */
+fun richTextVisualTransformation(vararg rules: RichTextRule): VisualTransformation =
+    RichTextVisualTransformation(rules.toList())
+
+/**
+ * 富文本视觉变换的实现。
+ *
+ * 原文与展示文本的对应关系按「普通文本逐字对齐、富文本整段折叠」处理：
+ * - 普通文本的每个字符边界一一对应；
+ * - 富文本区间内的原文下标全部映射到展示文本的起点，光标落在里面时停在引用最前面；
+ * - 富文本区间的结尾映射到展示文本的结尾，因此紧接着引用继续输入不会插到引用内部。
+ */
+private class RichTextVisualTransformation(
+    private val rules: List<RichTextRule>,
+) : VisualTransformation {
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val source = text.text
+        val matches = findRichTextMatches(source, rules)
+        if (matches.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
+
+        val builder = AnnotatedString.Builder(source.length)
+        // 原文下标 → 展示文本下标
+        val toTransformed = IntArray(source.length + 1)
+        // 展示文本下标 → 原文下标（长度 = 展示文本长度 + 1，边追加边记录）
+        val toOriginal = ArrayList<Int>(source.length + 1)
+        toOriginal += 0
+        var outLength = 0
+
+        /** 追加一段普通文本，逐字建立下标映射 */
+        fun appendPlain(from: Int, to: Int) {
+            if (to <= from) {
+                toTransformed[from] = outLength
+                return
+            }
+            builder.append(source.substring(from, to))
+            for (index in from..to) toTransformed[index] = outLength + index - from
+            for (index in 1..to - from) toOriginal += from + index
+            outLength += to - from
+        }
+
+        /** 追加一个富文本匹配：显示折叠后的文本，并把区间内的下标折叠到同一个位置 */
+        fun appendMatch(match: RichTextMatch) {
+            for (index in match.start + 1 until match.end) toTransformed[index] = outLength
+
+            val display = match.display
+            if (display.isNotEmpty()) {
+                builder.withStyle(match.rule.baseStyle) { builder.append(display) }
+                // 展示文本内部的边界都回到引用的起点，只有结尾对回引用的结尾
+                for (index in 1 until display.length) toOriginal += match.start
+                toOriginal += match.end
+                outLength += display.length
+            }
+            toTransformed[match.end] = outLength
+        }
+
+        var cursor = 0
+        for (match in matches) {
+            appendPlain(cursor, match.start)
+            appendMatch(match)
+            cursor = match.end
+        }
+        appendPlain(cursor, source.length)
+
+        val transformed = builder.toAnnotatedString()
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                toTransformed[offset.coerceIn(0, source.length)]
+
+            override fun transformedToOriginal(offset: Int): Int =
+                toOriginal[offset.coerceIn(0, transformed.length)]
+        }
+        return TransformedText(transformed, offsetMapping)
+    }
 }
 
 /**

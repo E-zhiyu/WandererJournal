@@ -95,6 +95,7 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
+import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.RoleEntity
@@ -102,6 +103,9 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
 import com.wanderer.journal.helpers.permission.requestPermission
+import com.wanderer.journal.helpers.text.rememberRichText
+import com.wanderer.journal.helpers.text.richTextVisualTransformation
+import com.wanderer.journal.helpers.text.roleRichTextRule
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
@@ -146,6 +150,10 @@ fun ParagraphInputBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
+    // 输入框里的角色引用同样按富文本显示：内容仍然是「[role_ref:@名字](编号)」，但界面上只看得到「@名字」
+    val roleRule = remember(colorScheme.primary) { roleRichTextRule(colorScheme.primary) }
+    val richTextTransformation = remember(roleRule) { richTextVisualTransformation(roleRule) }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -180,6 +188,7 @@ fun ParagraphInputBar(
                             color = colorScheme.onSurface
                         ),
                         cursorBrush = SolidColor(colorScheme.primary),
+                        visualTransformation = richTextTransformation,
                         maxLines = 5,
                         decorationBox = { innerTextField ->
                             Box(
@@ -247,6 +256,12 @@ fun ParagraphInputBar(
  */
 @Composable
 private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) {
+    // 抬头里的原文同样按富文本显示，避免露出角色引用的标记
+    val contentColor = MaterialTheme.colorScheme.outline
+    val roleRule = remember(contentColor) { roleRichTextRule(contentColor) }
+    val rules = remember(roleRule) { listOf(roleRule) }
+    val annotatedContent = rememberRichText(text = originalContent, rules = rules)
+
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = Radius.Top
@@ -263,7 +278,7 @@ private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) 
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
-                    text = originalContent,
+                    text = annotatedContent,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,
@@ -1474,17 +1489,72 @@ internal fun RoleSelectContent(
 }
 
 /**
+ * 角色引用在输入内容中的原文格式。
+ *
+ * 与 `RichTextRegex.ROLE_REF` 的正则对应；输入框会把它折叠成「@名字」显示，
+ * 保存到数据库里的仍然是这段原文。
+ *
+ * 引用名与角色界面保持一致：优先用显示名称，没有显示名称时退回角色名称
+ * （引用名为空时正则无法识别，标记会原样露在界面与段落里）。
+ *
+ * @param role 角色
+ * @return 角色引用的原文
+ */
+internal fun roleMentionText(role: RoleEntity): String {
+    val refName = role.displayName.ifEmpty { role.name }
+    return "[role_ref:@$refName](${role.roleId})"
+}
+
+/**
  * 把尚未被替换的「@」替换成角色引用文本，并返回新的输入内容。
+ *
+ * 写入的仍然是角色引用的原文格式，界面上的富文本由输入框的视觉变换负责，
+ * 因此选好角色后立刻就能看到与段落里一致的「@名字」。
  *
  * @param draft 当前输入内容
  * @param atIndex 「@」在文本中的下标
  * @param role 角色
- * @return 替换后的输入内容与光标位置
+ * @return 替换后的输入内容与光标位置（停在引用之后）
  */
-internal fun replaceMention(draft: TextFieldValue, atIndex: Int, role: RoleEntity): TextFieldValue {
+internal fun replaceMention(
+    draft: TextFieldValue,
+    atIndex: Int,
+    role: RoleEntity,
+): TextFieldValue {
     if (atIndex !in draft.text.indices) return draft
-    // TODO:修改该方法使得输入框中显示富文本
-    val newText = draft.text.replaceRange(atIndex, atIndex + 1, "@${role.generateDisplayName()} ")
-    val caret = atIndex + role.generateDisplayName().length + 2
-    return TextFieldValue(text = newText, selection = TextRange(caret))
+    val replacement = roleMentionText(role)
+    val newText = draft.text.replaceRange(atIndex, atIndex + 1, replacement)
+    return TextFieldValue(text = newText, selection = TextRange(atIndex + replacement.length))
+}
+
+/** 角色引用的正则，用于判断一次删除是否破坏了引用标记 */
+private val RoleRefRegex = RichTextRegex.ROLE_REF.pattern.toRegex()
+
+/**
+ * 删除操作删到角色引用的标记上时，把整条引用一起删掉。
+ *
+ * 输入框里的引用被折叠成「@名字」，标记本身看不见；如果只删掉一个标记字符，
+ * 整条引用就会突然变回 `[role_ref:@名字](编号)` 的原文。因此这里把
+ * 「删掉引用里的一个字符」升级为删除整条引用，光标停在引用原来的位置。
+ *
+ * 只处理「单字符删除」，范围删除（选中多个字符后删除、输入法整段替换）仍然按原文处理，
+ * 否则会与用户的删除意图冲突。
+ *
+ * @param oldText  变更前的文本（引用标记完整）
+ * @param newValue 输入框回传的新内容
+ * @return 修正后的输入内容；本次删除没有破坏引用标记时返回 null
+ */
+internal fun removeBrokenMention(oldText: String, newValue: TextFieldValue): TextFieldValue? {
+    if (newValue.text.length != oldText.length - 1) return null
+
+    // 找出被删掉的那个字符：它之前与之后的内容都没有变化
+    var index = 0
+    while (index < newValue.text.length && newValue.text[index] == oldText[index]) index++
+    if (newValue.text.substring(index) != oldText.substring(index + 1)) return null
+
+    // 被删掉的字符属于某条引用：整条引用一起删除，光标落在引用原来的位置
+    val mention = RoleRefRegex.findAll(oldText).firstOrNull { index in it.range } ?: return null
+    val start = mention.range.first
+    val end = mention.range.last + 1
+    return TextFieldValue(text = oldText.removeRange(start, end), selection = TextRange(start))
 }

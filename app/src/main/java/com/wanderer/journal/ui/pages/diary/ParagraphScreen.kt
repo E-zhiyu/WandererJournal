@@ -442,7 +442,8 @@ fun ParagraphScreen(
                  */
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
                     val added = detectAddedChar(newValue.text, draft.text)
-                    draft = newValue
+                    // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
+                    draft = removeBrokenMention(draft.text, newValue) ?: newValue
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -642,11 +643,19 @@ fun ParagraphScreen(
             roleGroups = roleGroups,
             onRoleSelected = { role ->
                 draft = if (mentionAtIndex >= 0) {
-                    replaceMention(draft, mentionAtIndex, role)
+                    replaceMention(
+                        draft = draft,
+                        atIndex =  mentionAtIndex,
+                        role = role,
+                    )
                 } else {
+                    // 找不到「@」时把引用插在光标处，格式与 replaceMention 保持一致
+                    val mention = roleMentionText(role)
+                    val caret = draft.selection.min.coerceIn(0, draft.text.length)
                     TextFieldValue(
-                        text = "${draft.text}@$role ",
-                        selection = TextRange(draft.text.length + role.generateDisplayName().length + 2)
+                        text = draft.text.substring(0, caret) + mention +
+                                draft.text.substring(caret),
+                        selection = TextRange(caret + mention.length)
                     )
                 }
                 mentionAtIndex = -1
