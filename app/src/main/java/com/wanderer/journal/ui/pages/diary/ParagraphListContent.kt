@@ -557,7 +557,7 @@ fun ParagraphEmotionChips(emotions: List<EmotionTagRefUnionModel>) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = emotion.emotionTag.name,
+                    text = "${emotion.emotionTag.name} ${degreeToRoman(emotion.ref.degree)}",
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
