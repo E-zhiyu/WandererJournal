@@ -52,6 +52,25 @@ class RichTextRule(
 }
 
 /**
+ * 一次匹配的结果。
+ *
+ * @param rule    命中的规则
+ * @param start   在原始文本中的起始下标（含）
+ * @param end     在原始文本中的结束下标（不含）
+ * @param display 界面上显示的文本
+ * @param payload 富文本携带的数据
+ * @param order   规则在列表中的顺序，用于同起点时的优先级比较
+ */
+private class RichTextMatch(
+    val rule: RichTextRule,
+    val start: Int,
+    val end: Int,
+    val display: String,
+    val payload: String,
+    val order: Int,
+)
+
+/**
  * 把 [text] 渲染成富文本，并按 [keywords] 高亮关键词。
  *
  * 这是最常用的入口：文中命中的规则按各自颜色渲染，关键词用 [keywordColor] 高亮
@@ -119,29 +138,6 @@ fun buildRichText(
     }
     return builder.toAnnotatedString()
 }
-
-// ---------------------------------------------------------------------------------------------
-// 内部实现
-// ---------------------------------------------------------------------------------------------
-
-/**
- * 一次匹配的结果。
- *
- * @param rule    命中的规则
- * @param start   在原始文本中的起始下标（含）
- * @param end     在原始文本中的结束下标（不含）
- * @param display 界面上显示的文本
- * @param payload 富文本携带的数据
- * @param order   规则在列表中的顺序，用于同起点时的优先级比较
- */
-private class RichTextMatch(
-    val rule: RichTextRule,
-    val start: Int,
-    val end: Int,
-    val display: String,
-    val payload: String,
-    val order: Int,
-)
 
 /**
  * 找出所有规则的匹配并解决冲突。
