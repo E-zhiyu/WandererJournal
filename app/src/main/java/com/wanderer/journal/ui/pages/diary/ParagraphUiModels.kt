@@ -248,11 +248,3 @@ internal val previewEmotionTags: List<ParagraphEmotion> = listOf(
     ParagraphEmotion(4, "焦虑"),
     ParagraphEmotion(5, "期待")
 )
-
-internal val previewCommonRoles: List<String> = listOf("我", "母亲", "父亲", "室友")
-
-internal val previewRoleGroups: List<Pair<String, List<String>>> = listOf(
-    "家人" to listOf("母亲", "父亲", "外婆", "表姐"),
-    "朋友" to listOf("室友", "小林", "阿哲", "老周"),
-    "同事" to listOf("组长", "实习生", "隔壁工位")
-)

@@ -83,9 +83,8 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 常用角色（按最近使用时间排序），用于角色选择对话框的顶部快捷区 */
-    val commonRoles: StateFlow<List<String>> = db.roleDao()
+    val commonRoles: StateFlow<List<RoleEntity>> = db.roleDao()
         .getCommonRoleFlow(COMMON_ROLE_COUNT)
-        .map { roles -> roles.map { it.name } }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -94,7 +93,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 按关系远近分组后的角色，用于角色选择对话框的分页 */
-    val roleGroups: StateFlow<List<Pair<String, List<String>>>> = db.roleDao()
+    val roleGroups: StateFlow<List<Pair<String, List<RoleEntity>>>> = db.roleDao()
         .getAllRoleFlow()
         .map { roles -> roles.toRoleGroups() }
         .flowOn(Dispatchers.Default)
@@ -193,12 +192,11 @@ fun paragraphViewModel(): ParagraphViewModel {
  *
  * @return 分组标题与组内角色名称的配对列表
  */
-private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<String>>> {
+private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<RoleEntity>>> {
     // TODO:应该按照显示名称的拼音首字母分组
     val relationships = RoleRelationship.entries.toTypedArray()
-    val grouped = groupBy { it.relationship }.map { [relationship, roles] ->
+    return groupBy { it.relationship }.map { [relationship, roles] ->
         val title = relationships.getOrNull(relationship)?.title.orEmpty()
-        title to roles.map { it.generateDisplayName() }
+        title to roles.map { it }
     }
-    return listOf("全部" to map { it.generateDisplayName() }) + grouped
 }

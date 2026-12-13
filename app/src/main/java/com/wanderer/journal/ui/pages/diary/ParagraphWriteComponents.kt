@@ -97,6 +97,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
@@ -1331,9 +1332,9 @@ private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleSelectSheet(
-    commonRoles: List<String>,
-    roleGroups: List<Pair<String, List<String>>>,
-    onRoleSelected: (String) -> Unit,
+    commonRoles: List<RoleEntity>,
+    roleGroups: List<Pair<String, List<RoleEntity>>>,
+    onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1371,12 +1372,11 @@ fun RoleSelectSheet(
  */
 @Composable
 internal fun RoleSelectContent(
-    commonRoles: List<String>,
-    roleGroups: List<Pair<String, List<String>>>,
-    onRoleSelected: (String) -> Unit,
+    commonRoles: List<RoleEntity>,
+    roleGroups: List<Pair<String, List<RoleEntity>>>,
+    onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
 ) {
-    // TODO:添加搜索框，支持搜索角色名称（显示名称、真实名称）
     val pageCount = roleGroups.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
@@ -1419,7 +1419,7 @@ internal fun RoleSelectContent(
                 items(items = commonRoles) { role ->
                     SuggestionChip(
                         onClick = { onRoleSelected(role) },
-                        label = { Text(text = role) }
+                        label = { Text(text = role.generateDisplayName()) }
                     )
                 }
             }
@@ -1465,7 +1465,7 @@ internal fun RoleSelectContent(
                     roleGroups[page].second.forEach { role ->
                         SuggestionChip(
                             onClick = { onRoleSelected(role) },
-                            label = { Text(text = role) }
+                            label = { Text(text = role.generateDisplayName()) }
                         )
                     }
                 }
@@ -1479,13 +1479,13 @@ internal fun RoleSelectContent(
  *
  * @param draft 当前输入内容
  * @param atIndex 「@」在文本中的下标
- * @param roleName 角色名称
+ * @param role 角色
  * @return 替换后的输入内容与光标位置
  */
-// TODO:修改该方法使得输入框中显示富文本
-internal fun replaceMention(draft: TextFieldValue, atIndex: Int, roleName: String): TextFieldValue {
+internal fun replaceMention(draft: TextFieldValue, atIndex: Int, role: RoleEntity): TextFieldValue {
     if (atIndex !in draft.text.indices) return draft
-    val newText = draft.text.replaceRange(atIndex, atIndex + 1, "@$roleName ")
-    val caret = atIndex + roleName.length + 2
+    // TODO:修改该方法使得输入框中显示富文本
+    val newText = draft.text.replaceRange(atIndex, atIndex + 1, "@${role.generateDisplayName()} ")
+    val caret = atIndex + role.generateDisplayName().length + 2
     return TextFieldValue(text = newText, selection = TextRange(caret))
 }

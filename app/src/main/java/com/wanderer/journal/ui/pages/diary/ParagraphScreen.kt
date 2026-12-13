@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.text.detectAddedChar
@@ -119,8 +120,8 @@ fun ParagraphScreen(
     isLoading: Boolean = false,
     emotionTags: List<ParagraphEmotion> = emptyList(),
     searchHistory: List<String> = emptyList(),
-    commonRoles: List<String> = emptyList(),
-    roleGroups: List<Pair<String, List<String>>> = emptyList(),
+    commonRoles: List<RoleEntity> = emptyList(),
+    roleGroups: List<Pair<String, List<RoleEntity>>> = emptyList(),
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
@@ -168,7 +169,7 @@ fun ParagraphScreen(
     // ---- 界面状态 ----
     var mode by remember { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
-    var draft by remember { mutableStateOf(TextFieldValue("")) }
+    var draft by remember { mutableStateOf(TextFieldValue("")) }    // TODO:添加草稿恢复逻辑
     var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
@@ -645,7 +646,7 @@ fun ParagraphScreen(
                 } else {
                     TextFieldValue(
                         text = "${draft.text}@$role ",
-                        selection = TextRange(draft.text.length + role.length + 2)
+                        selection = TextRange(draft.text.length + role.generateDisplayName().length + 2)
                     )
                 }
                 mentionAtIndex = -1
@@ -807,8 +808,8 @@ private fun ParagraphScreenReadPreview() {
             paragraphs = emptyList(),
             emotionTags = previewEmotionTags,
             searchHistory = listOf("雨", "同学", "做完"),
-            commonRoles = previewCommonRoles,
-            roleGroups = previewRoleGroups
+            commonRoles = emptyList(),
+            roleGroups = emptyList()
         )
     }
 }
@@ -833,8 +834,8 @@ private fun ParagraphScreenWritePreview() {
             initialMode = ParagraphMode.WRITE,
             paragraphs = emptyList(),
             emotionTags = previewEmotionTags,
-            commonRoles = previewCommonRoles,
-            roleGroups = previewRoleGroups
+            commonRoles = emptyList(),
+            roleGroups = emptyList()
         )
     }
 }
@@ -1044,27 +1045,3 @@ private val previewAttachment: ParagraphAttachment = ParagraphAttachment(
     date = LocalDate.now(),
     time = java.time.LocalTime.of(21, 30)
 )
-
-@Preview(
-    name = "Role Select",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Role Select Dark",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Composable
-private fun RoleSelectContentPreview() {
-    MaterialAppTheme {
-        Surface {
-            RoleSelectContent(
-                commonRoles = previewCommonRoles,
-                roleGroups = previewRoleGroups,
-                onRoleSelected = {},
-                onAddRole = {}
-            )
-        }
-    }
-}
