@@ -613,7 +613,10 @@ private fun MainTabs(
                     onSkipToWrite = { onNavigate(it) }
                 )
 
-                MainDestination.HOME -> HomeScreen()
+                MainDestination.HOME -> HomeScreen(
+                    onSkipToRead = { onNavigate(it) }
+                )
+
                 MainDestination.SETTINGS -> SettingsScreen(
                     onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
                     onSkipToAbout = { onNavigate(ScreenNavKey.About) },

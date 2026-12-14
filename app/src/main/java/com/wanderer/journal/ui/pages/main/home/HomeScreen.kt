@@ -44,7 +44,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.pages.diary.read.ReadActivity
+import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.emotion.EmotionTagListActivity
 import com.wanderer.journal.ui.pages.life_note.LifeNoteListActivity
 import com.wanderer.journal.ui.pages.role.RoleListActivity
@@ -53,6 +53,7 @@ import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
 fun HomeScreen(
+    onSkipToRead: (ScreenNavKey.Read) -> Unit,
     vm: HomeViewModel = homeViewModel(),
 ) {
     val context = LocalContext.current
@@ -122,9 +123,8 @@ fun HomeScreen(
 
             // 日期卡片
             PressableCard(
-                onClick = { _ ->
-                    val intent = Intent(context, ReadActivity::class.java)
-                    context.startActivity(intent)
+                onClick = {
+                    onSkipToRead(ScreenNavKey.Read())
                 },
                 normalRadius = Radius.TopArray,
                 modifier = Modifier.fillMaxWidth(),
@@ -305,6 +305,8 @@ private fun StatCard(
 @Composable
 private fun HomeScreenPreview() {
     MaterialAppTheme {
-        HomeScreen()
+        HomeScreen(
+            {}
+        )
     }
 }
