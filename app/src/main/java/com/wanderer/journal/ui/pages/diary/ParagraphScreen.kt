@@ -283,14 +283,37 @@ fun ParagraphScreen(
         listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
     }
 
-    // 匹配项跳转的下标
-    var currentMatchIndex by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(filterMatchedParagraphIds.size) {
-        currentMatchIndex = filterMatchedParagraphIds.lastIndex
+    // 段落跳转相关的变量
+    var currentMatchIndex by remember { mutableIntStateOf(-1) }         // 匹配项跳转的下标
+    var flashParagraphId by remember { mutableStateOf<Long?>(null) }    // 需要闪烁的段落 id；null 表示没有
+
+    // 各条匹配段落在列表里的下标（含日期分隔项），用于按视口位置推算「当前」匹配项
+    val matchEntryIndexes = remember(entries, filterMatchedParagraphIds) {
+        val indexOfParagraph = HashMap<Long, Int>(entries.size)
+        entries.forEachIndexed { index, entry ->
+            if (entry is ParagraphListEntry.Item) {
+                indexOfParagraph[entry.model.paragraph.paragraphId] = index
+            }
+        }
+        filterMatchedParagraphIds.map { indexOfParagraph[it] ?: -1 }
     }
 
-    // 需要闪烁的段落 id；null 表示没有
-    var flashParagraphId by remember { mutableStateOf<Long?>(null) }
+    // 下标随列表滚动更新：视口顶部及之后的第一条匹配段落就是「当前」匹配项；
+    // 滚过最后一条匹配段落之后停在最后一条，避免用户滚动较远后跳转又往回滚。
+    LaunchedEffect(matchEntryIndexes) {
+        if (matchEntryIndexes.isEmpty()) {
+            currentMatchIndex = -1
+            return@LaunchedEffect
+        }
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { topIndex ->
+            val firstVisibleMatch = matchEntryIndexes.indexOfFirst { it >= topIndex }
+            currentMatchIndex = if (firstVisibleMatch >= 0) {
+                firstVisibleMatch
+            } else {
+                matchEntryIndexes.indexOfLast { it >= 0 }
+            }
+        }
+    }
 
     /**
      * 把指定段落滚动到可见位置。
