@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -116,7 +117,9 @@ fun FilledTextField(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
                 enabled = enabled,
                 textStyle = textStyle.copy(
                     color = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
