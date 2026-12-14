@@ -188,8 +188,6 @@ fun ParagraphDateSeparator(date: LocalDate) {
 /**
  * 单个段落的卡片。
  *
- * 段落内容中命中的富文本规则（目前是角色引用）会渲染为高亮链接，搜索关键词也会高亮显示。
- *
  * @param model 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
@@ -411,19 +409,6 @@ fun ParagraphCard(
 
 /**
  * 段落的媒体预览网格。
- *
- * 说明：该网格位于 `LazyColumn` 的列表项内部，自身不参与滚动。垂直可滚动的组件
- * （`LazyVerticalGrid`、`LazyColumn` 等）放进列表项后会被以无限大的最大高度测量，
- * 从而抛出「measured with an infinity maximum height constraints」异常。
- *
- * 因此这里不再使用惰性网格，而是用 `Row`/`Column` 手动分行：
- * - 每行最多 [PARAGRAPH_MEDIA_COLUMNS] 个（媒体数量少于该值时按实际数量分列）；
- * - 单元格用 `weight(1f)` 均分行宽，随卡片宽度自适应；
- * - 用 `aspectRatio(1f)` 让高度由宽度推导，得到正方形缩略图；
- * - 最后一行数量不足时补空位，保证单元格宽度与上方各行一致。
- *
- * 点按某一格会以共享元素转场展开到全屏大图：格子把位置登记到 [geometry]，
- * 退场时据此缩回原处（翻页后缩回翻到的那一格）。
  *
  * @param uris 媒体文件的 Uri 列表，空字符串表示占位预览
  * @param geometry 缩略图位置的登记表
