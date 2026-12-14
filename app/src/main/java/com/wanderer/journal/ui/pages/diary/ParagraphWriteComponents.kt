@@ -14,18 +14,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1383,7 +1380,6 @@ fun RoleSelectSheet(
  * @param onRoleSelected 选择角色回调
  * @param onAddRole 新建角色回调
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RoleSelectContent(
     commonRoles: List<RoleEntity>,
@@ -1398,10 +1394,6 @@ internal fun RoleSelectContent(
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
     val searching = searchKeyword.isNotBlank()
-
-    // 键盘弹出时整块内容要让出键盘高度，列表区相应收矮，
-    // 否则弹窗会长到屏幕之外，标题与搜索框被顶出可视区域
-    val listHeight = if (WindowInsets.isImeVisible) 240.dp else 400.dp
 
     Column(modifier = Modifier.imePadding()) {
         Row(
@@ -1431,7 +1423,7 @@ internal fun RoleSelectContent(
                 results = searchResult.roles,
                 // 结果的关键词与当前输入对不上，说明还在等防抖或查询，先不急着说「没有匹配」
                 keywordSettled = searchResult.keyword == searchKeyword.trim(),
-                maxHeight = listHeight,
+                maxHeight = 400.dp,
                 onRoleSelected = onRoleSelected
             )
         } else {
@@ -1480,7 +1472,7 @@ internal fun RoleSelectContent(
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(listHeight)
+                        .height(400.dp)
                         .padding(top = 8.dp),
                     overscrollEffect = null
                 ) { page ->
@@ -1523,7 +1515,14 @@ private fun RoleSearchField(
     keyword: String,
     onKeywordChange: (String) -> Unit
 ) {
-    var searchValue by remember { mutableStateOf(TextFieldValue(keyword, TextRange(keyword.length))) }
+    var searchValue by remember {
+        mutableStateOf(
+            TextFieldValue(
+                keyword,
+                TextRange(keyword.length)
+            )
+        )
+    }
     LaunchedEffect(keyword) {
         if (keyword != searchValue.text) {
             searchValue = TextFieldValue(keyword, TextRange(keyword.length))
