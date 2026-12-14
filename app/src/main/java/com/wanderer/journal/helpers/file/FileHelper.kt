@@ -20,9 +20,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.FileReader
 import java.io.FileWriter
-import java.io.IOException
 import java.io.InputStreamReader
-import java.nio.file.Files
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -155,33 +153,6 @@ suspend fun deleteFile(uri: Uri, context: Context) = withContext(Dispatchers.IO)
                 Log.e(LogTags.FILE_HELPER.n(), "ContentUri delete failed: $uri")
             }
         }
-    }
-}
-
-/**
- * 移动文件
- *
- * @return 移动完成后的文件对象，移动失败则返回 null
- */
-suspend fun moveFile(originFile: File?, targetDir: File?): File? = withContext(Dispatchers.IO) {
-    require(targetDir != null && targetDir.isDirectory) {
-        "参数错误，targetDir不是目录对象"
-    }
-
-    if (originFile == null || !originFile.exists()) {
-        Log.w(LogTags.FILE_HELPER.n(), "待移动的文件不存在")
-        return@withContext null
-    }
-
-    val targetFile = File(targetDir, getAvailableFilename(targetDir, originFile.name))
-
-    try {
-        val movedPath = Files.move(originFile.toPath(), targetFile.toPath())
-        Log.i(LogTags.FILE_HELPER.n(), "文件移动成功")
-        movedPath.toFile()
-    } catch (_: IOException) {
-        Log.e(LogTags.FILE_HELPER.n(), "文件移动失败")
-        null
     }
 }
 

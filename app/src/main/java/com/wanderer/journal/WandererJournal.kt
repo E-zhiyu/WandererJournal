@@ -24,7 +24,7 @@ import com.wanderer.journal.data.save.store.updateStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.ShortcutHelper
 import com.wanderer.journal.helpers.appearance.ThemeHelper
-import com.wanderer.journal.helpers.file.FileHelper
+import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.ui.pages.AuthState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +145,7 @@ class WandererJournal : Application() {
                     .apkUri
                 if (apkUri.isEmpty()) return@launch
 
-                FileHelper.deleteFile(Uri.parse(apkUri), this@WandererJournal)
+                deleteFile(Uri.parse(apkUri), this@WandererJournal)
                 this@WandererJournal.updateStore.updateData {
                     it.toBuilder().setApkUri("").build()
                 }

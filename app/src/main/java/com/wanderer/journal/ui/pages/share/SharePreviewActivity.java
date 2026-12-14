@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.share;
 
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,7 +15,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -29,7 +27,6 @@ import com.wanderer.journal.auxiliary.enums.bottom_options.DiaryShareOption;
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings;
 import com.wanderer.journal.auxiliary.enums.unique.LogTags;
 import com.wanderer.journal.auxiliary.enums.unique.TagStrings;
-import com.wanderer.journal.auxiliary.enums.unique.TransitionName;
 import com.wanderer.journal.data.save.db.DiaryDb;
 import com.wanderer.journal.data.save.db.entities.LocationEntity;
 import com.wanderer.journal.data.save.db.entities.MediaEntity;
@@ -51,7 +48,6 @@ import com.wanderer.journal.ui.others.adapters.paragraph.ParagraphListAdapter;
 import com.wanderer.journal.ui.others.bottom.DiaryShareBottomSheet;
 import com.wanderer.journal.ui.others.decoration.sticky.StickyHeaderItemDecoration;
 import com.wanderer.journal.ui.others.dialogs.ProgressDialogBuilder;
-import com.wanderer.journal.ui.pages.media.FullScreenMediaActivity;
 
 import java.io.File;
 import java.time.LocalDateTime;
@@ -194,25 +190,25 @@ public class SharePreviewActivity extends AppCompatActivity {
         //绑定适配器
         adapter = new ParagraphListAdapter(
                 (position, mediaView, mediaList) -> {
-                    String[] uriStrArray = mediaList.stream()
-                            .map(MediaEntity::getFileUri)
-                            .map(Uri::toString)
-                            .toArray(String[]::new);
-
-                    //实例化 Intent 并放入数据
-                    Intent skip2FullScreen = new Intent(this, FullScreenMediaActivity.class);
-                    Bundle bundle = new Bundle();
-                    bundle.putStringArray(KeyStrings.FILE_URIS.v(), uriStrArray);
-                    bundle.putInt(KeyStrings.VIEW_HOLDER_POSITION.v(), position);
-                    skip2FullScreen.putExtras(bundle);
-
-                    ActivityOptionsCompat options = ActivityOptionsCompat.makeSceneTransitionAnimation(
-                            this,
-                            mediaView,
-                            TransitionName.FULLSCREEN_MEDIA.getS()
-                    );
-
-                    startActivity(skip2FullScreen, options.toBundle());
+//                    String[] uriStrArray = mediaList.stream()
+//                            .map(MediaEntity::getFileUri)
+//                            .map(Uri::toString)
+//                            .toArray(String[]::new);
+//
+//                    //实例化 Intent 并放入数据
+//                    Intent skip2FullScreen = new Intent(this, FullScreenMediaActivity.class);
+//                    Bundle bundle = new Bundle();
+//                    bundle.putStringArray(KeyStrings.FILE_URIS.v(), uriStrArray);
+//                    bundle.putInt(KeyStrings.VIEW_HOLDER_POSITION.v(), position);
+//                    skip2FullScreen.putExtras(bundle);
+//
+//                    ActivityOptionsCompat options = ActivityOptionsCompat.makeSceneTransitionAnimation(
+//                            this,
+//                            mediaView,
+//                            TransitionName.FULLSCREEN_MEDIA.getS()
+//                    );
+//
+//                    startActivity(skip2FullScreen, options.toBundle());
                 },
                 (roleId, view) -> InfoShower.showRole(this, disposable, roleId)
         );

@@ -49,9 +49,6 @@
         android:theme="@style/Theme.WandererJournal.Static"
         tools:targetApi="33">
         <activity
-            android:name=".ui.pages.media.FullScreenMediaActivity"
-            android:exported="false" />
-        <activity
             android:name=".ui.pages.statistics.StatisticsActivity"
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity" />
@@ -65,17 +62,8 @@
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity" />
         <activity
-            android:name=".ui.pages.diary.write.WriteActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity" />
-        <activity
-            android:name=".ui.pages.diary.read.ReadActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity" />
-        <activity
             android:name=".ui.pages.share.SharePreviewActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.diary.read.ReadActivity" />
+            android:exported="false" />
         <activity
             android:name=".ui.pages.role.RoleListActivity"
             android:exported="false"

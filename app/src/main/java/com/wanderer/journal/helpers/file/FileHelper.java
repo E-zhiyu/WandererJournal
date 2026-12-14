@@ -1,28 +1,17 @@
 package com.wanderer.journal.helpers.file;
 
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
-import androidx.documentfile.provider.DocumentFile;
 
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths;
 import com.wanderer.journal.auxiliary.enums.unique.LogTags;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Locale;
-import java.util.Objects;
 
 import io.reactivex.rxjava3.core.Completable;
 
@@ -65,148 +54,6 @@ public class FileHelper {
                 return Completable.error(new RuntimeException("未找到可分享的应用"));
             }
         });
-    }
-
-    /**
-     * 获取可用的文件名，当文件名被占用时自动添加编号以防文件名冲突
-     *
-     * @param targetDir  可能存在文件名占用情况的目录
-     * @param originName 原始文件名
-     * @return 没有被占用的文件名
-     */
-    @NonNull
-    private static String getAvailableFilename(File targetDir, @NonNull String originName) {
-        String[] namePart = originName.split("\\.", 2);
-        String suffix = namePart[1];            //后缀名（不包含.）
-        String originFileName = namePart[0];    //不包含后缀名的文件名
-
-        String availableName = originName;
-        File targetFile = new File(targetDir, availableName);
-
-        //循环生成可用文件名
-        int i = 0;
-        while (targetFile.exists()) {
-            i++;
-            availableName = String.format(Locale.getDefault(), "%s (%d).%s", originFileName, i, suffix);
-            targetFile = new File(targetDir, availableName);
-        }
-
-        return availableName;
-    }
-
-    /**
-     * 删除文件
-     *
-     * @param uri     待删除文件的 Uri
-     * @param context 上下文
-     */
-    public static void deleteFile(@NonNull Uri uri, Context context) {
-        if (ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
-            // 如果是绝对路径的 file:// 协议临时文件
-            File file = new File(Objects.requireNonNull(uri.getPath()));
-            if (file.exists()) {
-                boolean deleted = file.delete();
-                Log.d(LogTags.FILE_HELPER.n(), "File delete: " + deleted + " -> " + file.getAbsolutePath());
-            }
-        } else if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-            // 如果是通过 FileProvider 生成的 content:// 协议临时文件
-            try {
-                context.getContentResolver().delete(uri, null, null);
-                Log.d(LogTags.FILE_HELPER.n(), "ContentUri delete success: " + uri);
-            } catch (UnsupportedOperationException e) {
-                Log.e(LogTags.FILE_HELPER.n(), "ContentUri delete failed: " + uri);
-            }
-        }
-    }
-
-    /**
-     * 移动文件
-     *
-     * @param originFile 待移动的文件的 Uri
-     * @param targetDir  存放移动后目标文件的目录
-     * @return 移动完成后的文件对象，移动失败则返回 null
-     */
-    @Nullable
-    public static File moveFile(File originFile, File targetDir) {
-        if (targetDir == null || !targetDir.isDirectory()) {
-            throw new IllegalArgumentException("参数错误，targetDir不是目录对象");
-        }
-
-        //判断文件是否存在
-        if (originFile == null || !originFile.exists()) {
-            Log.w(LogTags.FILE_HELPER.n(), "待移动的文件不存在");
-            return null;
-        }
-
-        //获取 Path 对象
-        Path originFilePath = originFile.toPath();
-        File targetFile = new File(targetDir, getAvailableFilename(targetDir, originFile.getName()));
-        Path targetPath = targetFile.toPath();
-
-        //移动文件
-        try {
-            Path movedPath = Files.move(
-                    originFilePath,
-                    targetPath
-            );
-
-            Log.i(LogTags.FILE_HELPER.n(), "文件移动成功");
-            return movedPath.toFile();
-        } catch (IOException e) {
-            Log.e(LogTags.FILE_HELPER.n(), "文件移动失败");
-            return null;
-        }
-    }
-
-    /**
-     * 复制文件
-     *
-     * @param context   上下文
-     * @param uri       待复制的文件的Uri
-     * @param targetDir 存放复制的文件的目录
-     * @param buffer    缓冲区，用于复制多个文件时共享，减小内存压力
-     * @return 复制成功则返回复制成功的文件，失败则返回 null
-     * @throws IOException 文件复制失败引发的异常
-     */
-    @Nullable
-    public static File copyFile(Context context, Uri uri, File targetDir, @Nullable byte[] buffer) throws IOException {
-        //判断目标目录是否存在
-        if (targetDir == null || !targetDir.exists()) {
-            Log.e(LogTags.FILE_HELPER.n(), "目标文件夹不存在");
-            return null;
-        }
-
-        //获取或生成文件名
-        String fileName = null;
-        DocumentFile documentFile = DocumentFile.fromSingleUri(context, uri);
-        if (documentFile.exists()) {
-            fileName = documentFile.getName();
-        }
-        if (fileName == null) {
-            fileName = "copied_media_" + System.currentTimeMillis() + ".jpg";
-        }
-
-        //创建文件对象
-        File targetFile = new File(targetDir, fileName);
-
-        //复制文件
-        try (InputStream inputStream = context.getContentResolver().openInputStream(uri);
-             OutputStream outputStream = new FileOutputStream(targetFile)) {
-
-            if (inputStream == null) return null;
-
-            if (buffer == null) {
-                buffer = new byte[1024 * 32];
-            }
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, bytesRead);
-            }
-
-            outputStream.flush();
-        }
-
-        return targetFile;
     }
 
     /**

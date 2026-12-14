@@ -41,7 +41,6 @@ object TypeConverter {
      * @return UTC 时区的毫秒级时间戳；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun fromLocalDateTime(dateTime: LocalDateTime?): Long? =
         dateTime?.toInstant(ZoneOffset.UTC)?.toEpochMilli()
 
@@ -52,7 +51,6 @@ object TypeConverter {
      * @return 转换后的 [LocalDateTime] 对象；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun toLocalDateTime(timestamp: Long?): LocalDateTime? =
         timestamp?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneOffset.UTC) }
 
@@ -74,7 +72,6 @@ object TypeConverter {
      * @return 转换后的 [LocalDate] 对象；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun toLocalDate(timestamp: Long?): LocalDate? =
         timestamp?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
 
@@ -88,7 +85,6 @@ object TypeConverter {
      * @return 当日零时起的毫秒偏移量（0 ~ 86399999）；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun fromLocalTime(time: LocalTime?): Int? =
         time?.let { (it.toNanoOfDay() / 1_000_000).toInt() }
 
@@ -99,7 +95,6 @@ object TypeConverter {
      * @return 转换后的 [LocalTime] 对象；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun toLocalTime(millisOfDay: Int?): LocalTime? =
         millisOfDay?.let {
             // 兼容异常数据：越界的毫秒数按当日取模处理，避免转换时抛出异常
