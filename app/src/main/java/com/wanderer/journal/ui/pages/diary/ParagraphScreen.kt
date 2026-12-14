@@ -199,9 +199,13 @@ fun ParagraphScreen(
     /**
      * 设置草稿内容并保存
      */
-    fun setDraft(newValue: TextFieldValue) {
+    fun setDraftAndSave(newValue: TextFieldValue) {
         draft = newValue
-        draftViewModel.setDiaryDraft(newValue.text)
+
+        // 仅在不修改段落时保存草稿
+        if (modifyingTargetId == null) {
+            draftViewModel.setDiaryDraft(newValue.text)
+        }
     }
 
     // ---- 对话框与底部弹窗状态 ----
@@ -398,7 +402,7 @@ fun ParagraphScreen(
         } else if (writeModeIsModifying) {
             modifyingTargetId = null
             attachment = ParagraphAttachment(date = enterDate)
-            setDraft(TextFieldValue(""))
+            draft = TextFieldValue()    // 不影响已保存的草稿
         }
     }
 
@@ -474,7 +478,9 @@ fun ParagraphScreen(
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
                     val added = detectAddedChar(newValue.text, draft.text)
                     // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    setDraft(removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue)
+                    setDraftAndSave(
+                        removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
+                    )
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -499,7 +505,7 @@ fun ParagraphScreen(
                     onExitModify = {
                         modifyingTargetId = null
                         attachment = ParagraphAttachment(date = enterDate)
-                        setDraft(TextFieldValue(""))
+                        draft = TextFieldValue()    // 不影响已保存的草稿
                     },
                     attachment = attachment,
                     onOpenAttachment = {
@@ -516,7 +522,7 @@ fun ParagraphScreen(
                                 attachment = attachment,
                                 context = context
                             )
-                            setDraft(TextFieldValue(""))
+                            setDraftAndSave(TextFieldValue())
                             attachment = ParagraphAttachment(date = attachment.date)
                             modifyingTargetId = null
                         }
@@ -692,7 +698,7 @@ fun ParagraphScreen(
                         selection = TextRange(caret + mention.length)
                     )
                 }
-                setDraft(newDraft)
+                setDraftAndSave(newDraft)
                 mentionAtIndex = -1
                 showRoleSheet = false
                 onRoleSearchKeywordChange("")
