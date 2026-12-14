@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.pages.main.home
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -111,11 +112,13 @@ fun HomeScreen(
             ) {
                 Text(
                     text = state.currentTip,
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .animateContentSize(),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Interval.DefaultPadding))
 
             // 日期卡片
             PressableCard(

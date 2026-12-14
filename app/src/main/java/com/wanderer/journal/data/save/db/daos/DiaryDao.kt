@@ -32,7 +32,7 @@ interface DiaryDao {
      * @return 最早的日记日期，支持响应式更新
      */
     @Query("SELECT diaryDate FROM diaries ORDER BY diaryDate LIMIT 1")
-    fun getEarliestDiaryDateFlow(): Flow<LocalDate>
+    fun getEarliestDiaryDateFlow(): Flow<LocalDate?>
 
     /**
      * 获取最早的日记日期。

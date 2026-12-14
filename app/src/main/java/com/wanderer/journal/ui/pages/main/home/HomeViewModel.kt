@@ -72,9 +72,9 @@ class HomeViewModel(
     // 再组合剩余的部分
     val uiState: StateFlow<HomeUiState> = combine(
         startDateFlow,      // LocalDate?
-        countsFlow,         // Counts
-        _tips,              // String
-        _error              // String?
+        countsFlow,  // Counts
+        _tips,       // String
+        _error       // String?
     ) { startDate, counts, tip, error ->
         val [startText, diffText] = formatStartDate(startDate)
         HomeUiState(
@@ -88,7 +88,8 @@ class HomeViewModel(
             currentTip = tip,
             errorMessage = error,
         )
-    }.catch { e -> _error.value = e.message }
+    }
+        .catch { e -> _error.value = e.message }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun formatStartDate(date: LocalDate?): Pair<String?, String?> {
