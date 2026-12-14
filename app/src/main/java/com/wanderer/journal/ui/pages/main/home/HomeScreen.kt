@@ -114,6 +114,7 @@ fun HomeScreen(
                 Text(
                     text = state.currentTip,
                     modifier = Modifier
+                        .fillMaxWidth()
                         .padding(10.dp)
                         .animateContentSize(),
                     style = MaterialTheme.typography.bodyMedium,
