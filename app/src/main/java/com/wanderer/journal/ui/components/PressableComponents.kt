@@ -52,7 +52,7 @@ fun PressableCard(
     onLongClick: ((Offset) -> Unit)? = null,
     normalRadius: Array<Dp> = Radius.SingleArray,
     pressedCorner: Dp = Radius.Large, // 按下时统一变成的大圆角大小
-    colors: CardColors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHighest),
+    colors: CardColors = CardDefaults.cardColors(),
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }

@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -109,7 +110,8 @@ fun ParagraphJumpPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PressableCard(
-            onClick = { onJumpToPosition() }
+            onClick = { onJumpToPosition() },
+            colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
             Text(
                 text = if (totalCount <= 0) {
@@ -294,13 +296,17 @@ fun ParagraphFilterSheet(
             Text(
                 text = stringResource(R.string.emotion_tag),
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(start = Interval.DefaultPadding, bottom = 6.dp)
+                modifier = Modifier.padding(
+                    start = Interval.DefaultPadding,
+                    top = Interval.DefaultPadding,
+                    bottom = 6.dp
+                )
             )
 
             // 情绪标签 Chip
             if (emotionTags.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.no_emotion_tag_selected),
+                    text = stringResource(R.string.no_emotion_tag),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(horizontal = Interval.DefaultPadding)
@@ -385,7 +391,14 @@ private fun ParagraphSearchField(
 ) {
     // 搜索框需要光标与选区（在关键词中间继续修改），因此本地持有 TextFieldValue；
     // 外部改变关键词（点搜索历史、清空）时同步回来，光标落到末尾
-    var searchValue by remember { mutableStateOf(TextFieldValue(keyword, TextRange(keyword.length))) }
+    var searchValue by remember {
+        mutableStateOf(
+            TextFieldValue(
+                keyword,
+                TextRange(keyword.length)
+            )
+        )
+    }
     LaunchedEffect(keyword) {
         if (keyword != searchValue.text) {
             searchValue = TextFieldValue(keyword, TextRange(keyword.length))

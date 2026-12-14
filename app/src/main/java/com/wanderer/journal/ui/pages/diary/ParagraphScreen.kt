@@ -7,9 +7,16 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -579,21 +586,25 @@ fun ParagraphScreen(
                             )
                         }
 
-                        if (filter.hasFilter) {
-                            /**
-                             * 在匹配项之间循环跳转。
-                             */
-                            val jumpToMatch: (Int) -> Unit = { step ->
-                                if (filterMatchedParagraphIds.isNotEmpty()) {
-                                    val size = filterMatchedParagraphIds.size
-                                    val next = ((currentMatchIndex + step) % size + size) % size
-                                    currentMatchIndex = next
-                                    scrollToParagraph(filterMatchedParagraphIds[next])
-                                }
+                        /**
+                         * 在匹配项之间循环跳转。
+                         */
+                        val jumpToMatch: (Int) -> Unit = { step ->
+                            if (filterMatchedParagraphIds.isNotEmpty()) {
+                                val size = filterMatchedParagraphIds.size
+                                val next = ((currentMatchIndex + step) % size + size) % size
+                                currentMatchIndex = next
+                                scrollToParagraph(filterMatchedParagraphIds[next])
                             }
+                        }
 
+                        this@Column.AnimatedVisibility(
+                            modifier = Modifier.align(Alignment.BottomEnd),
+                            visible = filter.hasFilter,
+                            enter = fadeIn() + slideInHorizontally { it } + scaleIn(),
+                            exit = fadeOut() + slideOutHorizontally { it } + scaleOut()
+                        ) {
                             ParagraphJumpPanel(
-                                modifier = Modifier.align(Alignment.BottomEnd),
                                 currentIndex = currentMatchIndex,
                                 totalCount = filterMatchedParagraphIds.size,
                                 onJumpToPosition = { showJumpDialog = true },
