@@ -1401,7 +1401,7 @@ internal fun RoleSelectContent(
 
     // 键盘弹出时整块内容要让出键盘高度，列表区相应收矮，
     // 否则弹窗会长到屏幕之外，标题与搜索框被顶出可视区域
-    val listHeight = if (WindowInsets.isImeVisible) 240.dp else 500.dp
+    val listHeight = if (WindowInsets.isImeVisible) 240.dp else 400.dp
 
     Column(modifier = Modifier.imePadding()) {
         Row(
@@ -1590,8 +1590,8 @@ private fun RoleSearchResults(
                 color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(
                     start = Interval.DefaultPadding,
-                    top = 16.dp,
-                    bottom = immersiveSheetBottomInset()
+                    top = Interval.DefaultPadding,
+                    bottom = Interval.DefaultPadding
                 )
             )
         }
