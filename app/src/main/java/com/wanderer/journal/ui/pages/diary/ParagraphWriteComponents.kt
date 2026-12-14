@@ -1501,6 +1501,21 @@ internal fun RoleSelectContent(
                         }
                     }
                 }
+            } else {
+                Spacer(modifier = Modifier.height(50.dp))
+                Text(
+                    text = stringResource(R.string.no_role),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier
+                        .padding(
+                            top = Interval.DefaultPadding,
+                            bottom = Interval.DefaultPadding
+                        )
+                        .fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(50.dp))
             }
         }
     }
