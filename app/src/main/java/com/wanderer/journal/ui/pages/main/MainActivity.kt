@@ -559,8 +559,9 @@ private fun MainTabs(
     )
     val scope = rememberCoroutineScope()
 
-    // 先回到最初的界面，然后再返回退出应用
-    // TODO:进入二级界面后这个拦截器还会拦截返回手势
+    // 先回到最初的界面，然后再返回退出应用。
+    // 只有主界面自己位于返回栈顶时这个拦截器才生效：被二级界面盖住时，MainTabs
+    // 仍留在组合里供预测性返回预览，但导航场景会把它内部的 BackHandler 挂到空分发器上。
     BackHandler(
         enabled = pagerState.settledPage != startIndex
     ) {
