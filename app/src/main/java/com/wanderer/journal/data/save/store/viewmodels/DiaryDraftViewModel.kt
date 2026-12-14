@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,6 +29,18 @@ class DiaryDraftViewModel(
             SharingStarted.WhileSubscribed(5_000),
             DiaryDraft.getDefaultInstance()
         )
+
+    /**
+     * 读取已保存的草稿内容。
+     *
+     * 不能改用 [diaryDraft] 的 `first()`：直接调用可能会导致读取到默认值
+     *
+     * @return 已保存的草稿内容
+     */
+    suspend fun loadDiaryDraft(): String = dataStore.data
+        .catch { if (it is IOException) emit(DiaryDraft.getDefaultInstance()) else throw it }
+        .first()
+        .draft
 
     fun setDiaryDraft(draft: String) = viewModelScope.launch(
         Dispatchers.IO

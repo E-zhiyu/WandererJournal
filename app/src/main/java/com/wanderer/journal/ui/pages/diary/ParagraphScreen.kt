@@ -136,7 +136,7 @@ fun ParagraphScreen(
     onRoleSearchKeywordChange: (String) -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
-    draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),  // TODO:添加草稿恢复逻辑
+    draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -186,11 +186,14 @@ fun ParagraphScreen(
 
     // 进入界面时填充保存的草稿
     LaunchedEffect(Unit) {
-        val savedDraft = draftViewModel.diaryDraft.first().draft
-        draft = TextFieldValue(
-            text = savedDraft,
-            selection = TextRange(savedDraft.length)
-        )
+        val savedDraft = draftViewModel.loadDiaryDraft()
+        // 读取期间用户已经开始输入或改段落时不覆盖他的内容
+        if (savedDraft.isNotEmpty() && draft.text.isEmpty()) {
+            draft = TextFieldValue(
+                text = savedDraft,
+                selection = TextRange(savedDraft.length)
+            )
+        }
     }
 
     /**
