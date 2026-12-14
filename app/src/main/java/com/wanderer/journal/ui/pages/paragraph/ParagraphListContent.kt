@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.diary
+package com.wanderer.journal.ui.pages.paragraph
 
 import android.content.Intent
 import android.net.Uri

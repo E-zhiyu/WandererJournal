@@ -31,15 +31,13 @@ import com.wanderer.journal.data.save.db.TypeConverter;
 import com.wanderer.journal.data.save.db.daos.DiaryDao;
 import com.wanderer.journal.data.save.db.entities.RoleEntity;
 import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel;
-import com.wanderer.journal.data.save.db.services.DiaryService;
-import com.wanderer.journal.data.save.db.services.ParagraphService;
 import com.wanderer.journal.data.save.preference.TipPreference;
 import com.wanderer.journal.databinding.ActivityStatisticsBinding;
 import com.wanderer.journal.databinding.PopupWindowMemeryPixelBinding;
 import com.wanderer.journal.helpers.ExceptionHelper;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
 import com.wanderer.journal.ui.others.decoration.MonthHeaderDecoration;
-import com.wanderer.journal.ui.pages.diary.read.ReadActivity;
+import com.wanderer.journal.ui.pages.paragraph.read.ReadActivity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

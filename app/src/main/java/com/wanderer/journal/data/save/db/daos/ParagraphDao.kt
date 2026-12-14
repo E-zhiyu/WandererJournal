@@ -22,7 +22,7 @@ import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.file.copyFile
 import com.wanderer.journal.helpers.file.deleteFile
-import com.wanderer.journal.ui.pages.diary.ParagraphAttachment
+import com.wanderer.journal.ui.pages.paragraph.ParagraphAttachment
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single

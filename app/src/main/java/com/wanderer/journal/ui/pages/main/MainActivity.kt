@@ -85,8 +85,8 @@ import com.wanderer.journal.ui.navigation.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
-import com.wanderer.journal.ui.pages.diary.ParagraphMode
-import com.wanderer.journal.ui.pages.diary.ParagraphRoute
+import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
+import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen

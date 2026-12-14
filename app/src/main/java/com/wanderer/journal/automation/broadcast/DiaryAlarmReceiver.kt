@@ -19,7 +19,7 @@ import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.time.AlarmHelper
-import com.wanderer.journal.ui.pages.diary.write.WriteActivity
+import com.wanderer.journal.ui.pages.paragraph.write.WriteActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

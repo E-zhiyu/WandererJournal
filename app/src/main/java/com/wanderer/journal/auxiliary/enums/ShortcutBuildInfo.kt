@@ -5,8 +5,8 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.wanderer.journal.R
-import com.wanderer.journal.ui.pages.diary.read.ReadActivity
-import com.wanderer.journal.ui.pages.diary.write.WriteActivity
+import com.wanderer.journal.ui.pages.paragraph.read.ReadActivity
+import com.wanderer.journal.ui.pages.paragraph.write.WriteActivity
 
 enum class ShortcutBuildInfo(
     @param:StringRes val shortLabelRes: Int,

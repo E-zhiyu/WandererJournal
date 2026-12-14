@@ -2,7 +2,7 @@ package com.wanderer.journal.data.save.db.services
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.ui.pages.diary.ParagraphFilter
+import com.wanderer.journal.ui.pages.paragraph.ParagraphFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

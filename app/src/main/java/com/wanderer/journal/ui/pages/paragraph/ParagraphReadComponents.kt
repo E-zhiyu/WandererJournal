@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.diary
+package com.wanderer.journal.ui.pages.paragraph
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
