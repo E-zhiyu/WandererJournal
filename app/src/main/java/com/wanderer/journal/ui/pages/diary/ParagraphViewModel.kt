@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -205,33 +206,32 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      * @param attachment 段落附属数据
      * @param context 上下文
      */
-    fun sendParagraph(
+    suspend fun sendParagraph(
         paragraphId: Long?,
         content: String,
         attachment: ParagraphAttachment,
         context: Context
-    ) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (paragraphId != null) {
-                db.paragraphDao().modifyParagraph(
-                    paragraphId = paragraphId,
-                    content = content,
-                    attachment = attachment,
-                    context = context,
-                    diaryDao = db.diaryDao(),
-                    mediaDao = db.mediaDao(),
-                    emotionTagDao = db.emotionTagDao()
-                )
-            } else {
-                db.paragraphDao().addParagraph(
-                    content = content,
-                    attachment = attachment,
-                    context = context,
-                    diaryDao = db.diaryDao(),
-                    mediaDao = db.mediaDao(),
-                    emotionTagDao = db.emotionTagDao()
-                )
-            }
+    ): Long = withContext(Dispatchers.IO) {
+        if (paragraphId != null) {
+            db.paragraphDao().modifyParagraph(
+                paragraphId = paragraphId,
+                content = content,
+                attachment = attachment,
+                context = context,
+                diaryDao = db.diaryDao(),
+                mediaDao = db.mediaDao(),
+                emotionTagDao = db.emotionTagDao()
+            )
+            paragraphId
+        } else {
+            db.paragraphDao().addParagraph(
+                content = content,
+                attachment = attachment,
+                context = context,
+                diaryDao = db.diaryDao(),
+                mediaDao = db.mediaDao(),
+                emotionTagDao = db.emotionTagDao()
+            )
         }
     }
 }

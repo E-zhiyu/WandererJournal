@@ -514,17 +514,22 @@ fun ParagraphScreen(
                         showAttachmentSheet = true
                     },
                     onSend = {
-                        val content = draft.text.trim()
-                        if (content.isNotEmpty()) {
-                            paragraphViewModel.sendParagraph(
-                                paragraphId = modifyingTargetId,
-                                content = content,
-                                attachment = attachment,
-                                context = context
-                            )
-                            setDraftAndSave(TextFieldValue())
-                            attachment = ParagraphAttachment(date = attachment.date)
-                            modifyingTargetId = null
+                        scope.launch {
+                            val content = draft.text.trim()
+                            if (content.isNotEmpty()) {
+                                // 保存数据
+                                paragraphViewModel.sendParagraph(
+                                    paragraphId = modifyingTargetId,
+                                    content = content,
+                                    attachment = attachment,
+                                    context = context
+                                )
+
+                                // 清空输入框和附属数据，重置正在修改的段落编号
+                                setDraftAndSave(TextFieldValue())
+                                attachment = ParagraphAttachment(date = attachment.date)
+                                modifyingTargetId = null
+                            }
                         }
                     },
                     onRemoveMedia = { index ->
