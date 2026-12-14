@@ -560,6 +560,7 @@ private fun MainTabs(
     val scope = rememberCoroutineScope()
 
     // 先回到最初的界面，然后再返回退出应用
+    // TODO:进入二级界面后这个拦截器还会拦截返回手势
     BackHandler(
         enabled = pagerState.settledPage != startIndex
     ) {

@@ -1,7 +1,6 @@
 package com.wanderer.journal.automation.broadcast
 
 import android.Manifest
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,17 +8,14 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.TaskStackBuilder
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.ChannelInfo
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
-import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.time.AlarmHelper
-import com.wanderer.journal.ui.pages.paragraph.write.WriteActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,24 +104,24 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        // 生成点击跳转的 Intent 和 PendingIntent
-        val skipToWrite = Intent(context, WriteActivity::class.java).apply {
-            // 如果任务栈有重复的界面，清理任务栈中重复界面上面的界面
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val contentIntent = TaskStackBuilder.create(context)
-            .addNextIntentWithParentStack(skipToWrite)
-            .getPendingIntent(
-                PendingRequestCode.TO_WRITE_DIARY.ordinal,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            ) ?: return
+        // TODO:生成点击跳转的 Intent 和 PendingIntent
+//        val skipToWrite = Intent(context, WriteActivity::class.java).apply {
+//            // 如果任务栈有重复的界面，清理任务栈中重复界面上面的界面
+//            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+//        }
+//        val contentIntent = TaskStackBuilder.create(context)
+//            .addNextIntentWithParentStack(skipToWrite)
+//            .getPendingIntent(
+//                PendingRequestCode.TO_WRITE_DIARY.ordinal,
+//                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+//            ) ?: return
 
         // 构建通知
         val builder = NotificationCompat.Builder(context, ChannelInfo.DIARY_ALARM.id)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("日记提醒")
             .setContentText("今天还未写日记，点击跳转写日记界面")
-            .setContentIntent(contentIntent)
+//            .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
