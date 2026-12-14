@@ -246,7 +246,7 @@ fun ParagraphFilterSheet(
                 .fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = Interval.DefaultPadding + immersiveSheetBottomInset())
+                .padding(bottom = immersiveSheetBottomInset())
         ) {
             ParagraphSearchField(
                 keyword = filter.keyword,

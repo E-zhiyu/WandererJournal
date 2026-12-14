@@ -743,7 +743,7 @@ private fun AttachmentMediaPage(
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
-                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+                bottom = immersiveSheetBottomInset()
             )
     ) {
         Row(
@@ -854,7 +854,7 @@ private fun AttachmentEmotionPage(
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
-                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+                bottom = immersiveSheetBottomInset()
             )
     ) {
         Row(
@@ -997,7 +997,7 @@ private fun AttachmentLocationPage(
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
-                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+                bottom = immersiveSheetBottomInset()
             )
     ) {
         Row(
@@ -1201,7 +1201,7 @@ private fun AttachmentPrivacyPage(
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
-                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+                bottom = immersiveSheetBottomInset()
             )
     ) {
         Text(
@@ -1267,7 +1267,7 @@ private fun AttachmentDateTimePage(
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
-                bottom = Interval.DefaultPadding + immersiveSheetBottomInset()
+                bottom = immersiveSheetBottomInset()
             )
     ) {
         Text(
