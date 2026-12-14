@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.Data
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
 import com.wanderer.journal.automation.worker.WorkerScheduler
 import com.wanderer.journal.automation.worker.backup.BackupWorker
@@ -45,9 +46,11 @@ import com.wanderer.journal.helpers.file.getReadablePathFromSafUri
 import com.wanderer.journal.helpers.file.rememberCreateDocumentLauncherManual
 import com.wanderer.journal.helpers.file.rememberDocumentLauncher
 import com.wanderer.journal.helpers.file.rememberDocumentTreeLauncher
+import com.wanderer.journal.helpers.permission.PermissionRequest
 import com.wanderer.journal.ui.components.ComposeCheckedTextView
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
+import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.pages.main.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.pages.main.settings.SettingClickableItem
 import com.wanderer.journal.ui.pages.main.settings.SettingSpinnerItem
@@ -85,6 +88,9 @@ fun DataManageScreen(
             }
         }
     }
+
+    // 权限申请逻辑
+    var permissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
 
     // 打开 SAF 并选择目录的函数（备份目录选择）
     val selectBackupDir = rememberDocumentTreeLauncher { uri ->
@@ -149,9 +155,30 @@ fun DataManageScreen(
     DataManageContent(
         onNavigateBack = onNavigateBack,
         snackHostState = snackHostState,
-        openSaf = { safRequest = it },
+        openSaf = { request ->
+            permissionRequest = PermissionRequest.Common(
+                descriptionFun = {
+                    "请授予通知权限以显示备份与恢复的进度。"
+                },
+                onAllGranted = { safRequest = request },
+                onRequested = { _, _ ->
+                    safRequest = request
+                },
+                permissions = listOf(PermissionLists.getPostNotificationsPermission())
+            )
+        },
         vm = vm
     )
+
+    // 权限申请对话框
+    permissionRequest?.let {
+        PermissionExplanationDialog(
+            permissionRequest = it,
+            onDismiss = {
+                permissionRequest = null
+            }
+        )
+    }
 
     // 多选对话框
     safRequest?.let {
