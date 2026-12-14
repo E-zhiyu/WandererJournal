@@ -41,8 +41,6 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
@@ -54,11 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -72,6 +71,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
+import com.wanderer.journal.ui.components.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
@@ -383,44 +383,49 @@ private fun ParagraphSearchField(
     andMode: Boolean,
     onAndModeChange: (Boolean) -> Unit
 ) {
+    // 搜索框需要光标与选区（在关键词中间继续修改），因此本地持有 TextFieldValue；
+    // 外部改变关键词（点搜索历史、清空）时同步回来，光标落到末尾
+    var searchValue by remember { mutableStateOf(TextFieldValue(keyword, TextRange(keyword.length))) }
+    LaunchedEffect(keyword) {
+        if (keyword != searchValue.text) {
+            searchValue = TextFieldValue(keyword, TextRange(keyword.length))
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Interval.DefaultPadding)
     ) {
-        TextField(
-            value = keyword,
-            onValueChange = onKeywordChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = CircleShape,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent
-            ),
-            textStyle = MaterialTheme.typography.bodyLarge,
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.diary_read_search_hint),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+        FilledTextField(
+            value = searchValue,
+            onValueChange = {
+                searchValue = it
+                onKeywordChange(it.text)
             },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = stringResource(R.string.diary_read_search_hint),
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
             },
             trailingIcon = {
-                if (keyword.isNotEmpty()) {
-                    IconButton(onClick = { onKeywordChange("") }) {
+                if (searchValue.text.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            searchValue = TextFieldValue("")
+                            onKeywordChange("")
+                        }
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.close_btn)
                         )
                     }
                 }
-            }
+            },
+            shape = CircleShape,
+            verticalPadding = 16.dp,
+            textStyle = MaterialTheme.typography.bodyLarge,
         )
 
         Text(

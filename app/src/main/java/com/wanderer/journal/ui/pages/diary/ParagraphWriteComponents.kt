@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,7 +32,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -74,7 +72,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -105,6 +102,7 @@ import com.wanderer.journal.helpers.permission.requestPermission
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
+import com.wanderer.journal.ui.components.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
@@ -177,37 +175,18 @@ fun ParagraphInputBar(
                     .padding(start = 20.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicTextField(
+                    FilledTextField(
                         value = draft,
                         onValueChange = onDraftChange,
                         modifier = Modifier
                             .weight(1f)
-                            .focusRequester(focusRequester)
-                            .heightIn(min = 44.dp, max = 140.dp),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = colorScheme.onSurface
-                        ),
-                        cursorBrush = SolidColor(colorScheme.primary),
-                        visualTransformation = richTextTransformation,
+                            .focusRequester(focusRequester),
+                        placeholder = stringResource(R.string.paragraph_input_hint),
+                        singleLine = false,
                         maxLines = 5,
-                        decorationBox = { innerTextField ->
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(Radius.Large))
-                                    .background(colorScheme.surfaceContainerHighest)
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                            ) {
-                                if (draft.text.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.paragraph_input_hint),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colorScheme.outline
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
+                        maxHeight = 140.dp,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        visualTransformation = richTextTransformation,
                     )
 
                     // 段落附属数据入口（发送按钮左侧的链接按钮）

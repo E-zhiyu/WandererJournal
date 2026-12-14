@@ -1,0 +1,138 @@
+package com.wanderer.journal.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.wanderer.journal.auxiliary.classes.Radius
+
+/**
+ * 自定义的 Filled 样式输入框。
+ *
+ * 外观统一是「填充底色 + 无描边的圆角块」，文字垂直居中、按行数向下生长；
+ * 图标、占位提示、富文本折叠都由这里负责，调用处只声明内容与高度要求。
+ * 段落输入框、筛选对话框的搜索框都使用它，避免各处重复实现同一套样式。
+ *
+ * 与 `TextField` 的区别：完全基于 [BasicTextField]，不带 Material 的标签、下划线，
+ * 也不限制固定高度（多行时可一直长到 [maxHeight]）。
+ *
+ * @param value              当前输入内容（含光标与选区）
+ * @param onValueChange      输入内容变更回调
+ * @param modifier           外部修饰符（宽度、焦点请求器等）
+ * @param placeholder        内容为空时的提示文本，空字符串表示不显示
+ * @param leadingIcon        左侧图标，为 null 时不占位
+ * @param trailingIcon       右侧图标，为 null 时不占位
+ * @param singleLine         是否单行输入
+ * @param maxLines           最多显示多少行（[singleLine] 为 true 时固定为一行）
+ * @param shape              圆角形状，默认与卡片一致的大圆角
+ * @param minHeight          输入框最小高度（含上下内边距）
+ * @param maxHeight          输入框最大高度（含上下内边距），`Dp.Unspecified` 表示不限
+ * @param horizontalPadding  左右内边距
+ * @param verticalPadding    文字上下的内边距
+ * @param textStyle          输入文字样式
+ * @param placeholderStyle   提示文本样式，默认与输入文字一致
+ * @param placeholderColor   提示文本颜色
+ * @param containerColor     填充底色
+ * @param visualTransformation 视觉变换（例如把角色引用折叠成「@名字」）
+ * @param cursorBrush        光标画刷
+ * @param enabled            是否可输入
+ */
+@Composable
+fun FilledTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = true,
+    maxLines: Int = if (singleLine) 1 else 5,
+    shape: Shape = RoundedCornerShape(Radius.Large),
+    minHeight: Dp = 44.dp,
+    maxHeight: Dp = Dp.Unspecified,
+    horizontalPadding: Dp = 16.dp,
+    verticalPadding: Dp = 12.dp,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    placeholderStyle: TextStyle = textStyle,
+    placeholderColor: Color = MaterialTheme.colorScheme.outline,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    cursorBrush: Brush = SolidColor(MaterialTheme.colorScheme.primary),
+    enabled: Boolean = true,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(containerColor)
+            .heightIn(min = minHeight, max = maxHeight)
+            .padding(horizontal = horizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Box(modifier = Modifier.padding(end = 8.dp), contentAlignment = Alignment.Center) {
+                leadingIcon()
+            }
+        }
+
+        // 文字区域自己带上内边距：图标（48dp 触控区）不该把输入框撑高，
+        // 高度因此由「文字 + 上下内边距」决定，靠 Row 的垂直居中与文字本身对齐
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = verticalPadding),
+        ) {
+            if (value.text.isEmpty() && placeholder.isNotEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = placeholderStyle,
+                    color = placeholderColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                textStyle = textStyle.copy(
+                    color = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
+                ),
+                cursorBrush = cursorBrush,
+                visualTransformation = visualTransformation,
+                singleLine = singleLine,
+                maxLines = maxLines,
+                decorationBox = { innerTextField -> innerTextField() },
+            )
+        }
+
+        if (trailingIcon != null) {
+            Box(modifier = Modifier.padding(start = 4.dp), contentAlignment = Alignment.Center) {
+                trailingIcon()
+            }
+        }
+    }
+}
