@@ -9,6 +9,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1395,7 +1396,11 @@ internal fun RoleSelectContent(
     val scope = rememberCoroutineScope()
     val searching = searchKeyword.isNotBlank()
 
-    Column(modifier = Modifier.imePadding()) {
+    Column(
+        modifier = Modifier
+            .imePadding()
+            .animateContentSize()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
