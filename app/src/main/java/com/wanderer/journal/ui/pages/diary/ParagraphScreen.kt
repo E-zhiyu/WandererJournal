@@ -72,6 +72,8 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.store.viewmodels.DiaryDraftViewModel
+import com.wanderer.journal.data.save.store.viewmodels.dsDiaryDraftViewModel
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
@@ -133,7 +135,8 @@ fun ParagraphScreen(
     onAddRole: () -> Unit = {},
     onRoleSearchKeywordChange: (String) -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
-    paragraphViewModel: ParagraphViewModel = paragraphViewModel()
+    paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
+    draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),  // TODO:添加草稿恢复逻辑
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -177,9 +180,26 @@ fun ParagraphScreen(
     // ---- 界面状态 ----
     var mode by remember { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
-    var draft by remember { mutableStateOf(TextFieldValue("")) }    // TODO:添加草稿恢复逻辑
+    var draft by remember { mutableStateOf(TextFieldValue("")) }
     var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
+
+    // 进入界面时填充保存的草稿
+    LaunchedEffect(Unit) {
+        val savedDraft = draftViewModel.diaryDraft.first().draft
+        draft = TextFieldValue(
+            text = savedDraft,
+            selection = TextRange(savedDraft.length)
+        )
+    }
+
+    /**
+     * 设置草稿内容并保存
+     */
+    fun setDraft(newValue: TextFieldValue) {
+        draft = newValue
+        draftViewModel.setDiaryDraft(newValue.text)
+    }
 
     // ---- 对话框与底部弹窗状态 ----
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -375,7 +395,7 @@ fun ParagraphScreen(
         } else if (writeModeIsModifying) {
             modifyingTargetId = null
             attachment = ParagraphAttachment(date = enterDate)
-            draft = TextFieldValue("")
+            setDraft(TextFieldValue(""))
         }
     }
 
@@ -451,7 +471,7 @@ fun ParagraphScreen(
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
                     val added = detectAddedChar(newValue.text, draft.text)
                     // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    draft = removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
+                    setDraft(removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue)
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -476,7 +496,7 @@ fun ParagraphScreen(
                     onExitModify = {
                         modifyingTargetId = null
                         attachment = ParagraphAttachment(date = enterDate)
-                        draft = TextFieldValue("")
+                        setDraft(TextFieldValue(""))
                     },
                     attachment = attachment,
                     onOpenAttachment = {
@@ -493,7 +513,7 @@ fun ParagraphScreen(
                                 attachment = attachment,
                                 context = context
                             )
-                            draft = TextFieldValue("")
+                            setDraft(TextFieldValue(""))
                             attachment = ParagraphAttachment(date = attachment.date)
                             modifyingTargetId = null
                         }
@@ -653,7 +673,7 @@ fun ParagraphScreen(
             searchResult = roleSearchResult,
             onSearchKeywordChange = onRoleSearchKeywordChange,
             onRoleSelected = { role ->
-                draft = if (mentionAtIndex >= 0) {
+                val newDraft = if (mentionAtIndex >= 0) {
                     replaceMention(
                         draft = draft,
                         atIndex = mentionAtIndex,
@@ -669,6 +689,7 @@ fun ParagraphScreen(
                         selection = TextRange(caret + mention.length)
                     )
                 }
+                setDraft(newDraft)
                 mentionAtIndex = -1
                 showRoleSheet = false
                 onRoleSearchKeywordChange("")
