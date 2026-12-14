@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.statistics;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -25,9 +24,7 @@ import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStat
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics;
 import com.wanderer.journal.auxiliary.enums.text.EmotionType;
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship;
-import com.wanderer.journal.auxiliary.enums.unique.KeyStrings;
 import com.wanderer.journal.data.save.db.DiaryDb;
-import com.wanderer.journal.data.save.db.TypeConverter;
 import com.wanderer.journal.data.save.db.daos.DiaryDao;
 import com.wanderer.journal.data.save.db.entities.RoleEntity;
 import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel;
@@ -37,7 +34,6 @@ import com.wanderer.journal.databinding.PopupWindowMemeryPixelBinding;
 import com.wanderer.journal.helpers.ExceptionHelper;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
 import com.wanderer.journal.ui.others.decoration.MonthHeaderDecoration;
-import com.wanderer.journal.ui.pages.paragraph.read.ReadActivity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -278,19 +274,19 @@ public class StatisticsActivity extends AppCompatActivity {
 
                     //设置查看日记按钮点击监听
                     windowBinding.checkDiaryBtn.setOnClickListener(view1 -> {
-                        Intent skip2DiaryRead = new Intent(this, ReadActivity.class);
-                        Bundle bundle = new Bundle();
-
-                        Long initDate = TypeConverter.fromLocalDate(model.getDiaryDate());
-                        if (initDate != null) {
-                            bundle.putLong(KeyStrings.INIT_DATE.v(), initDate);
-                        }
-
-                        skip2DiaryRead.putExtras(bundle);
-                        startActivity(skip2DiaryRead);
-
-                        //让浮窗消失
-                        popupWindow.dismiss();
+//                        Intent skip2DiaryRead = new Intent(this, ReadActivity.class);
+//                        Bundle bundle = new Bundle();
+//
+//                        Long initDate = TypeConverter.fromLocalDate(model.getDiaryDate());
+//                        if (initDate != null) {
+//                            bundle.putLong(KeyStrings.INIT_DATE.v(), initDate);
+//                        }
+//
+//                        skip2DiaryRead.putExtras(bundle);
+//                        startActivity(skip2DiaryRead);
+//
+//                        //让浮窗消失
+//                        popupWindow.dismiss();
                     });
 
                     //设置背景以允许点击外部消失
