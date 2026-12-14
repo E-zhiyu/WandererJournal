@@ -36,6 +36,8 @@ fun ParagraphRoute(
     val emotionTags by viewModel.emotionTags.collectAsStateWithLifecycle()
     val commonRoles by viewModel.commonRoles.collectAsStateWithLifecycle()
     val roleGroups by viewModel.roleGroups.collectAsStateWithLifecycle()
+    val roleSearchKeyword by viewModel.roleSearchKeyword.collectAsStateWithLifecycle()
+    val roleSearchResult by viewModel.roleSearchResult.collectAsStateWithLifecycle()
     val searchHistory by searchHistoryViewModel.searchHistory.collectAsStateWithLifecycle()
 
     ParagraphScreen(
@@ -50,6 +52,9 @@ fun ParagraphRoute(
         searchHistory = searchHistory.diaryContentList.toList(),
         commonRoles = commonRoles,
         roleGroups = roleGroups,
+        roleSearchKeyword = roleSearchKeyword,
+        roleSearchResult = roleSearchResult,
+        onRoleSearchKeywordChange = viewModel::searchRoles,
         onClearSearchHistory = { searchHistoryViewModel.clearDiaryContentHistory() }
     )
 }

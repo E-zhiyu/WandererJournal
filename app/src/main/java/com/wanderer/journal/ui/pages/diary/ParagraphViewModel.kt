@@ -16,20 +16,42 @@ import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 段落列表使用的常用角色数量。
  */
 private const val COMMON_ROLE_COUNT = 10
+
+/**
+ * 角色搜索的防抖时长（毫秒）。
+ *
+ * 输入过程中每敲一个字都会改关键词，稍等一下再查库，避免无谓的查询。
+ */
+private const val ROLE_SEARCH_DEBOUNCE_MILLIS = 180L
+
+/**
+ * 角色搜索的结果。
+ *
+ * @param keyword 这批结果对应的搜索关键词
+ * @param roles 命中的角色（按关系由近到远排序）
+ */
+data class RoleSearchResult(
+    val keyword: String = "",
+    val roles: List<RoleEntity> = emptyList(),
+)
 
 /**
  * 段落界面的数据来源。
@@ -103,6 +125,40 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
             initialValue = emptyList()
         )
 
+    /** 角色选择对话框的搜索关键词 */
+    private val _roleSearchKeyword = MutableStateFlow("")
+    val roleSearchKeyword: StateFlow<String> = _roleSearchKeyword.asStateFlow()
+
+    /**
+     * 角色搜索的命中结果。
+     *
+     * 关键词为空时不查询，直接给出空结果；关键词变化后先等 [ROLE_SEARCH_DEBOUNCE_MILLIS]，
+     * 期间又来新关键词就取消上一次查询（[flatMapLatest] 会取消旧流程）。
+     * 结果里带着它对应的关键词，界面据此区分「还在等查询」与「确实没有命中」。
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val roleSearchResult: StateFlow<RoleSearchResult> = _roleSearchKeyword
+        .flatMapLatest { keyword ->
+            flow {
+                if (keyword.isNotBlank()) delay(ROLE_SEARCH_DEBOUNCE_MILLIS.milliseconds)
+                val safeKeyword = keyword.trim()
+                if (safeKeyword.isEmpty()) {
+                    emit(RoleSearchResult())
+                } else {
+                    emitAll(
+                        db.roleDao().searchRoleByName(safeKeyword.escapeForLike())
+                            .map { roles -> RoleSearchResult(keyword = safeKeyword, roles = roles) }
+                    )
+                }
+            }
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = RoleSearchResult()
+        )
+
     /**
      * 设置段落过滤器
      *
@@ -110,6 +166,17 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      */
     fun setFilter(filter: ParagraphFilter) {
         _paragraphFilter.value = filter
+    }
+
+    /**
+     * 设置角色搜索关键词。
+     *
+     * 关闭角色选择对话框时传空字符串，回到「常用角色 + 分组」的默认内容。
+     *
+     * @param keyword 搜索关键词
+     */
+    fun searchRoles(keyword: String) {
+        _roleSearchKeyword.value = keyword
     }
 
     /**
@@ -200,3 +267,12 @@ private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<RoleEntity>>
         title to roles.map { it }
     }
 }
+
+/**
+ * 将搜索文本中的特殊字符用 `/` 进行转义
+ *
+ * @return 可直接拼进 `LIKE` 的关键词
+ */
+private fun String.escapeForLike(): String = replace("/", "//")
+    .replace("%", "/%")
+    .replace("_", "/_")

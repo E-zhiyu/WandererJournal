@@ -49,6 +49,27 @@ interface RoleDao {
     ): Flowable<List<RoleEntityUnionModel>>
 
     /**
+     * 通过角色名称、显示名称或别名搜索角色。
+     *
+     * 命中多条时按关系由近到远排序，与角色选择对话框其他区域的顺序保持一致。
+     *
+     * @param safeKeyword 通过 `/` 转义后的搜索字符串
+     * @return 符合关键词的角色列表，关键词变化或角色表变化时自动重新发射
+     */
+    @Query("""
+            SELECT * FROM roles r
+            WHERE name LIKE '%' || :safeKeyword || '%' ESCAPE '/'
+            OR displayName LIKE '%' || :safeKeyword || '%' ESCAPE '/'
+            OR EXISTS (
+                SELECT 1 FROM roleAlias a
+                WHERE a.roleId = r.roleId AND
+                a.alia LIKE '%' || :safeKeyword || '%' ESCAPE '/'
+            )
+            ORDER BY relationship DESC
+        """)
+    fun searchRoleByName(safeKeyword: String): Flow<List<RoleEntity>>
+
+    /**
      * 查询所有角色数据，并按照关系由近到远排序。
      *
      * @return 所有角色组成的列表

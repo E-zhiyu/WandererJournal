@@ -14,13 +14,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -59,6 +65,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1315,9 +1322,14 @@ private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit
  * 角色选择对话框。
  *
  * 与旧逻辑保持一致：输入「@」时由外层呼出该对话框，选择角色后把「@」替换为角色引用。
+ * 顶部的搜索框按名称、显示名称、别名过滤角色，输入关键词时下方内容换成搜索结果，
+ * 关键词为空时恢复「常用角色 + 角色分组」。
  *
- * @param commonRoles 常用角色名称
- * @param roleGroups 角色分组（分组名称 to 角色名称列表）
+ * @param commonRoles 常用角色
+ * @param roleGroups 角色分组（分组名称 to 角色列表）
+ * @param searchKeyword 搜索关键词
+ * @param searchResult 搜索命中的角色（带其对应的关键词）
+ * @param onSearchKeywordChange 搜索关键词变更回调
  * @param onRoleSelected 选择角色回调
  * @param onAddRole 新建角色回调
  * @param onDismiss 对话框消失回调
@@ -1327,6 +1339,9 @@ private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit
 fun RoleSelectSheet(
     commonRoles: List<RoleEntity>,
     roleGroups: List<Pair<String, List<RoleEntity>>>,
+    searchKeyword: String,
+    searchResult: RoleSearchResult,
+    onSearchKeywordChange: (String) -> Unit,
     onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
@@ -1346,6 +1361,9 @@ fun RoleSelectSheet(
         RoleSelectContent(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
+            searchKeyword = searchKeyword,
+            searchResult = searchResult,
+            onSearchKeywordChange = onSearchKeywordChange,
             onRoleSelected = onRoleSelected,
             onAddRole = onAddRole
         )
@@ -1357,23 +1375,35 @@ fun RoleSelectSheet(
  *
  * 抽出来是为了让对话框的外观与内容解耦，方便单独预览。
  *
- * @param commonRoles 常用角色名称
- * @param roleGroups 角色分组（分组名称 to 角色名称列表）
+ * @param commonRoles 常用角色
+ * @param roleGroups 角色分组（分组名称 to 角色列表）
+ * @param searchKeyword 搜索关键词
+ * @param searchResult 搜索命中的角色（带其对应的关键词）
+ * @param onSearchKeywordChange 搜索关键词变更回调
  * @param onRoleSelected 选择角色回调
  * @param onAddRole 新建角色回调
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RoleSelectContent(
     commonRoles: List<RoleEntity>,
     roleGroups: List<Pair<String, List<RoleEntity>>>,
+    searchKeyword: String,
+    searchResult: RoleSearchResult,
+    onSearchKeywordChange: (String) -> Unit,
     onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
 ) {
     val pageCount = roleGroups.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
+    val searching = searchKeyword.isNotBlank()
 
-    Column {
+    // 键盘弹出时整块内容要让出键盘高度，列表区相应收矮，
+    // 否则弹窗会长到屏幕之外，标题与搜索框被顶出可视区域
+    val listHeight = if (WindowInsets.isImeVisible) 240.dp else 500.dp
+
+    Column(modifier = Modifier.imePadding()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1393,68 +1423,34 @@ internal fun RoleSelectContent(
             }
         }
 
-        // 常用角色
-        if (commonRoles.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.common_role),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(start = Interval.DefaultPadding, top = 4.dp)
+        RoleSearchField(keyword = searchKeyword, onKeywordChange = onSearchKeywordChange)
+
+        if (searching) {
+            // 搜索态只展示命中结果，避免与下方的常用角色、分组混在一起
+            RoleSearchResults(
+                results = searchResult.roles,
+                // 结果的关键词与当前输入对不上，说明还在等防抖或查询，先不急着说「没有匹配」
+                keywordSettled = searchResult.keyword == searchKeyword.trim(),
+                maxHeight = listHeight,
+                onRoleSelected = onRoleSelected
             )
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(horizontal = Interval.DefaultPadding)
-            ) {
-                items(items = commonRoles) { role ->
-                    SuggestionChip(
-                        onClick = { onRoleSelected(role) },
-                        label = { Text(text = role.generateDisplayName()) }
-                    )
-                }
-            }
-        }
-
-        // 角色分组
-        if (roleGroups.isNotEmpty()) {
-            PrimaryScrollableTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                edgePadding = 8.dp,
-                containerColor = Color.Transparent,
-                divider = {}
-            ) {
-                roleGroups.forEachIndexed { index, group ->
-                    Tab(
-                        selected = pagerState.currentPage == index,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        text = { Text(text = group.first) }
-                    )
-                }
-            }
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(500.dp)
-                    .padding(top = 8.dp),
-                overscrollEffect = null
-            ) { page ->
-                FlowRow(
+        } else {
+            // 常用角色
+            if (commonRoles.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.common_role),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(start = Interval.DefaultPadding, top = 4.dp)
+                )
+                LazyRow(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = Interval.DefaultPadding,
-                            end = Interval.DefaultPadding,
-                            bottom = immersiveSheetBottomInset()
-                        ),
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    contentPadding = PaddingValues(horizontal = Interval.DefaultPadding)
                 ) {
-                    roleGroups[page].second.forEach { role ->
+                    items(items = commonRoles) { role ->
                         SuggestionChip(
                             onClick = { onRoleSelected(role) },
                             label = { Text(text = role.generateDisplayName()) }
@@ -1462,6 +1458,165 @@ internal fun RoleSelectContent(
                     }
                 }
             }
+
+            // 角色分组
+            if (roleGroups.isNotEmpty()) {
+                PrimaryScrollableTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    edgePadding = 8.dp,
+                    containerColor = Color.Transparent,
+                    divider = {}
+                ) {
+                    roleGroups.forEachIndexed { index, group ->
+                        Tab(
+                            selected = pagerState.currentPage == index,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                            text = { Text(text = group.first) }
+                        )
+                    }
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(listHeight)
+                        .padding(top = 8.dp),
+                    overscrollEffect = null
+                ) { page ->
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = Interval.DefaultPadding,
+                                end = Interval.DefaultPadding,
+                                bottom = immersiveSheetBottomInset()
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        roleGroups[page].second.forEach { role ->
+                            SuggestionChip(
+                                onClick = { onRoleSelected(role) },
+                                label = { Text(text = role.generateDisplayName()) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 角色搜索框。
+ *
+ * 外观与段落筛选对话框的搜索框一致；关键词由外部持有（搜索结果由外部查询），
+ * 这里只保留输入框自身的光标与选区，外部改关键词时同步回来。
+ *
+ * @param keyword 当前关键词
+ * @param onKeywordChange 关键词变更回调
+ */
+@Composable
+private fun RoleSearchField(
+    keyword: String,
+    onKeywordChange: (String) -> Unit
+) {
+    var searchValue by remember { mutableStateOf(TextFieldValue(keyword, TextRange(keyword.length))) }
+    LaunchedEffect(keyword) {
+        if (keyword != searchValue.text) {
+            searchValue = TextFieldValue(keyword, TextRange(keyword.length))
+        }
+    }
+
+    FilledTextField(
+        value = searchValue,
+        onValueChange = {
+            searchValue = it
+            onKeywordChange(it.text)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Interval.DefaultPadding, vertical = 4.dp),
+        placeholder = stringResource(R.string.role_search_hint),
+        leadingIcon = {
+            Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+        },
+        trailingIcon = {
+            if (searchValue.text.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        searchValue = TextFieldValue("")
+                        onKeywordChange("")
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close_btn)
+                    )
+                }
+            }
+        },
+        shape = CircleShape,
+        verticalPadding = 16.dp,
+        textStyle = MaterialTheme.typography.bodyLarge
+    )
+}
+
+/**
+ * 角色搜索结果。
+ *
+ * 结果以角色 Chip 展示，选中即回填；内容超过一屏时可滚动，底部留出系统导航栏的高度，
+ * 让结果能滚到导航栏之下（与分组区一致）。
+ *
+ * @param results 命中的角色
+ * @param keywordSettled 结果是否已经与当前输入对齐（未对齐时说明仍在查询中）
+ * @param maxHeight 结果区最大高度（键盘弹出时由调用处收矮）
+ * @param onRoleSelected 选择角色回调
+ */
+@Composable
+private fun RoleSearchResults(
+    results: List<RoleEntity>,
+    keywordSettled: Boolean,
+    maxHeight: Dp,
+    onRoleSelected: (RoleEntity) -> Unit
+) {
+    if (results.isEmpty()) {
+        if (keywordSettled) {
+            Text(
+                text = stringResource(R.string.role_search_no_result),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(
+                    start = Interval.DefaultPadding,
+                    top = 16.dp,
+                    bottom = immersiveSheetBottomInset()
+                )
+            )
+        }
+        return
+    }
+
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = maxHeight)
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = Interval.DefaultPadding,
+                end = Interval.DefaultPadding,
+                top = 8.dp,
+                bottom = immersiveSheetBottomInset()
+            ),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        results.forEach { role ->
+            SuggestionChip(
+                onClick = { onRoleSelected(role) },
+                label = { Text(text = role.generateDisplayName()) }
+            )
         }
     }
 }

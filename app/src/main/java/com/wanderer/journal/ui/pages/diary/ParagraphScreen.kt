@@ -73,9 +73,9 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
-import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -107,8 +107,11 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
  * @param searchHistory 搜索历史
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组
+ * @param roleSearchKeyword 角色搜索关键词
+ * @param roleSearchResult 角色搜索的命中结果
  * @param onAddEmotionTag 新建情绪标签回调
  * @param onAddRole 新建角色回调
+ * @param onRoleSearchKeywordChange 角色搜索关键词变更回调
  * @param onClearSearchHistory 清除搜索历史回调
  */
 @Composable
@@ -124,8 +127,11 @@ fun ParagraphScreen(
     searchHistory: List<String> = emptyList(),
     commonRoles: List<RoleEntity> = emptyList(),
     roleGroups: List<Pair<String, List<RoleEntity>>> = emptyList(),
+    roleSearchKeyword: String = "",
+    roleSearchResult: RoleSearchResult = RoleSearchResult(),
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
+    onRoleSearchKeywordChange: (String) -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel()
 ) {
@@ -643,11 +649,14 @@ fun ParagraphScreen(
         RoleSelectSheet(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
+            searchKeyword = roleSearchKeyword,
+            searchResult = roleSearchResult,
+            onSearchKeywordChange = onRoleSearchKeywordChange,
             onRoleSelected = { role ->
                 draft = if (mentionAtIndex >= 0) {
                     replaceMention(
                         draft = draft,
-                        atIndex =  mentionAtIndex,
+                        atIndex = mentionAtIndex,
                         role = role,
                     )
                 } else {
@@ -662,11 +671,16 @@ fun ParagraphScreen(
                 }
                 mentionAtIndex = -1
                 showRoleSheet = false
+                onRoleSearchKeywordChange("")
             },
-            onAddRole = onAddRole,
+            onAddRole = {
+                onRoleSearchKeywordChange("")
+                onAddRole()
+            },
             onDismiss = {
                 mentionAtIndex = -1
                 showRoleSheet = false
+                onRoleSearchKeywordChange("")
             }
         )
     }
