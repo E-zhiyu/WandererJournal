@@ -386,7 +386,7 @@ fun ParagraphCard(
                         },
                         onClick = {
                             expanded = false
-                            // TODO:分享
+                            onDoAction(ParagraphAction.Share(model))
                         },
                         shape = MenuDefaults.middleItemShape
                     )
