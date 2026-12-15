@@ -1,9 +1,6 @@
 package com.wanderer.journal.ui.navigation
 
 import androidx.activity.BackEventCompat
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.OnBackPressedDispatcherOwner
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -12,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -44,16 +39,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
-import androidx.navigationevent.NavigationEventDispatcher
-import androidx.navigationevent.NavigationEventDispatcherOwner
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.wanderer.journal.auxiliary.classes.Radius
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -479,30 +468,12 @@ private fun <T : Any> EntryLayer(
                     }
                 )
         ) {
-            // 只有栈顶这一层才应该收到系统返回事件。
-            val realOwner = LocalOnBackPressedDispatcherOwner.current
-            val realNavigationOwner = LocalNavigationEventDispatcherOwner.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val detachedOwner = remember(lifecycleOwner) { DetachedBackDispatcherOwner(lifecycleOwner) }
-            DisposableEffect(detachedOwner) {
-                onDispose { detachedOwner.navigationEventDispatcher.dispose() }
-            }
-            val ownerForContent = if (isTop) (realOwner ?: detachedOwner) else detachedOwner
-            // 新分发器在宿主侧不存在时不能提供（否则顶层也会被遮住），而它的存在与否
-            // 在整个进程里不变，所以这里的 vararg 长度是稳定的
-            val navigationProviders: Array<out ProvidedValue<*>> =
-                if (realNavigationOwner != null) {
-                    arrayOf(
-                        LocalNavigationEventDispatcherOwner provides
-                                (if (isTop) realNavigationOwner else detachedOwner)
-                    )
-                } else {
-                    emptyArray()
-                }
-            CompositionLocalProvider(
-                LocalOnBackPressedDispatcherOwner provides ownerForContent,
-                *navigationProviders,
-            ) {
+            // 标记这一层是否在栈顶，供界面里的 [NavBackHandler] 决定自己是否生效。
+            // 注意不能在这里遮蔽返回分发器的 CompositionLocal：ModalBottomSheet / Dialog
+            // 会继承父组合的 LocalNavigationEventDispatcherOwner 等，遮蔽后对话框内部
+            // 注册的返回回调会挂到 Activity 分发器上，收不到对话框窗口的返回手势
+            //（表现为弹窗无法用返回手势 / 预测性返回取消）。
+            CompositionLocalProvider(LocalIsTopNavScreen provides isTop) {
                 entry.Content()
             }
         }
@@ -524,20 +495,6 @@ private fun <T : Any> EntryLayer(
                 }
         )
     }
-}
-
-/**
- * 给「压在下面、只为预测性返回预览而留在组合里」的界面用的空返回分发器拥有者。
- *
- * 它自带一个独立的 [OnBackPressedDispatcher]，从不接收系统返回，所以挂在它上面的
- * BackHandler 永远不会被触发。生命周期仍取真实的所有者，注册 / 自动禁用行为不变。
- */
-private class DetachedBackDispatcherOwner(
-    private val lifecycleOwner: LifecycleOwner,
-) : OnBackPressedDispatcherOwner, NavigationEventDispatcherOwner {
-    override val onBackPressedDispatcher: OnBackPressedDispatcher = OnBackPressedDispatcher()
-    override val navigationEventDispatcher: NavigationEventDispatcher = NavigationEventDispatcher()
-    override val lifecycle: Lifecycle get() = lifecycleOwner.lifecycle
 }
 
 /** 画上一层界面的压暗遮罩。alpha 为 0 时直接跳过，不产生绘制指令。 */

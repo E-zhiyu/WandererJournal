@@ -3,7 +3,7 @@ package com.wanderer.journal.ui.pages
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
-import androidx.activity.compose.BackHandler
+import com.wanderer.journal.ui.navigation.NavBackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable
@@ -154,7 +154,7 @@ fun AuthScreen(
     }
 
     // 拦截返回手势：禁止手动 finish，改为触发失败流程
-    BackHandler {
+    NavBackHandler {
         handleAuthFailed()
     }
 

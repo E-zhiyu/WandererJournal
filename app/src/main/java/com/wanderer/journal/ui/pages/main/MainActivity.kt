@@ -2,7 +2,6 @@ package com.wanderer.journal.ui.pages.main
 
 import android.content.res.Configuration
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
@@ -77,6 +76,7 @@ import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.NavBackHandler
 import com.wanderer.journal.ui.navigation.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -569,9 +569,9 @@ private fun MainTabs(
     val scope = rememberCoroutineScope()
 
     // 先回到最初的界面，然后再返回退出应用。
-    // 只有主界面自己位于返回栈顶时这个拦截器才生效：被二级界面盖住时，MainTabs
-    // 仍留在组合里供预测性返回预览，但导航场景会把它内部的 BackHandler 挂到空分发器上。
-    BackHandler(
+    // 用 NavBackHandler：被二级界面盖住时 MainTabs 仍留在组合里供预测性返回预览，
+    // 只有它位于栈顶时这个拦截器才生效，不会抢走二级界面的返回事件。
+    NavBackHandler(
         enabled = pagerState.settledPage != startIndex
     ) {
         scope.launch {

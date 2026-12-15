@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.res.Configuration
 import android.location.Location
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
@@ -86,6 +85,7 @@ import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.navigation.NavBackHandler
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -420,7 +420,7 @@ fun ParagraphScreen(
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
     val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
-    BackHandler(
+    NavBackHandler(
         enabled = readModeHasFilter || writeModeIsModifying
     ) {
         if (readModeHasFilter) {
