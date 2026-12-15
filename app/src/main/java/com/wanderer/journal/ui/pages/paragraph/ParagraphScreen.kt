@@ -417,6 +417,8 @@ fun ParagraphScreen(
         }
     }
 
+    // TODO:连续进入两次界面后退出到本界面，段落列表位置会刷新为 enterDate 对应的位置
+
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
     val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
