@@ -171,6 +171,7 @@ fun ParagraphScreen(
     val hideHiddenParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
     val copyMessage = stringResource(R.string.copy_paragraph_message)
     val deleteMessage = stringResource(R.string.delete_paragraph_message)
+    val howToExitMutiChoice = stringResource(R.string.how_to_exit_muti_choice_message)
 
     // SnackBar显示
     var snackMessage by remember { mutableStateOf<String?>(null) }
@@ -427,6 +428,7 @@ fun ParagraphScreen(
             is ParagraphAction.MutiChoice -> {
                 selectedIds.add(it.model.paragraph.paragraphId)
                 isMutiChoice = true
+                snackMessage = howToExitMutiChoice
             }
         }
     }

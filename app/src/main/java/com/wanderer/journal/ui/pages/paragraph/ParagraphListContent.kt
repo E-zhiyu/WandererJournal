@@ -312,10 +312,11 @@ fun ParagraphCard(
                 pointOffset = it
             }
         ) {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(15.dp)
+                    .padding(Interval.DefaultPadding)
             ) {
                 // 媒体预览
                 if (model.mediaList.isNotEmpty() && contentVisible) {
@@ -331,6 +332,7 @@ fun ParagraphCard(
                 Row(
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // 多选模式下显示复选框
                     if (isMutiChoice) {
                         val paragraphId = model.paragraph.paragraphId
                         Checkbox(
@@ -452,17 +454,19 @@ fun ParagraphCard(
                         },
                         shape = MenuDefaults.trailingItemShape
                     )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                    DropdownMenuItem(
-                        text = {
-                            Text(text = stringResource(R.string.mutichoice))
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.MutiChoice(model))
-                        },
-                        shape = MenuDefaults.standaloneItemShape
-                    )
+                    if (!isMutiChoice) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
+                        DropdownMenuItem(
+                            text = {
+                                Text(text = stringResource(R.string.mutichoice))
+                            },
+                            onClick = {
+                                expanded = false
+                                onDoAction(ParagraphAction.MutiChoice(model))
+                            },
+                            shape = MenuDefaults.standaloneItemShape
+                        )
+                    }
                 }
             }
         }
