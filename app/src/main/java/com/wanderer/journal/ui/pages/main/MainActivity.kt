@@ -99,7 +99,6 @@ import com.wanderer.journal.ui.pages.main.settings.sub.TroubleshootingScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
-import com.wanderer.journal.ui.pages.paragraph.share.SharePreviewScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
@@ -485,14 +484,6 @@ private fun rememberScreenEntries(
                     },
                     enterDate = route.date,
                     initialMode = ParagraphMode.READ
-                )
-            }
-
-            // 分享预览界面
-            entry<ScreenNavKey.SharePreview> { route->
-                SharePreviewScreen(
-                    paragraphIds = route.paragraphIds,
-                    onNavigateBack = onNavigateBack
                 )
             }
         }
