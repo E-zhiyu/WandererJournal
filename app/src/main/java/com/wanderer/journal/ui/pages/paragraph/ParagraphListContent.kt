@@ -273,6 +273,10 @@ fun ParagraphCard(
                     expanded = true
                     pointOffset = it
                 }
+            },
+            onLongClick = {
+                expanded = true
+                pointOffset = it
             }
         ) {
             Column(
