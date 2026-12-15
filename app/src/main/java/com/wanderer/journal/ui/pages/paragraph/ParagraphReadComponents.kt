@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -38,7 +37,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -206,8 +204,6 @@ fun JumpPositionDialog(
  *
  * @param initialFilter 当前的筛选条件
  * @param emotionTags 全量情绪标签
- * @param searchHistory 搜索历史
- * @param onClearSearchHistory 清除搜索历史回调
  * @param onDismiss 对话框消失回调，传递修改后的过滤条件
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -215,8 +211,6 @@ fun JumpPositionDialog(
 fun ParagraphFilterSheet(
     initialFilter: ParagraphFilter,
     emotionTags: List<ParagraphEmotion>,
-    searchHistory: List<String>,
-    onClearSearchHistory: () -> Unit,
     onDismiss: (ParagraphFilter) -> Unit
 ) {
     var filter by remember { mutableStateOf(initialFilter) }
@@ -256,41 +250,6 @@ fun ParagraphFilterSheet(
                 andMode = filter.andMode,
                 onAndModeChange = { andMode -> filter = filter.copy(andMode = andMode) }
             )
-
-            // 关键词为空时把搜索历史当成快捷输入
-            if (filter.keywords.isEmpty() && searchHistory.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Interval.DefaultPadding, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.search_history),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    TextButton(onClick = onClearSearchHistory) {
-                        Text(text = stringResource(R.string.clear_search_history))
-                    }
-                }
-
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Interval.DefaultPadding),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    searchHistory.forEach { keyword ->
-                        SuggestionChip(
-                            onClick = { filter = filter.copy(keyword = keyword) },
-                            label = { Text(text = keyword) }
-                        )
-                    }
-                }
-            }
 
             // 情绪标签
             Text(

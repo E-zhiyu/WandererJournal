@@ -28,13 +28,6 @@ message DiaryDraft {
   string draft = 1;               // 日记草稿
 }
 
-// 搜索历史记录
-message SearchHistory {
-  repeated string diary_content = 1;  // 日记内容
-  repeated string role_info = 2;      // 角色信息搜索
-  repeated string life_note = 3;      // 人生笔记
-}
-
 // 隐私设置
 message SecuritySettings {
   bool auth_switch = 1;           // 是否开启进入时的身份验证

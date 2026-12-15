@@ -9,7 +9,6 @@ import com.wanderer.journal.AutoBackup
 import com.wanderer.journal.DiaryAlarm
 import com.wanderer.journal.DiaryDraft
 import com.wanderer.journal.DiaryShare
-import com.wanderer.journal.SearchHistory
 import com.wanderer.journal.SecuritySettings
 import com.wanderer.journal.Update
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
@@ -68,11 +67,6 @@ object DiaryAlarmSerializer :
 object DiaryDraftSerializer :
     ProtoSerializer<DiaryDraft>(defaultValue = DiaryDraft.getDefaultInstance()) {
     override fun parseFrom(input: InputStream): DiaryDraft = DiaryDraft.parseFrom(input)
-}
-
-object SearchHistorySerializer :
-    ProtoSerializer<SearchHistory>(defaultValue = SearchHistory.getDefaultInstance()) {
-    override fun parseFrom(input: InputStream): SearchHistory = SearchHistory.parseFrom(input)
 }
 
 object SecuritySerializer :

@@ -113,7 +113,6 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
  * @param filterMatchedParagraphIds 符合过滤条件的段落编号列表
  * @param isLoading 段落是否仍在首次加载中
  * @param emotionTags 全量情绪标签
- * @param searchHistory 搜索历史
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组
  * @param roleSearchKeyword 角色搜索关键词
@@ -133,7 +132,6 @@ fun ParagraphScreen(
     filterMatchedParagraphIds: List<Long> = emptyList(),
     isLoading: Boolean = false,
     emotionTags: List<ParagraphEmotion> = emptyList(),
-    searchHistory: List<String> = emptyList(),
     commonRoles: List<RoleEntity> = emptyList(),
     roleGroups: List<Pair<String, List<RoleEntity>>> = emptyList(),
     roleSearchKeyword: String = "",
@@ -141,7 +139,6 @@ fun ParagraphScreen(
     onAddEmotionTag: () -> Unit = {},
     onAddRole: () -> Unit = {},
     onRoleSearchKeywordChange: (String) -> Unit = {},
-    onClearSearchHistory: () -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
     draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),
 ) {
@@ -690,8 +687,6 @@ fun ParagraphScreen(
         ParagraphFilterSheet(
             initialFilter = filter,
             emotionTags = emotionTags,
-            searchHistory = searchHistory,
-            onClearSearchHistory = onClearSearchHistory,
             onDismiss = {
                 showFilterSheet = false
                 paragraphViewModel.setFilter(it)
@@ -901,7 +896,6 @@ private fun ParagraphScreenReadPreview() {
             initialMode = ParagraphMode.READ,
             paragraphs = emptyList(),
             emotionTags = previewEmotionTags,
-            searchHistory = listOf("雨", "同学", "做完"),
             commonRoles = emptyList(),
             roleGroups = emptyList()
         )
