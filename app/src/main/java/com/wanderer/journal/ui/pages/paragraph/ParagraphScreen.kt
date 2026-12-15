@@ -120,7 +120,6 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
  * @param onAddEmotionTag 新建情绪标签回调
  * @param onAddRole 新建角色回调
  * @param onRoleSearchKeywordChange 角色搜索关键词变更回调
- * @param onClearSearchHistory 清除搜索历史回调
  */
 @Composable
 fun ParagraphScreen(
