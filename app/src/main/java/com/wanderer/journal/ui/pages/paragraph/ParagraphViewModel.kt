@@ -186,7 +186,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      * @param ids 需要删除的段落的显示模型
      * @param context 上下文
      */
-    fun deleteParagraph(ids: List<Long>, context: Context) {
+    fun deleteParagraph(ids: Set<Long>, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             // 获取所有需要删除的媒体 Uri
             val mediaUris = db.mediaDao().getMediaUriByParagraphId(ids)

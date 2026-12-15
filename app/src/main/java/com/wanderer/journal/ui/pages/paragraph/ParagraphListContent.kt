@@ -28,8 +28,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
@@ -42,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,8 +71,8 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.composite.union.EmotionTagRefUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.LocationHelper
-import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rememberRichText
+import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
@@ -91,6 +94,9 @@ import kotlin.math.roundToInt
  * @param contentPadding 列表内容的内边距
  * @param revealedParagraphIds 已展开内容的「不显示内容」段落编号
  * @param highlightKeywords 需要在段落内容中高亮的关键词（搜索时传入）
+ * @param flashParagraphId 需要闪烁的段落编号
+ * @param isMutiChoice 是否为多选状态
+ * @param selectedIds 选中的段落的编号
  * @param onRevealContent 请求展开某个段落内容的回调
  * @param onDoAction 段落操作回调
  * @param onOpenMedia 点开某段落缩略图的回调：序号、该段落的全部媒体、转场描述
@@ -104,6 +110,8 @@ fun ParagraphLazyList(
     revealedParagraphIds: Set<Long> = emptySet(),
     highlightKeywords: List<String> = emptyList(),
     flashParagraphId: Long?,
+    isMutiChoice: Boolean = false,
+    selectedIds: SnapshotStateSet<Long>,
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
     onDoAction: (ParagraphAction) -> Unit,
@@ -147,6 +155,15 @@ fun ParagraphLazyList(
                         highlightKeywords = highlightKeywords,
                         shouldFlash = entry.model.paragraph.paragraphId == flashParagraphId,
                         onFlashFinished = onFlashFinished,
+                        isMutiChoice = isMutiChoice,
+                        isSelected = selectedIds.contains(entry.model.paragraph.paragraphId),
+                        onSelected = { selected, id ->
+                            if (selected) {
+                                selectedIds.add(id)
+                            } else {
+                                selectedIds.remove(id)
+                            }
+                        },
                         normalRadius = normalRadius,
                         mediaGeometry = mediaGeometry,
                         onRevealContent = { onRevealContent(entry.model.paragraph.paragraphId) },
@@ -191,6 +208,11 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * @param model 段落数据
  * @param contentVisible 是否显示段落内容（隐私类别为「不显示内容」时默认不显示）
  * @param highlightKeywords 需要高亮的关键词
+ * @param shouldFlash 是否需要闪烁
+ * @param onFlashFinished 闪烁完成后的回调
+ * @param isMutiChoice 是否为多选状态
+ * @param isSelected 是否被选中了
+ * @param onSelected 选择回调，第一个形参表示选择后某项的状态
  * @param normalRadius 没有按下时的圆角大小
  * @param mediaGeometry 缩略图位置的登记表（供共享元素转场找落点）
  * @param onRevealContent 请求显示内容的回调
@@ -203,6 +225,9 @@ fun ParagraphCard(
     highlightKeywords: List<String> = emptyList(),
     shouldFlash: Boolean,
     onFlashFinished: () -> Unit,
+    isMutiChoice: Boolean = false,
+    isSelected: Boolean = false,
+    onSelected: (isSelected: Boolean, id: Long) -> Unit,
     normalRadius: Array<Dp> = Radius.SingleArray,
     mediaGeometry: ParagraphMediaGeometry,
     onRevealContent: () -> Unit,
@@ -267,6 +292,14 @@ fun ParagraphCard(
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(containerColor = animatedColor),
             onClick = {
+                // 多选模式下，点击时优先触发多选逻辑
+                if (isMutiChoice) {
+                    val paragraphId = model.paragraph.paragraphId
+                    onSelected(!isSelected, paragraphId)
+
+                    return@PressableCard
+                }
+
                 if (!contentVisible) {
                     onRevealContent()
                 } else {
@@ -295,15 +328,29 @@ fun ParagraphCard(
                 }
 
                 // 段落内容
-                Text(
-                    text = if (contentVisible) {
-                        annotatedContent
-                    } else {
-                        AnnotatedString(stringResource(R.string.paragraph_content_hidden))
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (contentVisible) colorScheme.onSurface else colorScheme.outline
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isMutiChoice) {
+                        val paragraphId = model.paragraph.paragraphId
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = {
+                                onSelected(it, paragraphId)
+                            }
+                        )
+                    }
+
+                    Text(
+                        text = if (contentVisible) {
+                            annotatedContent
+                        } else {
+                            AnnotatedString(stringResource(R.string.paragraph_content_hidden))
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (contentVisible) colorScheme.onSurface else colorScheme.outline
+                    )
+                }
 
                 // 情绪标签
                 if (model.emotionModelList.isNotEmpty() && contentVisible) {
@@ -404,6 +451,17 @@ fun ParagraphCard(
                             onDoAction(ParagraphAction.Delete(model))
                         },
                         shape = MenuDefaults.trailingItemShape
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
+                    DropdownMenuItem(
+                        text = {
+                            Text(text = stringResource(R.string.mutichoice))
+                        },
+                        onClick = {
+                            expanded = false
+                            onDoAction(ParagraphAction.MutiChoice(model))
+                        },
+                        shape = MenuDefaults.standaloneItemShape
                     )
                 }
             }

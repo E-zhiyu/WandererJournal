@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -100,6 +101,7 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
     class Copy(model: ParagraphUnionModel) : ParagraphAction(model)
     class Share(model: ParagraphUnionModel) : ParagraphAction(model)
     class Delete(model: ParagraphUnionModel) : ParagraphAction(model)
+    class MutiChoice(model: ParagraphUnionModel) : ParagraphAction(model)
 }
 
 /**
@@ -349,8 +351,9 @@ fun ParagraphScreen(
     // 删除对话框是否显示
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    // 多选状态选中的段落编号
-    val selectedParagraphIds = remember { mutableListOf<Long>() }
+    // 多选状态
+    var isMutiChoice by remember { mutableStateOf(false) }
+    val selectedIds = remember { mutableStateSetOf<Long>() }
 
     /**
      * 执行段落操作
@@ -415,10 +418,15 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Delete -> {
-                if (selectedParagraphIds.isEmpty()) {
-                    selectedParagraphIds.add(it.model.paragraph.paragraphId)
+                if (selectedIds.isEmpty()) {
+                    selectedIds.add(it.model.paragraph.paragraphId)
                 }
                 showDeleteDialog = true
+            }
+
+            is ParagraphAction.MutiChoice -> {
+                selectedIds.add(it.model.paragraph.paragraphId)
+                isMutiChoice = true
             }
         }
     }
@@ -429,9 +437,12 @@ fun ParagraphScreen(
     val readModeHasFilter = mode.isRead && filter.hasFilter
     val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
     NavBackHandler(
-        enabled = readModeHasFilter || writeModeIsModifying
+        enabled = isMutiChoice || readModeHasFilter || writeModeIsModifying
     ) {
-        if (readModeHasFilter) {
+        if (isMutiChoice) {
+            isMutiChoice = false
+            selectedIds.clear()
+        } else if (readModeHasFilter) {
             paragraphViewModel.setFilter(ParagraphFilter())
         } else if (writeModeIsModifying) {
             modifyingTargetId = null
@@ -603,6 +614,8 @@ fun ParagraphScreen(
                                 ),
                                 flashParagraphId = flashParagraphId,
                                 onFlashFinished = { flashParagraphId = null },
+                                isMutiChoice = isMutiChoice,
+                                selectedIds = selectedIds,
                                 revealedParagraphIds = revealedParagraphIds,
                                 highlightKeywords = highlightKeywords,
                                 onRevealContent = { paragraphId ->
@@ -662,6 +675,8 @@ fun ParagraphScreen(
                                 ),
                                 flashParagraphId = flashParagraphId,
                                 onFlashFinished = { flashParagraphId = null },
+                                isMutiChoice = isMutiChoice,
+                                selectedIds = selectedIds,
                                 revealedParagraphIds = revealedParagraphIds,
                                 onRevealContent = { paragraphId ->
                                     revealedParagraphIds += paragraphId
@@ -684,10 +699,10 @@ fun ParagraphScreen(
             message = stringResource(R.string.delete_paragraph_dialog_message),
             onConfirm = {
                 paragraphViewModel.deleteParagraph(
-                    ids = selectedParagraphIds.toList(),    // 复制一个列表，避免清空选择时列表变为空而无法删除
+                    ids = selectedIds.toSet(),  // 复制一份，防止被
                     context = context
                 )
-                selectedParagraphIds.clear()    // 清空选择
+                selectedIds.clear()
                 snackMessage = deleteMessage
             }
         )

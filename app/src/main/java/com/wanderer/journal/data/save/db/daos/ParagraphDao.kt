@@ -569,7 +569,7 @@ interface ParagraphDao {
      * @param ids 段落编号
      */
     @Query("DELETE FROM paragraphs WHERE paragraphId IN (:ids)")
-    fun deleteParagraphById(ids: List<Long>)
+    fun deleteParagraphById(ids: Set<Long>)
 
     /**
      * 删除某个日期段的段落。

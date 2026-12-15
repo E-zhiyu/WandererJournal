@@ -70,7 +70,7 @@ interface MediaDao {
      * @return 段落编号对应的段落所包含的媒体文件的 [Uri]
      */
     @Query("SELECT fileUri FROM medias WHERE parentParagraphId IN (:ids)")
-    fun getMediaUriByParagraphId(ids: List<Long>): List<Uri>
+    fun getMediaUriByParagraphId(ids: Set<Long>): List<Uri>
 
     /**
      * 获取数据库中所有媒体文件

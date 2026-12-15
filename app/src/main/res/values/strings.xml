@@ -344,6 +344,7 @@
     <string name="location_service_disabled">请开启定位服务</string>
     <string name="location_service_unavailable">位置服务初始化异常</string>
     <string name="camera_not_granted_message">请授予相机权限后拍照。</string>
+    <string name="mutichoice">多选</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

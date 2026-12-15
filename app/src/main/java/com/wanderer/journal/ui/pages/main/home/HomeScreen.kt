@@ -101,10 +101,8 @@ fun HomeScreen(
                 .padding(top = innerPadding.calculateTopPadding())
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Interval.SidePadding, vertical = 5.dp),
+                .padding(horizontal = Interval.SidePadding, vertical = Interval.DefaultPadding),
         ) {
-            Spacer(Modifier.height(5.dp))
-
             // 随机提示卡片
             PressableCard(
                 onClick = { _ -> vm.nextTip(tipsArray + xiaomiTips) },
