@@ -447,7 +447,7 @@ public class SharePreviewActivity extends AppCompatActivity {
         dialog.setCancelable(false);    //不可取消
 
         List<String> jsonList = formatToJson();
-        HtmlHelperKt.generateImage(
+        HtmlHelperKt.generateWebViewImage(
                 jsonList,
                 SharePreviewActivity.this,
                 new ImageGenerateListener() {

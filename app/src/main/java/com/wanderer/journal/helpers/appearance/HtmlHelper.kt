@@ -105,14 +105,14 @@ interface ImageGenerateListener {
 }
 
 /**
- * 生成图片
+ * 通过 [WebView] 生成图片
  *
  * @param jsonData 分好段的 JSON 字符串列表
  * @param context  上下文
  * @param listener 图片生成状态监听器
  */
 @SuppressLint("SetJavaScriptEnabled")
-fun generateImage(
+fun generateWebViewImage(
     jsonData: List<String>,
     context: Context,
     listener: ImageGenerateListener

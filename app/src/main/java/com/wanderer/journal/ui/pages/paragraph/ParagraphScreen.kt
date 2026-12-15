@@ -80,8 +80,14 @@ import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.viewmodels.DiaryDraftViewModel
+import com.wanderer.journal.data.save.store.viewmodels.DiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryDraftViewModel
+import com.wanderer.journal.data.save.store.viewmodels.dsDiaryShareViewModel
+import com.wanderer.journal.data.save.store.viewmodels.toJson
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.helpers.appearance.AndroidBridge
+import com.wanderer.journal.helpers.appearance.ImageGenerateListener
+import com.wanderer.journal.helpers.appearance.generateWebViewImage
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
@@ -142,6 +148,7 @@ fun ParagraphScreen(
     onRoleSearchKeywordChange: (String) -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
     draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),
+    shareViewModel: DiaryShareViewModel = dsDiaryShareViewModel(),
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -150,6 +157,9 @@ fun ParagraphScreen(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboard.current
+
+    // 分享设置项
+    val shareSettings by shareViewModel.diaryShare.collectAsStateWithLifecycle()
 
     /**
      * 打开全屏大图。
@@ -415,7 +425,40 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Share -> {
-                // TODO:分享
+                // 没有选中任何一个段落时，将该段落设置为选中
+                if (selectedIds.isEmpty()) {
+                    selectedIds.add(it.model.paragraph.paragraphId)
+                }
+
+                // 获取所有选中的段落
+                val selectedParagraphs = paragraphs
+                    .filter { paragraph -> selectedIds.contains(paragraph.paragraph.paragraphId) }
+
+                // 将段落内容序列化为 JSON
+                val jsonList = selectedParagraphs.toJson(shareSettings)
+
+                // 生成图片
+                generateWebViewImage(
+                    jsonData = jsonList,
+                    context = context,
+                    listener = object : ImageGenerateListener {
+                        override fun onLoadingStart() {
+                            // TODO:
+                        }
+
+                        override fun onLoading(current: Int, total: Int) {
+                            // TODO:
+                        }
+
+                        override fun onDomFinished(bridge: AndroidBridge, total: Int) {
+                            // TODO:
+                        }
+
+                        override fun onError(message: String) {
+                            // TODO:
+                        }
+                    }
+                )
             }
 
             is ParagraphAction.Delete -> {
