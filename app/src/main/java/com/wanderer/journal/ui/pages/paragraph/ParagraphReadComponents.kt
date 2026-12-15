@@ -376,7 +376,7 @@ private fun ParagraphSearchField(
                 onKeywordChange(it.text)
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = stringResource(R.string.diary_read_search_hint),
+            placeholder = stringResource(R.string.paragraph_search_hint),
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
             },
