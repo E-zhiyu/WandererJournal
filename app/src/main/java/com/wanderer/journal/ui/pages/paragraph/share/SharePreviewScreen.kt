@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.share
+package com.wanderer.journal.ui.pages.paragraph.share
 
 import androidx.compose.runtime.Composable
 
