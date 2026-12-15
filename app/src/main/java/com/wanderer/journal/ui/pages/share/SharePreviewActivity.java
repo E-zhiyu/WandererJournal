@@ -495,7 +495,7 @@ public class SharePreviewActivity extends AppCompatActivity {
                                     }
 
                                     //生成完图片后，彻底销毁内存中的 WebView 防止内存泄漏
-                                    new Handler(Looper.getMainLooper()).post(bridge::destroyWebView);
+//                                    new Handler(Looper.getMainLooper()).post(bridge::destroyWebView);
 
                                     return Completable.complete();
                                 })

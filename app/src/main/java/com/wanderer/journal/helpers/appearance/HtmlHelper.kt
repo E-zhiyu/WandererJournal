@@ -13,6 +13,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * JS 交互桥梁
@@ -66,7 +68,7 @@ class AndroidBridge(
     /**
      * 销毁 WebView
      */
-    fun destroyWebView() {
+    suspend fun destroyWebView() = withContext(Dispatchers.Main) {
         backgroundWebView.let {
             it.loadUrl("about:blank")
             it.clearHistory()

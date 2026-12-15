@@ -95,11 +95,9 @@ data class MediaDetail(
  * 后台测绘并将 WebView 转换为全量长图
  *
  * 注意：WebView 的 measure/layout/draw 必须在主线程调用，
- * 调用方需保证在主线程（或本方法内切回 Main）。
+ * 调用方需保证在主线程。
  */
-suspend fun captureWebView(webView: WebView?): Bitmap? = withContext(Dispatchers.Main) {
-    webView ?: return@withContext null
-
+suspend fun captureWebView(webView: WebView): Bitmap? = withContext(Dispatchers.Main) {
     try {
         val context = webView.context
         val screenWidthPx = AppearanceHelper.getScreenWidth(context)

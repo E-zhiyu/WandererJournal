@@ -88,6 +88,8 @@ import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.appearance.AndroidBridge
 import com.wanderer.journal.helpers.appearance.ImageGenerateListener
 import com.wanderer.journal.helpers.appearance.generateWebViewImage
+import com.wanderer.journal.helpers.file.captureWebView
+import com.wanderer.journal.helpers.file.saveBitmapToFile
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
@@ -451,7 +453,16 @@ fun ParagraphScreen(
                         }
 
                         override fun onDomFinished(bridge: AndroidBridge, total: Int) {
-                            // TODO:
+                            scope.launch {
+                                val bitmap = captureWebView(bridge.backgroundWebView)
+                                val imageFile = bitmap?.let { b ->
+                                    val file = saveBitmapToFile(context,b)
+                                    b.recycle() // 回收 Bitmap
+                                    return@let file
+                                }
+                                snackMessage = imageFile?.path
+                                bridge.destroyWebView() // 销毁 WebView
+                            }
                         }
 
                         override fun onError(message: String) {
