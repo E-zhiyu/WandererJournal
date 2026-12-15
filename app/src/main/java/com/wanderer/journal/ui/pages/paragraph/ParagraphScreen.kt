@@ -346,8 +346,11 @@ fun ParagraphScreen(
         }
     }
 
-    // 删除段落对话框是否显示
-    var deleteTarget by remember { mutableStateOf<ParagraphUnionModel?>(null) }
+    // 删除对话框是否显示
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // 多选状态选中的段落编号
+    val selectedParagraphIds = remember { mutableListOf<Long>() }
 
     /**
      * 执行段落操作
@@ -412,7 +415,10 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Delete -> {
-                deleteTarget = it.model
+                if (selectedParagraphIds.isEmpty()) {
+                    selectedParagraphIds.add(it.model.paragraph.paragraphId)
+                }
+                showDeleteDialog = true
             }
         }
     }
@@ -671,13 +677,17 @@ fun ParagraphScreen(
     }
 
     // 段落删除对话框
-    deleteTarget?.let {
+    if (showDeleteDialog) {
         MessageDialog(
-            onDismiss = { deleteTarget = null },
+            onDismiss = { showDeleteDialog = false },
             title = stringResource(R.string.delete_paragraph),
             message = stringResource(R.string.delete_paragraph_dialog_message),
             onConfirm = {
-                paragraphViewModel.deleteParagraph(paragraph = it, context = context)
+                paragraphViewModel.deleteParagraph(
+                    ids = selectedParagraphIds.toList(),    // 复制一个列表，避免清空选择时列表变为空而无法删除
+                    context = context
+                )
+                selectedParagraphIds.clear()    // 清空选择
                 snackMessage = deleteMessage
             }
         )

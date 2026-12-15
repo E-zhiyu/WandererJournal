@@ -183,16 +183,19 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
     /**
      * 删除段落
      *
-     * @param paragraph 需要删除的段落的显示模型
+     * @param ids 需要删除的段落的显示模型
      * @param context 上下文
      */
-    fun deleteParagraph(paragraph: ParagraphUnionModel, context: Context) {
+    fun deleteParagraph(ids: List<Long>, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
+            // 获取所有需要删除的媒体 Uri
+            val mediaUris = db.mediaDao().getMediaUriByParagraphId(ids)
+
             // 删除数据库记录
-            db.paragraphDao().deleteParagraphById(paragraph.paragraph.paragraphId)
+            db.paragraphDao().deleteParagraphById(ids)
 
             // 删除媒体文件
-            for ([_, fileUri] in paragraph.mediaList) {
+            for (fileUri in mediaUris) {
                 deleteFile(uri = fileUri, context = context)
             }
         }

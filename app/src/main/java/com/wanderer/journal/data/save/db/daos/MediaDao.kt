@@ -64,6 +64,15 @@ interface MediaDao {
     fun getMediaUriByDiaryId(id: Long): List<Uri>
 
     /**
+     * 通过段落编号获取媒体文件的 [Uri]
+     *
+     * @param ids 段落编号
+     * @return 段落编号对应的段落所包含的媒体文件的 [Uri]
+     */
+    @Query("SELECT fileUri FROM medias WHERE parentParagraphId IN (:ids)")
+    fun getMediaUriByParagraphId(ids: List<Long>): List<Uri>
+
+    /**
      * 获取数据库中所有媒体文件
      */
     @Query("SELECT * FROM medias WHERE fileUri IS NOT NULL")

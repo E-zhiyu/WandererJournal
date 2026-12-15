@@ -566,10 +566,10 @@ interface ParagraphDao {
     /**
      * 通过段落编号删除段落
      *
-     * @param id 段落编号
+     * @param ids 段落编号
      */
-    @Query("DELETE FROM paragraphs WHERE paragraphId = :id")
-    fun deleteParagraphById(id: Long)
+    @Query("DELETE FROM paragraphs WHERE paragraphId IN (:ids)")
+    fun deleteParagraphById(ids: List<Long>)
 
     /**
      * 删除某个日期段的段落。
