@@ -39,8 +39,10 @@ import com.wanderer.journal.databinding.ActivitySharePreviewBinding;
 import com.wanderer.journal.databinding.ViewHolderSeparatorTextChipBinding;
 import com.wanderer.journal.helpers.ExceptionHelper;
 import com.wanderer.journal.helpers.LocationHelper;
+import com.wanderer.journal.helpers.appearance.AndroidBridge;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
-import com.wanderer.journal.helpers.appearance.HtmlHelper;
+import com.wanderer.journal.helpers.appearance.HtmlHelperKt;
+import com.wanderer.journal.helpers.appearance.ImageGenerateListener;
 import com.wanderer.journal.helpers.file.FileHelper;
 import com.wanderer.journal.helpers.file.MediaHelper;
 import com.wanderer.journal.helpers.text.TextHelper;
@@ -66,7 +68,6 @@ public class SharePreviewActivity extends AppCompatActivity {
     private Bundle initBundle = null;               //传递初始化数据的数据包
     private final CompositeDisposable disposable = new CompositeDisposable();   //多线程任务订阅队列
     private ParagraphListAdapter adapter;           //段落列表适配器
-    private final HtmlHelper htmlHelper = new HtmlHelper(); // HTML 网页生成器
 
     private interface ImageGeneratedListener {
         /**
@@ -109,7 +110,7 @@ public class SharePreviewActivity extends AppCompatActivity {
         super.onDestroy();
 
         //取消图片生成
-        htmlHelper.cancelGenerateImage();
+//        htmlHelper.cancelGenerateImage();
 
         //清空临时媒体目录
         FileHelper.clearMediaTempDir(this);
@@ -345,7 +346,7 @@ public class SharePreviewActivity extends AppCompatActivity {
                         int mediaIndex = 0;
                         for (MediaEntity media : mediaList) {
                             builder.append("\"");
-                            builder.append(media.getFileUri().toString());
+                            builder.append(media.getFileUri());
                             builder.append("\"");
 
                             if (mediaIndex < mediaList.size() - 1) {
@@ -439,17 +440,17 @@ public class SharePreviewActivity extends AppCompatActivity {
                 .setTitle("分享日记")
                 .setNegativeButton("取消", (dialogInterface, i) -> {
                     disposable.clear();
-                    htmlHelper.cancelGenerateImage();
+//                    htmlHelper.cancelGenerateImage();
                     Toast.makeText(this, "已取消图片生成", Toast.LENGTH_SHORT).show();
                 })
                 .show();
         dialog.setCancelable(false);    //不可取消
 
         List<String> jsonList = formatToJson();
-        htmlHelper.generateImage(
+        HtmlHelperKt.generateImage(
                 jsonList,
                 SharePreviewActivity.this,
-                new HtmlHelper.ImageGenerateListener() {
+                new ImageGenerateListener() {
                     @Override
                     public void onLoadingStart() {
                         Log.d(LogTags.SHARE_PREVIEW_ACTIVITY.n(), "开始加载WebView");
@@ -462,7 +463,7 @@ public class SharePreviewActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onDomFinished(HtmlHelper.AndroidBridge bridge, int total) {
+                    public void onDomFinished(@NonNull AndroidBridge bridge, int total) {
                         builder.updateProgress(total, total, "正在保存图片……");
 
                         //创建截屏任务
@@ -514,7 +515,7 @@ public class SharePreviewActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onError(String message) {
+                    public void onError(@NonNull String message) {
                         Log.e(LogTags.SHARE_PREVIEW_ACTIVITY.n(), message);
                         dialog.dismiss();
                         Toast.makeText(SharePreviewActivity.this, message, Toast.LENGTH_SHORT).show();
