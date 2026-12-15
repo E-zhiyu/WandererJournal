@@ -26,10 +26,10 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.MarkdownState
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
-import com.wanderer.journal.helpers.permission.PermissionRequest
-import com.wanderer.journal.helpers.permission.requestAutoStartPermission
-import com.wanderer.journal.helpers.permission.requestLocationPermission
-import com.wanderer.journal.helpers.permission.requestPermission
+import com.wanderer.journal.helpers.PermissionRequest
+import com.wanderer.journal.helpers.requestAutoStartPermission
+import com.wanderer.journal.helpers.requestLocationPermission
+import com.wanderer.journal.helpers.requestPermission
 import kotlinx.coroutines.launch
 
 /**

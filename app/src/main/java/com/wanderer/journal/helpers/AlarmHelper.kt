@@ -1,4 +1,4 @@
-package com.wanderer.journal.helpers.time
+package com.wanderer.journal.helpers
 
 import android.app.AlarmManager
 import android.app.PendingIntent

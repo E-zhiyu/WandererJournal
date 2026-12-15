@@ -40,10 +40,10 @@ import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.helpers.permission.PermissionDoNotShowAgainEvent
-import com.wanderer.journal.helpers.permission.PermissionRequest
-import com.wanderer.journal.helpers.permission.isAutoStartDefined
-import com.wanderer.journal.helpers.permission.requestAutoStartPermission
+import com.wanderer.journal.helpers.PermissionDoNotShowAgainEvent
+import com.wanderer.journal.helpers.PermissionRequest
+import com.wanderer.journal.helpers.isAutoStartDefined
+import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.pages.main.settings.SettingClickableItem

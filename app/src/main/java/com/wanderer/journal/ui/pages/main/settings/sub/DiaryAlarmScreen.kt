@@ -41,9 +41,9 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.data.save.store.viewmodels.DiaryAlarmViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
-import com.wanderer.journal.helpers.permission.PermissionRequest
-import com.wanderer.journal.helpers.permission.isAutoStartDefined
-import com.wanderer.journal.helpers.time.AlarmHelper
+import com.wanderer.journal.helpers.PermissionRequest
+import com.wanderer.journal.helpers.isAutoStartDefined
+import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.pages.main.settings.SettingCategoryTitle

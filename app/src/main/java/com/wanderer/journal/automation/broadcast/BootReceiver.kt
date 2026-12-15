@@ -6,7 +6,7 @@ import android.content.Intent
 import android.util.Log
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.store.diaryAlarmStore
-import com.wanderer.journal.helpers.time.AlarmHelper
+import com.wanderer.journal.helpers.AlarmHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

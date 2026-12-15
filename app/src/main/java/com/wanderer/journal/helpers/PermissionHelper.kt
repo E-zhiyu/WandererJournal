@@ -1,4 +1,4 @@
-package com.wanderer.journal.helpers.permission
+package com.wanderer.journal.helpers
 
 import android.app.Activity
 import android.content.ComponentName

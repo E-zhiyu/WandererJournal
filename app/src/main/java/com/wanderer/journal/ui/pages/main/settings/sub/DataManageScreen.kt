@@ -46,7 +46,7 @@ import com.wanderer.journal.helpers.file.getReadablePathFromSafUri
 import com.wanderer.journal.helpers.file.rememberCreateDocumentLauncherManual
 import com.wanderer.journal.helpers.file.rememberDocumentLauncher
 import com.wanderer.journal.helpers.file.rememberDocumentTreeLauncher
-import com.wanderer.journal.helpers.permission.PermissionRequest
+import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.ui.components.ComposeCheckedTextView
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold

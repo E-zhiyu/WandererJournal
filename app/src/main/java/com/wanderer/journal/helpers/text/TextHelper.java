@@ -5,7 +5,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.Annotation;
-import android.text.Editable;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -21,12 +20,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
 import com.wanderer.journal.R;
-import com.wanderer.journal.auxiliary.interfaces.EditableFlattenListener;
 import com.wanderer.journal.auxiliary.interfaces.RichTextRule;
-
-import net.sourceforge.pinyin4j.PinyinHelper;
-
-import org.jetbrains.annotations.Contract;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -87,30 +81,6 @@ public class TextHelper {
             }
         }
         return roman.toString();
-    }
-
-    /**
-     * 获取某个字符串的首字母
-     *
-     * @param str 需要获取首字母的字符串
-     * @return 若以汉字开头，获取拼音首字母，若以字母开头，获取该字母
-     */
-    public static String getPinyinFirstLetter(String str) {
-        if (str == null || str.isEmpty()) return "#";
-
-        char firstChar = str.charAt(0);
-
-        // 如果是英文字母，直接返回大写
-        if (firstChar >= 'A' && firstChar <= 'Z') return String.valueOf(firstChar);
-        if (firstChar >= 'a' && firstChar <= 'z') return String.valueOf((char) (firstChar - 32));
-
-        // 如果是汉字，取拼音首字母
-        String[] pinyinArray = PinyinHelper.toHanyuPinyinStringArray(firstChar);
-        if (pinyinArray != null && pinyinArray.length > 0) {
-            return String.valueOf(pinyinArray[0].charAt(0)).toUpperCase();
-        }
-
-        return "#";
     }
 
     /**
@@ -242,37 +212,6 @@ public class TextHelper {
     }
 
     /**
-     * 将{@link Editable}中的{@link Annotation}对象扁平化
-     *
-     * @param editable {@link Editable}对象
-     * @return 扁平化后的字符串
-     */
-    @NonNull
-    @Contract(pure = true)
-    public static String flattenEditable(@Nullable Editable editable, EditableFlattenListener listener) {
-        if (editable == null || editable.toString().isEmpty()) return "";
-
-        //获取 Annotation 并扁平化
-        SpannableStringBuilder builder = new SpannableStringBuilder(editable);
-        Annotation[] annotations = builder.getSpans(0, builder.length(), Annotation.class);
-        for (Annotation annotation : annotations) {
-            //获取 annotation 的起止位置
-            int start = builder.getSpanStart(annotation);
-            int end = builder.getSpanEnd(annotation);
-            if (start == -1 || end == -1) continue;
-
-            //生成扁平化文本
-            String raw = builder.subSequence(start, end).toString();
-            String flattenedText = listener.getFlattenedText(annotation, raw);
-
-            //添加到 builder 中
-            builder.replace(start, end, flattenedText);
-        }
-
-        return builder.toString();
-    }
-
-    /**
      * 将普通文本立体化
      *
      * @param context             上下文
@@ -345,64 +284,6 @@ public class TextHelper {
         }
 
         return renderHighLightedText(highlightedKeywords, builder, context);
-    }
-
-    /**
-     * 直接将{@link Editable}中的内容富文本化，并且保持原有的富文本不被冲刷掉
-     *
-     * @param context  上下文
-     * @param editable 需要富文本化的{@link Editable}对象
-     * @param rules    富文本化的规则
-     */
-    @NonNull
-    public static CharSequence hierarchicFromEditable(Context context, Editable editable, RichTextRule... rules) {
-        if (editable == null || rules == null || rules.length == 0) return "";
-
-        int cursor = 0;
-        SpannableStringBuilder result = new SpannableStringBuilder(editable);
-        while (cursor < result.length()) {
-            String currentText = result.toString();
-            MatchResultSnapshot closestMatch = null;
-
-            // 遍历所有注册的规则，寻找当前光标后最先出现的暗号
-            for (RichTextRule rule : rules) {
-                Matcher matcher = rule.getPattern().matcher(currentText);
-                if (matcher.find(cursor)) {
-                    if (closestMatch == null || matcher.start() < closestMatch.start) {
-                        closestMatch = new MatchResultSnapshot(matcher.start(), matcher.end(), rule, matcher);
-                    }
-                }
-            }
-
-            // 如果后面没有暗号了，直接收工
-            if (closestMatch == null) {
-                break;
-            }
-
-            // 命中规则，开始原位金蝉脱壳
-            RichTextRule matchedRule = closestMatch.rule;
-            Matcher matchedMatcher = closestMatch.matcher;
-
-            String displayText = matchedRule.getDisplayText(matchedMatcher);
-            String clickData = String.valueOf(matchedRule.getTextTagData(matchedMatcher));
-
-            // 生成带圆角和 Annotation 的 SpannableString
-            SpannableString richTag = createTextTag(
-                    context,
-                    null,
-                    displayText,
-                    matchedRule.getKey(),
-                    clickData
-            );
-
-            // 直接在输入框的缓冲区里，用立体标签把扁平暗号给“顶替”掉
-            result.replace(closestMatch.start, closestMatch.end, richTag);
-
-            // 光标强行推进到新插入的富文本标签末尾
-            cursor = closestMatch.start + richTag.length();
-        }
-
-        return result;
     }
 
     /**

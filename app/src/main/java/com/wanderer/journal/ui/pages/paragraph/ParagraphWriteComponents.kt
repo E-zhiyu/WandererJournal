@@ -103,7 +103,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
-import com.wanderer.journal.helpers.permission.requestPermission
+import com.wanderer.journal.helpers.requestPermission
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman

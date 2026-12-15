@@ -15,7 +15,6 @@ import androidx.core.net.toUri
 import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.store.updateStore
-import com.wanderer.journal.helpers.permission.requestPermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
