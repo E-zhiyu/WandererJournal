@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.navigation
+package com.wanderer.journal.ui.navigation.back
 
 import android.content.Context
 import android.os.Build
@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.scene.SceneStrategy
+import com.wanderer.journal.ui.navigation.NavTransitions
+import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_DURATION
 import kotlinx.coroutines.launch
 
 /** 松手后向手势对侧飞出的时长 */
@@ -72,7 +74,7 @@ val LocalAnimatedExit = compositionLocalOf { {} }
  *    带上 [com.wanderer.journal.auxiliary.classes.Radius.XLarge] 的圆角，露出上一级界面；
  * 2. 手指上下移动时锚点跟随手指，缩小的界面呈现出跟随手指 Y 轴的观感；
  * 3. 松手返回时，缩小的界面向手势的另一侧快速平移飞出，随后完成返回；
- *    若这一层是以**共享元素**入场的（见 [SharedElementTransition]），改为继续缩小、
+ *    若这一层是以**共享元素**入场的（见 [com.wanderer.journal.ui.navigation.SharedElementTransition]），改为继续缩小、
  *    平移回到它在上一级界面里的那块矩形，落点跟着翻页走；
  * 4. 露出的上一级界面盖着一层黑色遮罩：手势阶段随返回进度变淡，
  *    松手飞出时继续平滑淡到完全透明，上一级界面是「慢慢变亮」的；

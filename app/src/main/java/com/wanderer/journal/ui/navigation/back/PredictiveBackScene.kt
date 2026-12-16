@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.navigation
+package com.wanderer.journal.ui.navigation.back
 
 import androidx.activity.BackEventCompat
 import androidx.compose.animation.core.Animatable
@@ -44,6 +44,11 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
+import com.wanderer.journal.ui.navigation.NavTransitions
+import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_DURATION
+import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.navigation.declaredSharedElement
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.max

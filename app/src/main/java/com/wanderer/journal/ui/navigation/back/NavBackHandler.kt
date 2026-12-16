@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.navigation
+package com.wanderer.journal.ui.navigation.back
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable

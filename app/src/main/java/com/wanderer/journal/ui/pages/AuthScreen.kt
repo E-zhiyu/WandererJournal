@@ -3,7 +3,7 @@ package com.wanderer.journal.ui.pages
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
-import com.wanderer.journal.ui.navigation.NavBackHandler
+import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable

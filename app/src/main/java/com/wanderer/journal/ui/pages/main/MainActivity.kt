@@ -76,13 +76,13 @@ import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.NavBackHandler
-import com.wanderer.journal.ui.navigation.PredictiveBackHost
+import com.wanderer.journal.ui.navigation.back.NavBackHandler
+import com.wanderer.journal.ui.navigation.back.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.push
-import com.wanderer.journal.ui.navigation.rememberAnimatedExit
-import com.wanderer.journal.ui.navigation.rememberAnimatedNavigateBack
+import com.wanderer.journal.ui.navigation.back.rememberAnimatedExit
+import com.wanderer.journal.ui.navigation.back.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
 import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
