@@ -57,7 +57,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
-import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu

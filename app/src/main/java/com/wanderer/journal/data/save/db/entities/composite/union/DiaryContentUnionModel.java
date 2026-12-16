@@ -1,4 +1,4 @@
-package com.wanderer.journal.data.save.db.entities.composite.ui;
+package com.wanderer.journal.data.save.db.entities.composite.union;
 
 import androidx.room.Embedded;
 

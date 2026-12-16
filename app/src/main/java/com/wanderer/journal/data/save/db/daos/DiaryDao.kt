@@ -9,7 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.auxiliary.classes.DiaryLength
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
-import com.wanderer.journal.data.save.db.entities.composite.ui.DiaryContentUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
 import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow

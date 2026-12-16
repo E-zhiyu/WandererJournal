@@ -62,9 +62,6 @@
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity" />
         <activity
-            android:name=".ui.pages.share.SharePreviewActivity"
-            android:exported="false" />
-        <activity
             android:name=".ui.pages.role.RoleListActivity"
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity"
