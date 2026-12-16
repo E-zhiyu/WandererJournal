@@ -7,7 +7,7 @@ import com.wanderer.journal.data.save.db.DiaryDb;
 import com.wanderer.journal.data.save.db.daos.RoleDao;
 import com.wanderer.journal.data.save.db.entities.RoleEntity;
 import com.wanderer.journal.data.save.db.entities.composite.ui.RoleUiModel;
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleEntityUnionModel;
+import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,7 +51,7 @@ public class RoleService {
                     }
 
                     //通过关系远近进行分组
-                    Map<Integer, List<RoleEntityUnionModel>> groupedMap = rawList.stream()
+                    Map<Integer, List<RoleWithAliaUnionModel>> groupedMap = rawList.stream()
                             .collect(Collectors.groupingBy(
                                     model -> model.getRole().getRelationship(),
                                     LinkedHashMap::new,
@@ -59,7 +59,7 @@ public class RoleService {
                             ));
 
                     //循环插入分隔符和 Item
-                    for (Map.Entry<Integer, List<RoleEntityUnionModel>> entry : groupedMap.entrySet()) {
+                    for (Map.Entry<Integer, List<RoleWithAliaUnionModel>> entry : groupedMap.entrySet()) {
                         String separatorText = relations[entry.getKey()].getTitle();
                         resultList.add(new RoleUiModel.Separator(separatorText));
 

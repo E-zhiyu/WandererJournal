@@ -8,7 +8,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity;
 
 import java.util.List;
 
-public class RoleEntityUnionModel {
+public class RoleWithAliaUnionModel {
     @Embedded
     private RoleEntity role;
     @Relation(
@@ -18,7 +18,7 @@ public class RoleEntityUnionModel {
     )
     private List<RoleAliaEntity> roleAliaList;
 
-    public RoleEntityUnionModel(RoleEntity role, List<RoleAliaEntity> roleAliaList) {
+    public RoleWithAliaUnionModel(RoleEntity role, List<RoleAliaEntity> roleAliaList) {
         this.role = role;
         this.roleAliaList = roleAliaList;
     }

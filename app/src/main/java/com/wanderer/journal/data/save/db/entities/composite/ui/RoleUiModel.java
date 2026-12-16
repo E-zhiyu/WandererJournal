@@ -1,13 +1,13 @@
 package com.wanderer.journal.data.save.db.entities.composite.ui;
 
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleEntityUnionModel;
+import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel;
 
 public class RoleUiModel {
     //角色项
     public static class Item extends RoleUiModel {
-        public final RoleEntityUnionModel model;
+        public final RoleWithAliaUnionModel model;
 
-        public Item(RoleEntityUnionModel model) {
+        public Item(RoleWithAliaUnionModel model) {
             this.model = model;
         }
     }

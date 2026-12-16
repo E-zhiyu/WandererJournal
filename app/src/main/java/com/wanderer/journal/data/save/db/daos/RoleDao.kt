@@ -9,7 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.RoleAliaEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleEntityUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
@@ -46,7 +46,7 @@ interface RoleDao {
     fun getAllRoleWithSearchFlowable(
         safeKeyword: String,
         filterSearchKeyword: Int,
-    ): Flowable<List<RoleEntityUnionModel>>
+    ): Flowable<List<RoleWithAliaUnionModel>>
 
     /**
      * 通过角色名称、显示名称或别名搜索角色。
@@ -133,7 +133,7 @@ interface RoleDao {
      */
     @Transaction
     @Query("SELECT * FROM roles WHERE roleId = :id")
-    fun getRoleAndAliasSingleById(id: Long): Single<Optional<RoleEntityUnionModel>>
+    fun getRoleAndAliasSingleById(id: Long): Single<Optional<RoleWithAliaUnionModel>>
 
     /**
      * 判断某个角色 ID 是否在表中。
