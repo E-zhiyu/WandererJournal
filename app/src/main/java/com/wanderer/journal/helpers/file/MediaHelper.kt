@@ -149,72 +149,71 @@ suspend fun saveBitmapToFile(context: Context, bitmap: Bitmap): File? =
  *
  * @return 保存后的媒体文件的 content Uri
  */
-suspend fun saveMediaToGallery(context: Context, mediaUri: Uri?): Uri =
-    withContext(Dispatchers.IO) {
-        if (mediaUri?.path == null) {
-            throw RuntimeException("无法获取媒体文件路径")
-        }
+suspend fun saveMediaToGallery(context: Context, mediaUri: Uri?): Uri? = withContext(
+    Dispatchers.IO
+) {
+    if (mediaUri?.path == null) {
+        return@withContext null
+    }
 
-        val sourceFile = File(mediaUri.path!!)
-        if (!sourceFile.exists()) {
-            throw RuntimeException("媒体文件不存在")
-        }
+    val sourceFile = File(mediaUri.path!!)
+    if (!sourceFile.exists()) {
+        return@withContext null
+    }
 
-        val fileName = sourceFile.name
-        // 根据文件后缀获取 MimeType
-        val extension = MimeTypeMap.getFileExtensionFromUrl(mediaUri.toString())
-        val mimeType = MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension(extension.lowercase(Locale.ROOT))
-        val isVideo = mimeType?.startsWith("video") == true
+    // 根据文件后缀获取 MimeType
+    val mimeType = detectMimeType(context = context, uri = mediaUri)
+    val isVideo = mimeType.startsWith("video")
 
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-        }
+    val resolver = context.contentResolver
+    val fileName = sourceFile.name
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+    }
 
-        val collectionUri: Uri
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (isVideo) {
-                collectionUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                values.put(
-                    MediaStore.Video.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_MOVIES}/${context.packageName}"
-                )
-            } else {
-                collectionUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                values.put(
-                    MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/${context.packageName}"
-                )
-            }
-            values.put(MediaStore.MediaColumns.IS_PENDING, 1)
+    val collectionUri: Uri
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (isVideo) {
+            collectionUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            values.put(
+                MediaStore.Video.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_MOVIES}/${context.packageName}"
+            )
         } else {
-            val targetDir = if (isVideo) {
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
-            } else {
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-            }
-            val appDir = File(targetDir, context.packageName)
-            if (!appDir.exists() && !appDir.mkdirs()) {
-                throw RuntimeException("无法创建媒体文件保存目录")
-            }
-            val targetFile = File(appDir, fileName)
-            values.put(MediaStore.MediaColumns.DATA, targetFile.absolutePath)
-
-            collectionUri = if (isVideo) {
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            } else {
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            }
+            collectionUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            values.put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/${context.packageName}"
+            )
         }
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1)
+    } else {
+        val targetDir = if (isVideo) {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+        } else {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+        }
+        val appDir = File(targetDir, context.packageName)
+        if (!appDir.exists() && !appDir.mkdirs()) {
+            return@withContext null
+        }
+        val targetFile = File(appDir, fileName)
+        values.put(MediaStore.MediaColumns.DATA, targetFile.absolutePath)
 
-        val itemUri = resolver.insert(collectionUri, values)
-            ?: throw RuntimeException("无法获取保存后的媒体文件路径")
+        collectionUri = if (isVideo) {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+    }
 
+    val itemUri = resolver.insert(collectionUri, values)
+
+    itemUri?.let {
         try {
             FileInputStream(sourceFile).use { inputStream ->
-                resolver.openOutputStream(itemUri)?.use { outputStream ->
+                resolver.openOutputStream(it)?.use { outputStream ->
                     val buffer = ByteArray(4096)
                     var byteCount: Int
                     while (inputStream.read(buffer).also { byteCount = it } != -1) {
@@ -227,15 +226,16 @@ suspend fun saveMediaToGallery(context: Context, mediaUri: Uri?): Uri =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear()
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(itemUri, values, null, null)
+                resolver.update(it, values, null, null)
             }
-
-            itemUri
         } catch (e: IOException) {
-            resolver.delete(itemUri, null, null)
+            resolver.delete(it, null, null)
             throw e
         }
     }
+
+    itemUri
+}
 
 // ==================== HDR 检测 ====================
 

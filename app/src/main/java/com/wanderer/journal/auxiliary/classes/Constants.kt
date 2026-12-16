@@ -37,6 +37,7 @@ object Radius {
 object Interval {
     val ChipPadding = 2.dp      // Chip 的外边距
     val AdjacentPadding = 1.dp  // 相邻卡片的间距
+    val IconTextPadding = 8.dp  // 按钮中图标与文本的间距
     val DividerPadding = 8.dp   // 分隔线的外边距
     val DefaultPadding = 16.dp  // 默认的组件间距
     val SidePadding = 16.dp     // 默认的横向屏幕安全边距
@@ -50,7 +51,6 @@ object Size {
 
 // 时间 Formatter
 object CustomDateTimeFormatter {
-    @JvmField
     val Backup: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd(HHmmss)")
 
     @JvmField
@@ -64,10 +64,7 @@ object CustomDateTimeFormatter {
 
     @JvmField
     val DateTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-
-    @JvmField
     val DateTimeSecond: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
-
     val DateTimeMediaDetail: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE\tHH:mm")
 }

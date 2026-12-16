@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
@@ -20,22 +21,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.FileReader
 import java.io.FileWriter
-import java.io.InputStreamReader
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.util.Locale
-
-/**
- * 文本文件数据
- *
- * @property content        文本内容
- * @property lastModifyTime 最后编辑时间
- */
-data class TextFileData(
-    val content: String,
-    val lastModifyTime: LocalDateTime,
-)
 
 private const val BACKUP_FILE_NAME = "Wanderer Journal Backup"
 
@@ -87,6 +74,26 @@ private fun getAvailableFilename(targetDir: File, originName: String): String {
     return availableName
 }
 
+/**
+ * 通过 [Uri] 获取某个文件的 mineType
+ *
+ * @param context 上下文
+ * @param uri 需要获取 mineType 的文件的 [Uri]，支持 file 和 content 两种类型
+ */
+fun detectMimeType(context: Context, uri: Uri): String {
+    return when (uri.scheme) {
+        ContentResolver.SCHEME_CONTENT ->
+            context.contentResolver.getType(uri)
+
+        ContentResolver.SCHEME_FILE ->
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                MimeTypeMap.getFileExtensionFromUrl(uri.toString()).lowercase()
+            )
+
+        else -> null
+    } ?: "*/*"
+}
+
 // ==================== 分享 ====================
 
 /**
@@ -96,7 +103,9 @@ private fun getAvailableFilename(targetDir: File, originName: String): String {
  * 但此方法内没有耗时 IO，故整个方法就在调用方所在线程执行，
  * 不要在 IO 调度器里调用它（或者调用方切回 Main）。
  */
-suspend fun shareFile(context: Context, targetFile: File?, intentType: String) {
+suspend fun shareFile(context: Context, targetFile: File?, intentType: String) = withContext(
+    Dispatchers.Main
+) {
     if (targetFile == null || !targetFile.exists()) {
         Log.e(LogTags.FILE_HELPER.n(), "分享的文件不存在")
         throw RuntimeException("分享的文件不存在")
@@ -202,34 +211,6 @@ suspend fun copyFile(
 // ==================== 读取 ====================
 
 /**
- * 读取文件内容以及最后编辑时间
- */
-suspend fun readContentWithLastModifyTime(uri: Uri, context: Context): TextFileData =
-    withContext(Dispatchers.IO) {
-        val content = readContent(uri, context)
-        val lastModifyTime = LocalDateTime.ofInstant(
-            Instant.ofEpochMilli(getLastModifyTimeByUri(context, uri)),
-            ZoneId.systemDefault()
-        )
-        TextFileData(content, lastModifyTime)
-    }
-
-/**
- * 获取文本文件的总行数
- */
-suspend fun getLinesCount(uri: Uri, context: Context): Int = withContext(Dispatchers.IO) {
-    var lineCount = 0
-    context.contentResolver.openInputStream(uri)?.use { isStream ->
-        BufferedReader(InputStreamReader(isStream)).use { reader ->
-            while (reader.readLine() != null) {
-                lineCount++
-            }
-        }
-    }
-    lineCount
-}
-
-/**
  * 通过 Uri 获取文件大小，单位为 B
  */
 suspend fun getFileSizeByUri(context: Context?, uri: Uri?): Long = withContext(Dispatchers.IO) {
@@ -324,23 +305,6 @@ suspend fun getLastModifyTimeByUri(context: Context?, uri: Uri?): Long =
 
             else -> -1L
         }
-    }
-
-/**
- * 读取文本文件内容（Uri 版本）
- */
-suspend fun readContent(uri: Uri, context: Context): String =
-    withContext(Dispatchers.IO) {
-        val builder = StringBuilder()
-        context.contentResolver.openInputStream(uri)?.use { isStream ->
-            BufferedReader(InputStreamReader(isStream)).use { reader ->
-                var line: String?
-                while (reader.readLine().also { line = it } != null) {
-                    builder.append(line).append("\n")
-                }
-            }
-        }
-        builder.toString()
     }
 
 /**

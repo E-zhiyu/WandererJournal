@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,13 +35,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,6 +95,7 @@ import coil3.compose.AsyncImage
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
@@ -104,7 +110,10 @@ import com.wanderer.journal.helpers.appearance.ImageGenerateListener
 import com.wanderer.journal.helpers.appearance.generateWebViewImage
 import com.wanderer.journal.helpers.file.captureWebView
 import com.wanderer.journal.helpers.file.deleteFile
+import com.wanderer.journal.helpers.file.detectMimeType
 import com.wanderer.journal.helpers.file.saveBitmapToFile
+import com.wanderer.journal.helpers.file.saveMediaToGallery
+import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
@@ -768,15 +777,16 @@ fun ParagraphScreen(
     }
 
     // 分享 BottomSheet
-    shareImage?.let {
+    shareImage?.let { image ->
         ShareImageBottomSheet(
-            imageFile = it,
+            imageFile = image,
             onDismiss = {
                 scope.launch {
-                    deleteFile(uri = it.toUri(), context = context)
+                    deleteFile(uri = image.toUri(), context = context)
                     shareImage = null
                 }
-            }
+            },
+            showMessage = { snackMessage = it }
         )
     }
 
@@ -788,7 +798,7 @@ fun ParagraphScreen(
             message = stringResource(R.string.delete_paragraph_dialog_message),
             onConfirm = {
                 paragraphViewModel.deleteParagraph(
-                    ids = selectedIds.toSet(),  // 复制一份，防止被
+                    ids = selectedIds.toSet(),  // 复制一份，防止被后续的 clear 清空
                     context = context
                 )
                 selectedIds.clear()
@@ -883,11 +893,17 @@ fun ParagraphScreen(
 private fun ShareImageBottomSheet(
     imageFile: File,
     onDismiss: () -> Unit,
+    showMessage: (String?) -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
+
+    // 是否已保存
+    var isPictureSaved by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -917,7 +933,8 @@ private fun ShareImageBottomSheet(
                 contentDescription = stringResource(R.string.preview_of_media_file),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 80.dp),
+                    .padding(horizontal = 80.dp)
+                    .clip(RoundedCornerShape(Radius.Large)),
                 error = painterResource(R.drawable.outline_error_24),
             )
         }
@@ -927,29 +944,58 @@ private fun ShareImageBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Interval.DefaultPadding),
-            horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding)
+            horizontalArrangement = Arrangement.spacedBy(Interval.DefaultPadding)
         ) {
             Button(
                 modifier = Modifier.weight(1f),
                 onClick = {
-                    // TODO:分享
+                    val uri = imageFile.toUri()
+                    val mineType = detectMimeType(context = context, uri = uri)
+                    scope.launch {
+                        try {
+                            shareFile(
+                                context = context,
+                                targetFile = imageFile,
+                                intentType = mineType
+                            )
+                        } catch (e: Exception) {
+                            showMessage(e.message)
+                        }
+                    }
                 },
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.outline_share_24),
-                    contentDescription = null
-                )
+                Icon(imageVector = Icons.Default.Share, contentDescription = null)
+                Spacer(modifier = Modifier.width(Interval.IconTextPadding))
                 Text(text = stringResource(R.string.share))
             }
 
             OutlinedButton(
                 modifier = Modifier.weight(1f),
                 onClick = {
-                    // TODO:保存图片
+                    if (isPictureSaved) return@OutlinedButton
+
+                    val uri = imageFile.toUri()
+                    scope.launch {
+                        try {
+                            val savedUri = saveMediaToGallery(context = context, mediaUri = uri)
+                            if (savedUri != null) {
+                                isPictureSaved = true
+                            }
+                        } catch (e: Exception) {
+                            showMessage(e.message)
+                        }
+                    }
                 }
             ) {
-                Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
-                Text(text = stringResource(R.string.save_to_album))
+                if (!isPictureSaved) {
+                    Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
+                    Spacer(modifier = Modifier.width(Interval.IconTextPadding))
+                    Text(text = stringResource(R.string.save_to_album))
+                } else {
+                    Icon(imageVector = Icons.Default.Check, contentDescription = null)
+                    Spacer(modifier = Modifier.width(Interval.IconTextPadding))
+                    Text(text = stringResource(R.string.saved))
+                }
             }
         }
     }

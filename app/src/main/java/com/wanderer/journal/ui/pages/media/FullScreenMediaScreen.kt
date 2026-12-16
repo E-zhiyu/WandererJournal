@@ -3,7 +3,6 @@ package com.wanderer.journal.ui.pages.media
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.webkit.MimeTypeMap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,6 +58,7 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
+import com.wanderer.journal.helpers.file.detectMimeType
 import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
@@ -213,11 +213,8 @@ fun FullScreenMediaScreen(
                                                 val uri = uriStr.toUri()
                                                 val file =
                                                     File(uri.path ?: error("无法获取文件路径"))
-                                                val ext =
-                                                    MimeTypeMap.getFileExtensionFromUrl(uriStr)
-                                                val mime = MimeTypeMap.getSingleton()
-                                                    .getMimeTypeFromExtension(ext.lowercase())
-                                                shareFile(context, file, mime ?: "*/*")
+                                                val mime = detectMimeType(context, uri)
+                                                shareFile(context, file, mime)
                                             } catch (e: Exception) {
                                                 errorMessage = e.message ?: "分享失败"
                                             }

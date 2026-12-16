@@ -93,7 +93,7 @@ fun AboutScreen(
                     contentDescription = "App Icon",
                     modifier = Modifier
                         .size(72.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(Radius.Large))
                 )
             }
         }

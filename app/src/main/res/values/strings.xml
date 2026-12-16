@@ -346,6 +346,7 @@
     <string name="camera_not_granted_message">请授予相机权限后拍照。</string>
     <string name="mutichoice">多选</string>
     <string name="how_to_exit_muti_choice_message">返回可退出多选模式。</string>
+    <string name="saved">已保存</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>
