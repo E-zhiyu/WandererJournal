@@ -14,23 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 
 public class EmotionTagService {
-    /**
-     * 更新情绪标签与段落的引用关系
-     *
-     * @param emotionTagSelectMap 情绪标签选择信息
-     * @param paragraphId         待修改情绪标签的段落编号
-     * @param db                  数据库实例
-     */
-    public static Completable updateEmotionTagRef(Map<Long, Integer> emotionTagSelectMap, long paragraphId, DiaryDb db) {
-        return Completable.defer(() -> {
-            db.emotionTagDao().updateParagraphEmotionTagRef(emotionTagSelectMap, paragraphId);
-            return Completable.complete();
-        });
-    }
 
     /**
      * 获取带有分隔符的情绪标签
