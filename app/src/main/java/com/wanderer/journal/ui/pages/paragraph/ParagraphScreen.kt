@@ -17,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -33,18 +35,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,14 +79,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
@@ -89,11 +103,13 @@ import com.wanderer.journal.helpers.appearance.AndroidBridge
 import com.wanderer.journal.helpers.appearance.ImageGenerateListener
 import com.wanderer.journal.helpers.appearance.generateWebViewImage
 import com.wanderer.journal.helpers.file.captureWebView
+import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.file.saveBitmapToFile
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.navigation.NavBackHandler
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -101,6 +117,7 @@ import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -368,6 +385,9 @@ fun ParagraphScreen(
     var isMutiChoice by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateSetOf<Long>() }
 
+    // 分享段落的图片（控制分享对话框的显示和隐藏）
+    var shareImage by remember { mutableStateOf<File?>(null) }
+
     /**
      * 执行段落操作
      */
@@ -453,14 +473,14 @@ fun ParagraphScreen(
                         }
 
                         override fun onDomFinished(bridge: AndroidBridge, total: Int) {
+                            // TODO:弹出一个用于显示图片的 BottomSheet
                             scope.launch {
                                 val bitmap = captureWebView(bridge.backgroundWebView)
-                                val imageFile = bitmap?.let { b ->
-                                    val file = saveBitmapToFile(context,b)
+                                shareImage = bitmap?.let { b ->
+                                    val file = saveBitmapToFile(context, b)
                                     b.recycle() // 回收 Bitmap
                                     return@let file
                                 }
-                                snackMessage = imageFile?.path
                                 bridge.destroyWebView() // 销毁 WebView
                             }
                         }
@@ -747,6 +767,19 @@ fun ParagraphScreen(
         }
     }
 
+    // 分享 BottomSheet
+    shareImage?.let {
+        ShareImageBottomSheet(
+            imageFile = it,
+            onDismiss = {
+                scope.launch {
+                    deleteFile(uri = it.toUri(), context = context)
+                    shareImage = null
+                }
+            }
+        )
+    }
+
     // 段落删除对话框
     if (showDeleteDialog) {
         MessageDialog(
@@ -842,6 +875,83 @@ fun ParagraphScreen(
                     ?.let { scrollToParagraph(it) }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareImageBottomSheet(
+    imageFile: File,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        contentWindowInsets = { immersiveSheetContentWindowInsets() },
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        // 标题
+        Text(
+            text = stringResource(R.string.share_preview),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Interval.DefaultPadding),
+            textAlign = TextAlign.Center
+        )
+
+        // 图片预览
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 0.dp, max = 500.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            AsyncImage(
+                model = imageFile,
+                contentDescription = stringResource(R.string.preview_of_media_file),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 80.dp),
+                error = painterResource(R.drawable.outline_error_24),
+            )
+        }
+
+        // 操作按钮
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Interval.DefaultPadding),
+            horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding)
+        ) {
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    // TODO:分享
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.outline_share_24),
+                    contentDescription = null
+                )
+                Text(text = stringResource(R.string.share))
+            }
+
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    // TODO:保存图片
+                }
+            ) {
+                Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
+                Text(text = stringResource(R.string.save_to_album))
+            }
+        }
     }
 }
 

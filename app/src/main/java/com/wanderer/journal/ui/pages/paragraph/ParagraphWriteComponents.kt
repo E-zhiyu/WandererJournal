@@ -1352,7 +1352,6 @@ fun RoleSelectSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {

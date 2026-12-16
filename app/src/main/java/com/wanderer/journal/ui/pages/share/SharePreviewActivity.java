@@ -3,8 +3,6 @@ package com.wanderer.journal.ui.pages.share;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -478,39 +476,39 @@ public class SharePreviewActivity extends AppCompatActivity {
 
                         //多线程执行任务
                         disposable.add(captureTask
-                                .subscribeOn(AndroidSchedulers.mainThread())
-                                .flatMapCompletable(bitmap -> {
-                                    if (bitmap != null) {
-                                        //保存为文件并获取 Uri
-                                        File imageFile = MediaHelper.saveBitmapToFile(
-                                                SharePreviewActivity.this,
-                                                bitmap
-                                        );
-                                        bitmap.recycle(); //及时释放内存
+                                        .subscribeOn(AndroidSchedulers.mainThread())
+                                        .flatMapCompletable(bitmap -> {
+                                            if (bitmap != null) {
+                                                //保存为文件并获取 Uri
+                                                File imageFile = MediaHelper.saveBitmapToFile(
+                                                        SharePreviewActivity.this,
+                                                        bitmap
+                                                );
+                                                bitmap.recycle(); //及时释放内存
 
-                                        Log.i(LogTags.SHARE_PREVIEW_ACTIVITY.n(), "图片已生成，Path:" + imageFile);
-                                        listener.onImageGenerated(imageFile);
-                                    } else {
-                                        return Completable.error(new RuntimeException("图片生成失败：内存不足"));
-                                    }
+                                                Log.i(LogTags.SHARE_PREVIEW_ACTIVITY.n(), "图片已生成，Path:" + imageFile);
+                                                listener.onImageGenerated(imageFile);
+                                            } else {
+                                                return Completable.error(new RuntimeException("图片生成失败：内存不足"));
+                                            }
 
-                                    //生成完图片后，彻底销毁内存中的 WebView 防止内存泄漏
+                                            //生成完图片后，彻底销毁内存中的 WebView 防止内存泄漏
 //                                    new Handler(Looper.getMainLooper()).post(bridge::destroyWebView);
 
-                                    return Completable.complete();
-                                })
-                                .observeOn(AndroidSchedulers.mainThread())
-                                .subscribeOn(Schedulers.io())
-                                .subscribe(
-                                        dialog::dismiss,
-                                        e -> {
-                                            ExceptionHelper.showExceptionDialog(
-                                                    SharePreviewActivity.this,
-                                                    e
-                                            );
-                                            dialog.dismiss();
-                                        }
-                                )
+                                            return Completable.complete();
+                                        })
+                                        .observeOn(AndroidSchedulers.mainThread())
+                                        .subscribeOn(Schedulers.io())
+                                        .subscribe(
+                                                dialog::dismiss,
+                                                e -> {
+                                                    ExceptionHelper.showExceptionDialog(
+                                                            SharePreviewActivity.this,
+                                                            e
+                                                    );
+                                                    dialog.dismiss();
+                                                }
+                                        )
                         );
                     }
 

@@ -223,8 +223,6 @@ fun ParagraphFilterSheet(
     ModalBottomSheet(
         onDismissRequest = { onDismiss(filter) },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // 弹窗表面铺到屏幕底边，导航栏高度下沉到下方滚动内容的底部内边距里
         contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
