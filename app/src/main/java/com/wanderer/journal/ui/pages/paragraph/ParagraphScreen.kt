@@ -487,7 +487,8 @@ fun ParagraphScreen(
                         }
 
                         override fun onLoading(current: Int, total: Int) {
-                            shareImageProgress = ShareImageProgress(current = current, total = total)
+                            shareImageProgress =
+                                ShareImageProgress(current = current, total = total)
                         }
 
                         override fun onDomFinished(bridge: AndroidBridge, total: Int) {
@@ -792,7 +793,7 @@ fun ParagraphScreen(
         ProgressDialog(
             current = it.current,
             total = it.total,
-            onDismiss = {shareImageProgress = null},
+            onDismiss = { shareImageProgress = null },
             onConfirm = null,
             onCancel = {
                 scope.launch { shareAndroidBridge?.destroyWebView() }
@@ -888,6 +889,10 @@ fun ParagraphScreen(
                 mentionAtIndex = -1
                 showRoleSheet = false
                 onRoleSearchKeywordChange("")
+
+                // 增加一次角色使用次数并修改最近使用时间
+                paragraphViewModel.onRoleUsed(role.roleId)
+
             },
             onAddRole = {
                 onRoleSearchKeywordChange("")

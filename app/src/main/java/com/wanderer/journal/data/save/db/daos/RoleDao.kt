@@ -114,7 +114,7 @@ interface RoleDao {
                 "latestUseTime = CAST(unixepoch('subsec') AS INTEGER) " +
                 "WHERE roleId = :roleId"
     )
-    fun updateRoleUseData(roleId: Long): Completable
+    fun updateRoleUseData(roleId: Long)
 
     /**
      * 清空某个角色的使用次数。

@@ -237,6 +237,17 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
             )
         }
     }
+
+    /**
+     * 角色使用后的回调，用于添加角色使用次数并设置最近使用时间
+     *
+     * @param id 使用的角色的编号
+     */
+    fun onRoleUsed(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.roleDao().updateRoleUseData(id)
+        }
+    }
 }
 
 /**
