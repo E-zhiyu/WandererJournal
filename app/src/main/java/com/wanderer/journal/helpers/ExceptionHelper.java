@@ -1,12 +1,13 @@
 package com.wanderer.journal.helpers;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.wanderer.journal.helpers.text.TextHelper;
 
 import java.util.Locale;
 
@@ -38,6 +39,21 @@ public class ExceptionHelper {
                 "错误信息(%s)",
                 context.getPackageName()
         );
-        TextHelper.copyToClipBoard(context, label, text);
+        copyToClipBoard(context, label, text);
+    }
+
+    /**
+     * 复制文本到剪贴板
+     *
+     * @param context 上下文
+     * @param label   复制内容的标题
+     * @param value   复制的内容
+     */
+    public static void copyToClipBoard(@NonNull Context context, String label, String value) {
+        ClipboardManager clipboard = context.getSystemService(ClipboardManager.class);
+        ClipData clipData = ClipData.newPlainText(label, value);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(clipData);
+        }
     }
 }

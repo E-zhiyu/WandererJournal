@@ -28,23 +28,4 @@ public class ImmHelper {
             }, 300); // 稍微长一点的延迟，确保布局彻底稳定
         }
     }
-
-    /**
-     * 隐藏输入法
-     *
-     * @param view       需要隐藏输入法的视图
-     * @param clearFocus 是否清除焦点
-     */
-    public static void hideImm(@NonNull View view, boolean clearFocus) {
-        Context context = view.getContext();
-        InputMethodManager imm = context.getSystemService(InputMethodManager.class);
-        if (imm == null) {
-            return;
-        }
-
-        if (clearFocus) {
-            view.clearFocus();
-        }
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-    }
 }
