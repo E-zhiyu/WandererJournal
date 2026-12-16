@@ -347,6 +347,7 @@
     <string name="mutichoice">多选</string>
     <string name="how_to_exit_muti_choice_message">返回可退出多选模式。</string>
     <string name="saved">已保存</string>
+    <string name="picture_is_generating_message">正在生成图片……</string>
 
     <string-array name="tips_array">
         <item>长按添加日记按钮可以补写日记。</item>

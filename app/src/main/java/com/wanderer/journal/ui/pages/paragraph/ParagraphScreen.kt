@@ -109,6 +109,7 @@ import com.wanderer.journal.helpers.appearance.AndroidBridge
 import com.wanderer.journal.helpers.appearance.ImageGenerateListener
 import com.wanderer.journal.helpers.appearance.generateWebViewImage
 import com.wanderer.journal.helpers.file.captureWebView
+import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.file.detectMimeType
 import com.wanderer.journal.helpers.file.saveBitmapToFile
@@ -118,6 +119,7 @@ import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.navigation.NavBackHandler
 import com.wanderer.journal.ui.navigation.ScreenNavKey
@@ -137,6 +139,9 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
     class Delete(model: ParagraphUnionModel) : ParagraphAction(model)
     class MutiChoice(model: ParagraphUnionModel) : ParagraphAction(model)
 }
+
+// 段落分享时生成图片的进度
+private class ShareImageProgress(val current: Int = 0, val total: Int = 0)
 
 /**
  * 段落界面（读写二合一）。
@@ -397,6 +402,10 @@ fun ParagraphScreen(
     // 分享段落的图片（控制分享对话框的显示和隐藏）
     var shareImage by remember { mutableStateOf<File?>(null) }
 
+    // 段落分享时生成图片的进度
+    var shareAndroidBridge by remember { mutableStateOf<AndroidBridge?>(null) }
+    var shareImageProgress by remember { mutableStateOf<ShareImageProgress?>(null) }
+
     /**
      * 执行段落操作
      */
@@ -469,20 +478,20 @@ fun ParagraphScreen(
                 val jsonList = selectedParagraphs.toJson(shareSettings)
 
                 // 生成图片
-                generateWebViewImage(
+                shareAndroidBridge = generateWebViewImage(
                     jsonData = jsonList,
                     context = context,
                     listener = object : ImageGenerateListener {
                         override fun onLoadingStart() {
-                            // TODO:
+                            shareImageProgress = ShareImageProgress()
                         }
 
                         override fun onLoading(current: Int, total: Int) {
-                            // TODO:
+                            shareImageProgress = ShareImageProgress(current = current, total = total)
                         }
 
                         override fun onDomFinished(bridge: AndroidBridge, total: Int) {
-                            // TODO:弹出一个用于显示图片的 BottomSheet
+                            shareImageProgress = null
                             scope.launch {
                                 val bitmap = captureWebView(bridge.backgroundWebView)
                                 shareImage = bitmap?.let { b ->
@@ -495,7 +504,8 @@ fun ParagraphScreen(
                         }
 
                         override fun onError(message: String) {
-                            // TODO:
+                            shareImageProgress = null
+                            snackMessage = message
                         }
                     }
                 )
@@ -776,14 +786,31 @@ fun ParagraphScreen(
         }
     }
 
+    // 分享时图片生成进度的对话框
+    shareImageProgress?.let {
+        val pictureIsGeneratingMessage = stringResource(R.string.picture_is_generating_message)
+        ProgressDialog(
+            current = it.current,
+            total = it.total,
+            onDismiss = {shareImageProgress = null},
+            onConfirm = null,
+            onCancel = {
+                scope.launch { shareAndroidBridge?.destroyWebView() }
+            },
+            title = stringResource(R.string.share_diary),
+            message = pictureIsGeneratingMessage
+        )
+    }
+
     // 分享 BottomSheet
     shareImage?.let { image ->
         ShareImageBottomSheet(
             imageFile = image,
             onDismiss = {
                 scope.launch {
-                    deleteFile(uri = image.toUri(), context = context)
+                    deleteFile(uri = image.toUri(), context = context)  // 删除单个文件
                     shareImage = null
+                    clearMediaTempDir(context)  // 清理临时媒体目录
                 }
             },
             showMessage = { snackMessage = it }

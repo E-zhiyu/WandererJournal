@@ -3,20 +3,30 @@ package com.wanderer.journal.ui.components.dialogs
 import android.content.ClipData
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hjq.permissions.XXPermissions
@@ -26,6 +36,7 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.MarkdownState
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.helpers.requestLocationPermission
@@ -305,6 +316,89 @@ fun PermissionExplanationDialog(
                 title = stringResource(R.string.request_permission),
                 message = message
             )
+        }
+    }
+}
+
+/**
+ * 进度条对话框
+ *
+ * @param current 当前的进度
+ * @param total 总共需要完成的进度
+ * @param onDismiss 对话框消失回调，用于设置对话框状态
+ * @param confirmTitle 确认按钮的文本
+ * @param onConfirm 确认按钮点击回调，传递 null 则不包含确认按钮
+ * @param cancelTitle 取消按钮的文本
+ * @param onCancel 取消按钮点击回调
+ * @param title 对话框标题
+ * @param message 进度条下方的说明文本
+ */
+@Composable
+fun ProgressDialog(
+    current: Int,
+    total: Int,
+    onDismiss: () -> Unit,
+    confirmTitle: String = stringResource(R.string.confirm),
+    onConfirm: (() -> Unit)? = {},
+    cancelTitle: String = stringResource(R.string.cancel),
+    onCancel: (() -> Unit)? = {},
+    title: String,
+    message: String? = null,
+) {
+    val locale = LocalLocale.current.platformLocale
+
+    val progress = (current * 1f / total).coerceIn(0f..1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
+    )
+    val isIndeterminate = total <= 0
+
+    val modifier = Modifier.fillMaxWidth()
+
+    DialogScaffold(
+        onDismiss = onDismiss,
+        confirmTitle = confirmTitle,
+        onConfirm = onConfirm,
+        cancelTitle = cancelTitle,
+        onCancel = onCancel,
+        title = title
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 进度条
+            if (isIndeterminate) {
+                LinearProgressIndicator(modifier = modifier)
+            } else {
+                LinearProgressIndicator(modifier = modifier, progress = { animatedProgress })
+            }
+
+            // 说明文本
+            message?.let {
+                Spacer(modifier = Modifier.height(Interval.DefaultPadding))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+
+            // 进度指示文本
+            if (!isIndeterminate) {
+                val percentage = String.format(
+                    locale = locale,
+                    format = "%.2f",
+                    progress * 100
+                )
+                val progressStr = "${current}/${total} ($percentage%)"
+                Text(
+                    text = progressStr,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
         }
     }
 }

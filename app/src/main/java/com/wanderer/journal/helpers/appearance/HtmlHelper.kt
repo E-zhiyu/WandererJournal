@@ -118,10 +118,10 @@ fun generateWebViewImage(
     jsonData: List<String>,
     context: Context,
     listener: ImageGenerateListener
-) {
+) : AndroidBridge? {
     if (jsonData.isEmpty()) {
         listener.onError("JSON数据为空")
-        return
+        return null
     }
     listener.onLoadingStart()
 
@@ -150,14 +150,14 @@ fun generateWebViewImage(
     backgroundWebView.layout(0, 0, screenWidthPx, 20)
 
     // 注入 JS 桥梁
-    val currentBridge = AndroidBridge(backgroundWebView, jsonData, listener)
-    backgroundWebView.addJavascriptInterface(currentBridge, "AndroidShareBridge")
+    val bridge = AndroidBridge(backgroundWebView, jsonData, listener)
+    backgroundWebView.addJavascriptInterface(bridge, "AndroidShareBridge")
 
     // 监听加载完成
     backgroundWebView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
-            currentBridge.processNextPart()
+            bridge.processNextPart()
         }
     }
 
@@ -174,4 +174,6 @@ fun generateWebViewImage(
 
     // 开始离线加载本地 HTML 模板
     backgroundWebView.loadUrl("file:///android_asset/share_template.html")
+
+    return bridge
 }

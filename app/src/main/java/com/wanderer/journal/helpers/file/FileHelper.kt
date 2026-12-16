@@ -49,32 +49,6 @@ fun generateBackupFileName(): String = String.format(
 )
 
 /**
- * 获取可用的文件名，当文件名被占用时自动添加编号以防文件名冲突
- */
-private fun getAvailableFilename(targetDir: File, originName: String): String {
-    val namePart = originName.split(".", limit = 2)
-    // 若没有扩展名，直接按无后缀处理
-    val suffix = namePart.getOrNull(1)
-    val originFileName = namePart[0]
-
-    var availableName = originName
-    var targetFile = File(targetDir, availableName)
-
-    var i = 0
-    while (targetFile.exists()) {
-        i++
-        availableName = if (suffix != null) {
-            String.format(Locale.getDefault(), "%s (%d).%s", originFileName, i, suffix)
-        } else {
-            String.format(Locale.getDefault(), "%s (%d)", originFileName, i)
-        }
-        targetFile = File(targetDir, availableName)
-    }
-
-    return availableName
-}
-
-/**
  * 通过 [Uri] 获取某个文件的 mineType
  *
  * @param context 上下文
@@ -335,25 +309,26 @@ suspend fun writeContentToTempDataFile(context: Context, fileName: String, conte
 /**
  * 创建文件并写入指定的字符串
  */
-suspend fun createFileAndWrite(dir: File, fileName: String, content: String) =
-    withContext(Dispatchers.IO) {
-        val targetFile = File(dir, fileName)
-        BufferedWriter(FileWriter(targetFile)).use { writer ->
-            writer.write(content)
-        }
+suspend fun createFileAndWrite(dir: File, fileName: String, content: String) = withContext(
+    Dispatchers.IO
+) {
+    val targetFile = File(dir, fileName)
+    BufferedWriter(FileWriter(targetFile)).use { writer ->
+        writer.write(content)
     }
+}
 
 // ==================== 目录清理 ====================
 
-suspend fun clearTempDataDir(context: Context) = withContext(Dispatchers.IO) {
+suspend fun clearTempDataDir(context: Context) {
     clearDir(DirectoryPaths.DATA_TEMP.getDir(context))
 }
 
-suspend fun clearMediaDir(context: Context) = withContext(Dispatchers.IO) {
+suspend fun clearMediaDir(context: Context) {
     clearDir(DirectoryPaths.MEDIA.getDir(context))
 }
 
-suspend fun clearMediaTempDir(context: Context) = withContext(Dispatchers.IO) {
+suspend fun clearMediaTempDir(context: Context) {
     clearDir(DirectoryPaths.MEDIA_TEMP.getDir(context))
 }
 
