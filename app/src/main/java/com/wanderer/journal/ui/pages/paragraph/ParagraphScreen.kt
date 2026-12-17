@@ -138,7 +138,15 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
 }
 
 // 段落分享时生成图片的进度
-private class ShareImageProgress(val current: Int = 0, val total: Int = 0)
+private data class ShareImageProgress(val current: Int = 0, val total: Int = 0)
+
+// 段落输入情况
+private data class InputState(
+    val draft: TextFieldValue = TextFieldValue(),
+    val attachment: ParagraphAttachment,
+    val modifyingTargetId: Long? = null,
+    val originContent: String? = null,
+)
 
 /**
  * 段落界面（读写二合一）。
@@ -226,22 +234,24 @@ fun ParagraphScreen(
 
     // ---- 界面状态 ----
     var mode by rememberSaveable { mutableStateOf(initialMode) }
-    var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
-    var draft by remember { mutableStateOf(TextFieldValue("")) }
-    var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
-    var modifyOriginalContent by remember { mutableStateOf<String?>(null) }            // 进入修改模式时的段落原文（固定不变）
+    var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = enterDate))) }
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // 进入界面时填充保存的草稿
     LaunchedEffect(Unit) {
         val savedDraft = draftViewModel.loadDiaryDraft()
+
         // 读取期间用户已经开始输入或改段落时不覆盖他的内容
-        if (savedDraft.isNotEmpty() && draft.text.isEmpty()) {
+        if (savedDraft.isEmpty() || inputState.draft.text.isNotEmpty()) {
+            return@LaunchedEffect
+        }
+
+        inputState = inputState.copy(
             draft = TextFieldValue(
                 text = savedDraft,
                 selection = TextRange(savedDraft.length)
             )
-        }
+        )
     }
 
     /**
@@ -249,7 +259,7 @@ fun ParagraphScreen(
      */
     val saveDraft: (draft: String) -> Unit = {
         // 仅在不修改段落时保存草稿
-        if (modifyingTargetId == null) {
+        if (inputState.modifyingTargetId == null) {
             draftViewModel.setDiaryDraft(it)
         }
     }
@@ -411,14 +421,6 @@ fun ParagraphScreen(
                     valueTransform = { emotion -> emotion.ref.degree }
                 )
 
-                // 修改文本框内容
-                modifyingTargetId = model.paragraph.paragraphId
-                modifyOriginalContent = model.paragraph.content
-                draft = TextFieldValue(
-                    text = model.paragraph.content,
-                    selection = TextRange(model.paragraph.content.length)
-                )
-
                 // 修改附属数据
                 val locationPair = if (model.location == null) {
                     null
@@ -432,13 +434,22 @@ fun ParagraphScreen(
                     }
                     Pair(model.location.isFineLocation, location)
                 }
-                attachment = ParagraphAttachment(
-                    mediaUris = model.mediaList.map { media -> media.fileUri },
-                    emotions = emotions,
-                    privacyType = model.paragraph.privacyType,
-                    date = model.date,
-                    time = model.paragraph.createTime,
-                    location = locationPair
+
+                inputState = inputState.copy(
+                    draft = TextFieldValue(
+                        text = model.paragraph.content,
+                        selection = TextRange(model.paragraph.content.length)
+                    ),
+                    modifyingTargetId = model.paragraph.paragraphId,
+                    originContent = model.paragraph.content,
+                    attachment = ParagraphAttachment(
+                        mediaUris = model.mediaList.map { media -> media.fileUri },
+                        emotions = emotions,
+                        privacyType = model.paragraph.privacyType,
+                        date = model.date,
+                        time = model.paragraph.createTime,
+                        location = locationPair
+                    )
                 )
 
                 // 切换到写模式并申请焦点
@@ -525,7 +536,7 @@ fun ParagraphScreen(
 
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
-    val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
+    val writeModeIsModifying = mode.isWrite && inputState.modifyingTargetId != null
     NavBackHandler(enabled = isMutiChoice || readModeHasFilter || writeModeIsModifying) {
         if (isMutiChoice) {
             isMutiChoice = false
@@ -533,10 +544,7 @@ fun ParagraphScreen(
         } else if (readModeHasFilter) {
             paragraphViewModel.setFilter(ParagraphFilter())
         } else if (writeModeIsModifying) {
-            modifyingTargetId = null
-            modifyOriginalContent = ""
-            attachment = ParagraphAttachment(date = enterDate)
-            draft = TextFieldValue()    // 不影响已保存的草稿
+            inputState = InputState(attachment = ParagraphAttachment(date = enterDate))
         }
     }
 
@@ -606,10 +614,13 @@ fun ParagraphScreen(
                  * 输入内容变更，输入「@」时呼出角色选择对话框。
                  */
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
-                    val added = detectAddedChar(newValue.text, draft.text)
+                    val added = detectAddedChar(newValue.text, inputState.draft.text)
                     // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    draft = removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
-                    saveDraft(draft.text)
+                    inputState = inputState.copy(
+                        draft = removeBrokenToken(inputState.draft.text, newValue, RoleRichText)
+                            ?: newValue
+                    )
+                    saveDraft(inputState.draft.text)
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -627,17 +638,16 @@ fun ParagraphScreen(
                 }
 
                 ParagraphInputBar(
-                    draft = draft,
+                    draft = inputState.draft,
                     onDraftChange = onDraftChange,
                     focusRequester = focusRequester,
-                    originalContent = modifyOriginalContent,
+                    originalContent = inputState.originContent,
                     onExitModify = {
-                        modifyingTargetId = null
-                        modifyOriginalContent = ""
-                        attachment = ParagraphAttachment(date = enterDate)
-                        draft = TextFieldValue()    // 不影响已保存的草稿
+                        inputState = InputState(
+                            attachment = ParagraphAttachment(date = enterDate)
+                        )
                     },
-                    attachment = attachment,
+                    attachment = inputState.attachment,
                     onOpenAttachment = {
                         // 记下此刻的键盘高度：对话框弹出后键盘会瞬间收起
                         keyboardLiftAtOpenPx = imeInsets.getBottom(density)
@@ -645,28 +655,32 @@ fun ParagraphScreen(
                     },
                     onSend = {
                         scope.launch {
-                            val content = draft.text.trim()
+                            val content = inputState.draft.text.trim()
                             if (content.isNotEmpty()) {
                                 // 保存数据
                                 paragraphViewModel.sendParagraph(
-                                    paragraphId = modifyingTargetId,
+                                    paragraphId = inputState.modifyingTargetId,
                                     content = content,
-                                    attachment = attachment,
+                                    attachment = inputState.attachment,
                                     context = context
                                 )
 
                                 // 清空输入框和附属数据，重置正在修改的段落编号
-                                draft = TextFieldValue()
-                                saveDraft(draft.text)
-                                attachment = ParagraphAttachment(date = attachment.date)
-                                modifyingTargetId = null
-                                modifyOriginalContent = ""
+                                val attachment =
+                                    ParagraphAttachment(date = inputState.attachment.date)  // 延续上一次的日期
+                                inputState = InputState(
+                                    attachment = attachment
+                                )
+                                saveDraft(inputState.draft.text)
                             }
                         }
                     },
                     onRemoveMedia = { index ->
-                        attachment = attachment.copy(
-                            mediaUris = attachment.mediaUris.filterIndexed { i, _ -> i != index }
+                        val attachment = inputState.attachment.copy(
+                            mediaUris = inputState.attachment.mediaUris.filterIndexed { i, _ -> i != index }
+                        )
+                        inputState = inputState.copy(
+                            attachment = attachment
                         )
                     },
                     onHeightChanged = { inputBarHeightPx = it },
@@ -838,12 +852,14 @@ fun ParagraphScreen(
     // 附属数据对话框
     if (showAttachmentSheet) {
         ParagraphAttachmentSheet(
-            attachment = attachment,
+            attachment = inputState.attachment,
             emotionTags = emotionTags,
             onAddEmotionTag = onAddEmotionTag,
             onDismiss = {
                 showAttachmentSheet = false
-                attachment = it
+                inputState = inputState.copy(
+                    attachment = it
+                )
             }
         )
     }
@@ -857,22 +873,26 @@ fun ParagraphScreen(
             searchResult = roleSearchResult,
             onSearchKeywordChange = onRoleSearchKeywordChange,
             onRoleSelected = { role ->
-                draft = if (mentionAtIndex >= 0) {
+                val draft = if (mentionAtIndex >= 0) {
                     replaceMention(
-                        draft = draft,
+                        draft = inputState.draft,
                         atIndex = mentionAtIndex,
                         role = role,
                     )
                 } else {
                     // 找不到「@」时把引用插在光标处，格式与 replaceMention 保持一致
                     val mention = RoleRichText.mention(role)
-                    val caret = draft.selection.min.coerceIn(0, draft.text.length)
+                    val caret =
+                        inputState.draft.selection.min.coerceIn(0, inputState.draft.text.length)
                     TextFieldValue(
-                        text = draft.text.substring(0, caret) + mention +
-                                draft.text.substring(caret),
+                        text = inputState.draft.text.substring(0, caret) + mention +
+                                inputState.draft.text.substring(caret),
                         selection = TextRange(caret + mention.length)
                     )
                 }
+                inputState = inputState.copy(
+                    draft = draft
+                )
                 saveDraft(draft.text)
                 mentionAtIndex = -1
                 showRoleSheet = false
