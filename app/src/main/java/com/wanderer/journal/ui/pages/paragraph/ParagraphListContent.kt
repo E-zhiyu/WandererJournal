@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.paragraph
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -357,11 +358,11 @@ fun ParagraphCard(
                 pointOffset = it
             }
         ) {
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Interval.DefaultPadding)
+                    .animateContentSize()
             ) {
                 // 媒体预览
                 if (model.mediaList.isNotEmpty() && contentVisible) {
