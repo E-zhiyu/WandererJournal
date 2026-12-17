@@ -7,9 +7,6 @@ import android.net.Uri
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -87,7 +83,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
@@ -122,16 +117,13 @@ import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
-import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 sealed class ParagraphAction(val model: ParagraphUnionModel) {
     class Modify(model: ParagraphUnionModel) : ParagraphAction(model)
@@ -279,35 +271,6 @@ fun ParagraphScreen(
 
     // 呼出对话框那一刻的键盘高度：在点击回调里读取并记下来，
     var keyboardLiftAtOpenPx by remember { mutableIntStateOf(0) }
-
-    val sheetOpen = showAttachmentSheet || showRoleSheet
-    val heldLiftPx = remember { Animatable(0f) }
-    LaunchedEffect(sheetOpen) {
-        if (!sheetOpen) {
-            heldLiftPx.snapTo(0f)
-            return@LaunchedEffect
-        }
-
-        val startLiftPx = keyboardLiftAtOpenPx.toFloat()
-        if (startLiftPx <= 0f) return@LaunchedEffect
-
-        // 先把输入框托在当前高度，这样键盘归零的那一帧它仍停在原处
-        heldLiftPx.snapTo(startLiftPx)
-
-        // 键盘高度的第一次变化：一帧内直接归零说明系统没有动画，由这里的动画补上；
-        // 若是一点一点下降，说明系统正在播键盘收起动画，立刻交还给 imePadding()。
-        val firstChangePx = snapshotFlow { imeInsets.getBottom(density).toFloat() }
-            .drop(1)
-            .first()
-        if (firstChangePx == 0f) {
-            heldLiftPx.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-            )
-        } else {
-            heldLiftPx.snapTo(0f)
-        }
-    }
 
     // ---- 列表内容 ----
     val entries = remember(paragraphs) { paragraphs.withDateSeparators() }
@@ -604,14 +567,6 @@ fun ParagraphScreen(
         bottomBar = {
             // 贴在键盘上方的输入框
             if (mode.isWrite) {
-                // 补偿位移 = 保持高度 - 系统键盘高度。平时不读键盘高度，全部交给 imePadding()
-                val heldPx = heldLiftPx.value
-                val heldResidualPx = if (heldPx > 0f) {
-                    (heldPx - imeInsets.getBottom(density)).coerceAtLeast(0f).roundToInt()
-                } else {
-                    0
-                }
-
                 /**
                  * 输入内容变更，输入「@」时呼出角色选择对话框。
                  */
@@ -678,9 +633,7 @@ fun ParagraphScreen(
                         )
                     },
                     onHeightChanged = { inputBarHeightPx = it },
-                    modifier = Modifier
-                        .offset { IntOffset(0, -heldResidualPx) }
-                        .imePadding()
+                    modifier = Modifier.imePadding()
                 )
             }
         }
