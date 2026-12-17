@@ -52,14 +52,10 @@ object Size {
 // 时间 Formatter
 object CustomDateTimeFormatter {
     val Backup: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd(HHmmss)")
-
-    @JvmField
     val Time: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     @JvmField
     val LocalDate: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-
-    @JvmField
     val DateWithWeek: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd EEEE")
 
     @JvmField

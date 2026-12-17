@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +89,7 @@ import kotlin.math.roundToInt
  * 读日记与写日记两种模式共用同一个列表，仅底部内边距不同：
  * 写日记模式需要为贴在键盘上方的输入框留出空间。
  *
- * @param entries 列表内容（已插入日期分隔项）
+ * @param entries 列表内容（按日记分组）
  * @param modifier 布局修饰符
  * @param listState 列表滚动状态
  * @param contentPadding 列表内容的内边距
@@ -127,50 +128,51 @@ fun ParagraphLazyList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.Top
     ) {
-        itemsIndexed(
-            items = entries,
-            key = { _, entry -> entry.key }
-        ) { index, entry ->
-            when (entry) {
-                is ParagraphListEntry.Separator -> ParagraphDateSeparator(entry.date)
-                is ParagraphListEntry.Item -> {
-                    val atTop = index == 0 || entries[index - 1] is ParagraphListEntry.Separator
-                    val atBottom =
-                        index == entries.lastIndex || entries[index + 1] is ParagraphListEntry.Separator
-                    val normalRadius =
-                        if (atTop && atBottom) {
-                            Radius.SingleArray
-                        } else if (atTop) {
-                            Radius.TopArray
-                        } else if (atBottom) {
-                            Radius.BottomArray
-                        } else {
-                            Radius.MiddleArray
-                        }
+        entries.forEach { group ->
+            // 粘性日期头部：滚动时停留在列表顶部
+            stickyHeader(key = group.key) {
+                ParagraphDateSeparator(group.diary.diaryDate)
+            }
 
-                    ParagraphCard(
-                        model = entry.model,
-                        contentVisible = entry.model.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT.ordinal ||
-                                revealedParagraphIds.contains(entry.model.paragraph.paragraphId),
-                        highlightKeywords = highlightKeywords,
-                        shouldFlash = entry.model.paragraph.paragraphId == flashParagraphId,
-                        onFlashFinished = onFlashFinished,
-                        isMutiChoice = isMutiChoice,
-                        isSelected = selectedIds.contains(entry.model.paragraph.paragraphId),
-                        onSelected = { selected, id ->
-                            if (selected) {
-                                selectedIds.add(id)
-                            } else {
-                                selectedIds.remove(id)
-                            }
-                        },
-                        normalRadius = normalRadius,
-                        mediaGeometry = mediaGeometry,
-                        onRevealContent = { onRevealContent(entry.model.paragraph.paragraphId) },
-                        onDoAction = onDoAction,
-                        onOpenMedia = onOpenMedia,
-                    )
-                }
+            itemsIndexed(
+                items = group.paragraphs,
+                key = { _, model -> "paragraph-${model.paragraph.paragraphId}" }
+            ) { index, model ->
+                val atTop = index == 0
+                val atBottom = index == group.paragraphs.lastIndex
+                val normalRadius =
+                    if (atTop && atBottom) {
+                        Radius.SingleArray
+                    } else if (atTop) {
+                        Radius.TopArray
+                    } else if (atBottom) {
+                        Radius.BottomArray
+                    } else {
+                        Radius.MiddleArray
+                    }
+
+                ParagraphCard(
+                    model = model,
+                    contentVisible = model.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT.ordinal ||
+                            revealedParagraphIds.contains(model.paragraph.paragraphId),
+                    highlightKeywords = highlightKeywords,
+                    shouldFlash = model.paragraph.paragraphId == flashParagraphId,
+                    onFlashFinished = onFlashFinished,
+                    isMutiChoice = isMutiChoice,
+                    isSelected = selectedIds.contains(model.paragraph.paragraphId),
+                    onSelected = { selected, id ->
+                        if (selected) {
+                            selectedIds.add(id)
+                        } else {
+                            selectedIds.remove(id)
+                        }
+                    },
+                    normalRadius = normalRadius,
+                    mediaGeometry = mediaGeometry,
+                    onRevealContent = { onRevealContent(model.paragraph.paragraphId) },
+                    onDoAction = onDoAction,
+                    onOpenMedia = onOpenMedia,
+                )
             }
         }
     }
@@ -178,6 +180,8 @@ fun ParagraphLazyList(
 
 /**
  * 日期分隔项（模仿旧界面的居中胶囊样式）。
+ *
+ * 作为粘性头部时需要遮住从下方滚过的段落，因此需要一个不透明的背景。
  *
  * @param date 分隔的日期
  */

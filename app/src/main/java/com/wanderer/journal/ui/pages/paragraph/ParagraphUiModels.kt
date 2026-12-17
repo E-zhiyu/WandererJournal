@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.text.toRoman
 import java.time.LocalDate
@@ -80,39 +81,45 @@ fun IntRange.toRomanRangeText(): String =
     else "${first.toRoman()} ~ ${last.toRoman()}"
 
 /**
- * 段落列表中的元素：日期分隔项或段落项。
+ * 段落列表中的一个分组：同一篇日记下的全部段落。
+ *
+ * 列表以日记为单位分组，每组顶部是粘性的日期头部，下面是该日记的段落。
+ *
+ * @property diary 所属日记
+ * @property paragraphs 该日记下的段落（按记录时间升序排列）
  */
-sealed interface ParagraphListEntry {
-    val key: String
+data class ParagraphListEntry(
+    val diary: DiaryEntity,
+    val paragraphs: List<ParagraphUnionModel>,
+) {
+    /** 列表项的唯一键 */
+    val key: String get() = "diary-${diary.diaryId}"
 
-    /** 日期分隔项 */
-    data class Separator(val date: LocalDate) : ParagraphListEntry {
-        override val key: String get() = "separator-$date"
-    }
-
-    /** 段落项 */
-    data class Item(val model: ParagraphUnionModel) : ParagraphListEntry {
-        override val key: String get() = "paragraph-${model.paragraph.paragraphId}"
-    }
+    /** 该组所属日记的日期 */
+    val date: LocalDate get() = diary.diaryDate
 }
 
 /**
- * 为不同日期的段落之间插入日期分隔项。
+ * 把段落按所属日记分组。
  *
- * @return 带日期分隔项的列表内容
+ * 分组按日记日期升序排列，组内段落按记录时间（空时刻按当日零时）升序排列，
+ * 序号作为同一时刻的兜底排序键，保证顺序稳定。
+ *
+ * @return 按日记分组后的列表内容
  */
-fun List<ParagraphUnionModel>.withDateSeparators(): List<ParagraphListEntry> {
-    val result = ArrayList<ParagraphListEntry>(size + 8)
-    var lastDate: LocalDate? = null
-    forEach { paragraph ->
-        if (paragraph.date != lastDate) {
-            result.add(ParagraphListEntry.Separator(paragraph.date))
-            lastDate = paragraph.date
+fun List<ParagraphUnionModel>.groupByDiary(): List<ParagraphListEntry> =
+    groupBy { it.diary.diaryId }
+        .values
+        .map { paragraphs ->
+            val sorted = paragraphs.sortedWith(
+                compareBy(
+                    { it.paragraph.createTime ?: LocalTime.MIDNIGHT },
+                    { it.paragraph.paragraphId }
+                )
+            )
+            ParagraphListEntry(diary = sorted.first().diary, paragraphs = sorted)
         }
-        result.add(ParagraphListEntry.Item(paragraph))
-    }
-    return result
-}
+        .sortedWith(compareBy({ it.diary.diaryDate }, { it.diary.diaryId }))
 
 /**
  * 读日记模式下的搜索与筛选条件。

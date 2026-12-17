@@ -273,7 +273,7 @@ fun ParagraphScreen(
     var keyboardLiftAtOpenPx by remember { mutableIntStateOf(0) }
 
     // ---- 列表内容 ----
-    val entries = remember(paragraphs) { paragraphs.withDateSeparators() }
+    val entries = remember(paragraphs) { paragraphs.groupByDiary() }
 
     // 搜索关键词高亮
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
@@ -283,9 +283,7 @@ fun ParagraphScreen(
     var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
     LaunchedEffect(isLoading, entries.size) {
         if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
-        val index = entries.indexOfFirst {
-            it is ParagraphListEntry.Separator && !it.date.isBefore(enterDate)
-        }
+        val index = entries.indexOfFirst { !it.diary.diaryDate.isBefore(enterDate) }
         listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
         didInitialScroll = true
     }
@@ -294,12 +292,15 @@ fun ParagraphScreen(
     var currentMatchIndex by remember { mutableIntStateOf(-1) }         // 匹配项跳转的下标
     var flashParagraphId by remember { mutableStateOf<Long?>(null) }    // 需要闪烁的段落 id；null 表示没有
 
-    // 各条匹配段落在列表里的下标（含日期分隔项），用于按视口位置推算「当前」匹配项
+    // 各条匹配段落在列表里的下标（含每组顶部的粘性日期头部），用于按视口位置推算「当前」匹配项
     val matchEntryIndexes = remember(entries, filterMatchedParagraphIds) {
-        val indexOfParagraph = HashMap<Long, Int>(entries.size)
-        entries.forEachIndexed { index, entry ->
-            if (entry is ParagraphListEntry.Item) {
-                indexOfParagraph[entry.model.paragraph.paragraphId] = index
+        val indexOfParagraph = HashMap<Long, Int>(paragraphs.size)
+        var itemIndex = 0
+        entries.forEach { group ->
+            itemIndex++     // 粘性日期头部占一个列表项
+            group.paragraphs.forEach { paragraph ->
+                indexOfParagraph[paragraph.paragraph.paragraphId] = itemIndex
+                itemIndex++
             }
         }
         filterMatchedParagraphIds.map { indexOfParagraph[it] ?: -1 }
@@ -326,8 +327,17 @@ fun ParagraphScreen(
      * 把指定段落滚动到可见位置。
      */
     val scrollToParagraph: (Long) -> Unit = { paragraphId ->
-        val index = entries.indexOfFirst {
-            it is ParagraphListEntry.Item && it.model.paragraph.paragraphId == paragraphId
+        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
+        var index = -1
+        var itemIndex = 0
+        for (group in entries) {
+            itemIndex++     // 粘性日期头部
+            val offset = group.paragraphs.indexOfFirst { it.paragraph.paragraphId == paragraphId }
+            if (offset >= 0) {
+                index = itemIndex + offset
+                break
+            }
+            itemIndex += group.paragraphs.size
         }
         if (index >= 0) {
             scope.launch {
