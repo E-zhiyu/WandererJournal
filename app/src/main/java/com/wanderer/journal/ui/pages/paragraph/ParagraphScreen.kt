@@ -343,6 +343,21 @@ fun ParagraphScreen(
         }
     }
 
+    // 切换模式时收起键盘；切到写日记模式后自动聚焦输入框
+    var hasRequestedFocus by rememberSaveable { mutableStateOf(false) }
+    if (!hasRequestedFocus) {
+        LaunchedEffect(mode, showAttachmentSheet, showRoleSheet) {
+            if (mode.isWrite && !showAttachmentSheet && !showRoleSheet) {
+                hasRequestedFocus = true
+                focusRequester.requestFocus()
+            } else if (mode.isRead) {
+                keyboard?.hide()
+                showFilterSheet = false
+                showAttachmentSheet = false
+            }
+        }
+    }
+
     // 删除对话框是否显示
     var showDeleteDialog by remember { mutableStateOf(false) }
 
