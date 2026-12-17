@@ -640,7 +640,11 @@ fun ParagraphScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+            ) {
                 if (mode.isRead) {
                     // ---------------- 读日记模式 ----------------
                     Box(modifier = Modifier.weight(1f)) {
@@ -674,7 +678,7 @@ fun ParagraphScreen(
                         /**
                          * 在匹配项之间循环跳转。
                          */
-                        val jumpToMatch: (Int) -> Unit = { step ->
+                        val jumpToMatch: (step: Int) -> Unit = { step ->
                             if (filterMatchedParagraphIds.isNotEmpty()) {
                                 val size = filterMatchedParagraphIds.size
                                 val next = ((currentMatchIndex + step) % size + size) % size
@@ -700,36 +704,29 @@ fun ParagraphScreen(
                     }
                 } else {
                     // ---------------- 写日记模式 ----------------
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            // 列表可用区域与键盘同步收缩（直接使用系统 insets，无自定义动画）
-                            .imePadding()
-                    ) {
-                        if (isLoading) {
-                            ParagraphLoadingState(bottomPadding = inputBarHeightDp)
-                        } else if (entries.isEmpty()) {
-                            ParagraphEmptyState(bottomPadding = inputBarHeightDp)
-                        } else {
-                            ParagraphLazyList(
-                                entries = entries,
-                                listState = listState,
-                                contentPadding = PaddingValues(
-                                    top = 8.dp,
-                                    bottom = inputBarHeightDp + 8.dp
-                                ),
-                                flashParagraphId = flashParagraphId,
-                                onFlashFinished = { flashParagraphId = null },
-                                isMutiChoice = isMutiChoice,
-                                selectedIds = selectedIds,
-                                revealedParagraphIds = revealedParagraphIds,
-                                onRevealContent = { paragraphId ->
-                                    revealedParagraphIds += paragraphId
-                                },
-                                onDoAction = doParagraphAction,
-                                onOpenMedia = openMedia,
-                            )
-                        }
+                    if (isLoading) {
+                        ParagraphLoadingState(bottomPadding = inputBarHeightDp)
+                    } else if (entries.isEmpty()) {
+                        ParagraphEmptyState(bottomPadding = inputBarHeightDp)
+                    } else {
+                        ParagraphLazyList(
+                            entries = entries,
+                            listState = listState,
+                            contentPadding = PaddingValues(
+                                top = 8.dp,
+                                bottom = inputBarHeightDp + 8.dp
+                            ),
+                            flashParagraphId = flashParagraphId,
+                            onFlashFinished = { flashParagraphId = null },
+                            isMutiChoice = isMutiChoice,
+                            selectedIds = selectedIds,
+                            revealedParagraphIds = revealedParagraphIds,
+                            onRevealContent = { paragraphId ->
+                                revealedParagraphIds += paragraphId
+                            },
+                            onDoAction = doParagraphAction,
+                            onOpenMedia = openMedia,
+                        )
                     }
                 }
             }
