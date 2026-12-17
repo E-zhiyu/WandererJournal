@@ -49,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -206,7 +205,7 @@ fun ParagraphDateSeparator(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val blurStyle = remember(surfaceColor) {
         HazeBlurStyle {
-            blurRadius(20.dp)
+            blurRadius(15.dp)
             noiseFactor(0f)
             backgroundColor(surfaceColor)
             colorEffects(
@@ -215,6 +214,9 @@ fun ParagraphDateSeparator(
         }
     }
     val pillShape = RoundedCornerShape(Radius.Large)
+
+    val semiTransparentSurface =
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
 
     Box(
         modifier = Modifier
@@ -230,7 +232,7 @@ fun ParagraphDateSeparator(
                     style = blurStyle,
                 ),
             shape = pillShape,
-            color = Color.Transparent,  // TODO:颜色要调整为半透明的 MaterialTheme.colorScheme.surfaceContainerHighest
+            color = semiTransparentSurface,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Text(

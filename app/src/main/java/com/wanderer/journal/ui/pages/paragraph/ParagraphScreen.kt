@@ -289,7 +289,7 @@ fun ParagraphScreen(
     LaunchedEffect(isLoading, entries.size) {
         if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
         val index = entries.indexOfFirst { !it.diary.diaryDate.isBefore(enterDate) }
-        listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
+        listState.scrollToItem(if (index >= 0) index else entries.lastIndex)    // TODO:由于修改了entries为非扁平，因此获取到的下标不再是正确的位置，导致初始滚动的位置不正确，后续需要修复该BUG
         didInitialScroll = true
     }
 
@@ -335,14 +335,14 @@ fun ParagraphScreen(
         // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
         var index = -1
         var itemIndex = 0
-        for (group in entries) {
+        for ([_, models] in entries) {
             itemIndex++     // 粘性日期头部
-            val offset = group.paragraphs.indexOfFirst { it.paragraph.paragraphId == paragraphId }
+            val offset = models.indexOfFirst { it.paragraph.paragraphId == paragraphId }
             if (offset >= 0) {
                 index = itemIndex + offset
                 break
             }
-            itemIndex += group.paragraphs.size
+            itemIndex += models.size
         }
         if (index >= 0) {
             scope.launch {
