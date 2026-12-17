@@ -408,10 +408,12 @@ fun ParagraphScreen(
                     location = locationPair
                 )
 
-                // 申请焦点
+                // 切换到写模式并申请焦点
+                mode = ParagraphMode.WRITE
                 scope.launch {
-                    focusRequester.requestFocus()
-                    keyboard?.show()
+                    if (focusRequester.requestFocus()) {
+                        keyboard?.show()
+                    }
                 }
             }
 
