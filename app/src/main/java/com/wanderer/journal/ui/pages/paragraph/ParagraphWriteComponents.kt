@@ -128,7 +128,7 @@ import java.time.LocalTime
  * @param draft 当前输入的文本
  * @param onDraftChange 文本变更回调
  * @param focusRequester 焦点请求器，用于切换模式时自动弹出键盘
- * @param showModifyHeader 是否显示编辑模式抬头
+ * @param originalContent 编辑模式抬头中显示的段落原文（固定为进入编辑模式时的内容）
  * @param onExitModify 退出编辑模式回调
  * @param attachment 当前段落的附属数据
  * @param onOpenAttachment 打开段落附属数据对话框
@@ -141,7 +141,7 @@ fun ParagraphInputBar(
     draft: TextFieldValue,
     onDraftChange: (TextFieldValue) -> Unit,
     focusRequester: FocusRequester,
-    showModifyHeader: Boolean,
+    originalContent: String?,
     onExitModify: () -> Unit,
     attachment: ParagraphAttachment,
     onOpenAttachment: () -> Unit,
@@ -162,14 +162,12 @@ fun ParagraphInputBar(
             .fillMaxWidth()
             .onSizeChanged { onHeightChanged(it.height) }
     ) {
-        // 编辑已有段落时的提示卡片
-        if (showModifyHeader) {
-            ModifyModeHeader(originalContent = draft.text, onExitModify = onExitModify)
-        }
+        // 编辑已有段落时的提示卡片，显示进入编辑模式时的原始文本
+        originalContent?.let { ModifyModeHeader(originalContent = it, onExitModify = onExitModify) }
 
         Surface(
             color = colorScheme.surfaceContainer,
-            shape = if (showModifyHeader) RectangleShape else Radius.Top,
+            shape = if (originalContent != null) RectangleShape else Radius.Top,
             tonalElevation = 3.dp,
             shadowElevation = 8.dp
         ) {

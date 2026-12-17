@@ -229,6 +229,7 @@ fun ParagraphScreen(
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
     var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
+    var modifyOriginalContent by remember { mutableStateOf<String?>(null) }            // 进入修改模式时的段落原文（固定不变）
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // 进入界面时填充保存的草稿
@@ -246,12 +247,10 @@ fun ParagraphScreen(
     /**
      * 设置草稿内容并保存
      */
-    fun setDraftAndSave(newValue: TextFieldValue) {
-        draft = newValue
-
+    val saveDraft: (draft: String) -> Unit = {
         // 仅在不修改段落时保存草稿
         if (modifyingTargetId == null) {
-            draftViewModel.setDiaryDraft(newValue.text)
+            draftViewModel.setDiaryDraft(it)
         }
     }
 
@@ -414,6 +413,7 @@ fun ParagraphScreen(
 
                 // 修改文本框内容
                 modifyingTargetId = model.paragraph.paragraphId
+                modifyOriginalContent = model.paragraph.content
                 draft = TextFieldValue(
                     text = model.paragraph.content,
                     selection = TextRange(model.paragraph.content.length)
@@ -534,6 +534,7 @@ fun ParagraphScreen(
             paragraphViewModel.setFilter(ParagraphFilter())
         } else if (writeModeIsModifying) {
             modifyingTargetId = null
+            modifyOriginalContent = ""
             attachment = ParagraphAttachment(date = enterDate)
             draft = TextFieldValue()    // 不影响已保存的草稿
         }
@@ -607,9 +608,8 @@ fun ParagraphScreen(
                 val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
                     val added = detectAddedChar(newValue.text, draft.text)
                     // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    setDraftAndSave(
-                        removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
-                    )
+                    draft = removeBrokenToken(draft.text, newValue, RoleRichText) ?: newValue
+                    saveDraft(draft.text)
 
                     if (added == '@') {
                         val caretIndex = newValue.selection.start - 1
@@ -630,9 +630,10 @@ fun ParagraphScreen(
                     draft = draft,
                     onDraftChange = onDraftChange,
                     focusRequester = focusRequester,
-                    showModifyHeader = modifyingTargetId != null,
+                    originalContent = modifyOriginalContent,
                     onExitModify = {
                         modifyingTargetId = null
+                        modifyOriginalContent = ""
                         attachment = ParagraphAttachment(date = enterDate)
                         draft = TextFieldValue()    // 不影响已保存的草稿
                     },
@@ -655,9 +656,11 @@ fun ParagraphScreen(
                                 )
 
                                 // 清空输入框和附属数据，重置正在修改的段落编号
-                                setDraftAndSave(TextFieldValue())
+                                draft = TextFieldValue()
+                                saveDraft(draft.text)
                                 attachment = ParagraphAttachment(date = attachment.date)
                                 modifyingTargetId = null
+                                modifyOriginalContent = ""
                             }
                         }
                     },
@@ -854,7 +857,7 @@ fun ParagraphScreen(
             searchResult = roleSearchResult,
             onSearchKeywordChange = onRoleSearchKeywordChange,
             onRoleSelected = { role ->
-                val newDraft = if (mentionAtIndex >= 0) {
+                draft = if (mentionAtIndex >= 0) {
                     replaceMention(
                         draft = draft,
                         atIndex = mentionAtIndex,
@@ -870,7 +873,7 @@ fun ParagraphScreen(
                         selection = TextRange(caret + mention.length)
                     )
                 }
-                setDraftAndSave(newDraft)
+                saveDraft(draft.text)
                 mentionAtIndex = -1
                 showRoleSheet = false
                 onRoleSearchKeywordChange("")
