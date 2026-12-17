@@ -194,6 +194,7 @@ fun ParagraphScreen(
      * 传下去之后这一层就是共享元素转场，进场与退场都由导航场景接管。
      */
     val openMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { index, uris, transition ->
+        keyboard?.hide()
         onSkipToFullScreenMedia(
             ScreenNavKey.FullScreenMedia(uris.map { it.toString() }, index),
             transition,
@@ -339,17 +340,6 @@ fun ParagraphScreen(
                 listState.animateScrollToItem(index)
                 flashParagraphId = paragraphId
             }
-        }
-    }
-
-    // 切换模式时收起键盘；切到写日记模式后自动聚焦输入框
-    LaunchedEffect(mode, showAttachmentSheet, showRoleSheet) {
-        if (mode.isWrite && !showAttachmentSheet && !showRoleSheet) {
-            focusRequester.requestFocus()
-        } else if (mode.isRead) {
-            keyboard?.hide()
-            showFilterSheet = false
-            showAttachmentSheet = false
         }
     }
 
@@ -519,6 +509,9 @@ fun ParagraphScreen(
                 onNavigateBack = onNavigateBack,
                 onToggleMode = {
                     mode = if (mode.isRead) ParagraphMode.WRITE else ParagraphMode.READ
+                    if (mode.isWrite) {
+                        scope.launch { focusRequester.requestFocus() }
+                    }
                 },
                 onOpenFilter = { showFilterSheet = true },
                 paragraphFilter = filter,
