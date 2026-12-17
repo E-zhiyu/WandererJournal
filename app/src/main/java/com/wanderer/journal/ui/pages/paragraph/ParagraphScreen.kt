@@ -493,9 +493,7 @@ fun ParagraphScreen(
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
     val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
-    NavBackHandler(
-        enabled = isMutiChoice || readModeHasFilter || writeModeIsModifying
-    ) {
+    NavBackHandler(enabled = isMutiChoice || readModeHasFilter || writeModeIsModifying) {
         if (isMutiChoice) {
             isMutiChoice = false
             selectedIds.clear()
