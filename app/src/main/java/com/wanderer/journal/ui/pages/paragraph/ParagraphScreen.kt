@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -227,7 +228,7 @@ fun ParagraphScreen(
     }
 
     // ---- 界面状态 ----
-    var mode by remember { mutableStateOf(initialMode) }
+    var mode by rememberSaveable { mutableStateOf(initialMode) }
     var attachment by remember { mutableStateOf(ParagraphAttachment(date = enterDate)) }
     var draft by remember { mutableStateOf(TextFieldValue("")) }
     var modifyingTargetId by remember { mutableStateOf<Long?>(null) }        // 正在修改的段落编号
@@ -276,12 +277,11 @@ fun ParagraphScreen(
     var inputBarHeightPx by remember { mutableIntStateOf(0) }
     val inputBarHeightDp = with(density) { inputBarHeightPx.toDp() }
 
-    val sheetOpen = showAttachmentSheet || showRoleSheet
-    val heldLiftPx = remember { Animatable(0f) }
-
     // 呼出对话框那一刻的键盘高度：在点击回调里读取并记下来，
     var keyboardLiftAtOpenPx by remember { mutableIntStateOf(0) }
 
+    val sheetOpen = showAttachmentSheet || showRoleSheet
+    val heldLiftPx = remember { Animatable(0f) }
     LaunchedEffect(sheetOpen) {
         if (!sheetOpen) {
             heldLiftPx.snapTo(0f)
@@ -317,12 +317,14 @@ fun ParagraphScreen(
     val highlightKeywords = remember(filter.keyword) { filter.keywords }
 
     // 进入界面时的初始位置滚动
+    var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
     LaunchedEffect(isLoading, entries.size) {
-        if (isLoading || entries.isEmpty()) return@LaunchedEffect
+        if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
         val index = entries.indexOfFirst {
             it is ParagraphListEntry.Separator && !it.date.isBefore(enterDate)
         }
         listState.scrollToItem(if (index >= 0) index else entries.lastIndex)
+        didInitialScroll = true
     }
 
     // 段落跳转相关的变量
@@ -379,16 +381,13 @@ fun ParagraphScreen(
     }
 
     // 切换模式时收起键盘；切到写日记模式后自动聚焦输入框
-    LaunchedEffect(mode) {
-        if (mode.isRead) {
-            keyboard?.hide()
-            showFilterSheet = false
-            showAttachmentSheet = false
-        }
-    }
     LaunchedEffect(mode, showAttachmentSheet, showRoleSheet) {
         if (mode.isWrite && !showAttachmentSheet && !showRoleSheet) {
             focusRequester.requestFocus()
+        } else if (mode.isRead) {
+            keyboard?.hide()
+            showFilterSheet = false
+            showAttachmentSheet = false
         }
     }
 
@@ -528,7 +527,6 @@ fun ParagraphScreen(
     }
 
     // TODO:尝试为日期分隔胶囊添加半透明粘性头部效果
-    // TODO:连续进入两次界面后退出到本界面，段落列表位置会刷新为 enterDate 对应的位置
 
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
