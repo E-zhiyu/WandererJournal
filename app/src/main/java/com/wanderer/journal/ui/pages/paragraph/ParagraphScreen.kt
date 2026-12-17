@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ClipEntry
@@ -114,7 +115,10 @@ import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
+import com.wanderer.journal.ui.components.BlurTopBar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.navigation.ScreenNavKey
@@ -183,6 +187,7 @@ fun ParagraphScreen(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboard.current
+    val topBarHazeState = rememberHazeState()   // 顶栏毛玻璃：内容区域作为模糊源，顶栏作为模糊层
 
     // 分享设置项
     val shareSettings by shareViewModel.diaryShare.collectAsStateWithLifecycle()
@@ -505,8 +510,6 @@ fun ParagraphScreen(
         }
     }
 
-    // TODO:尝试为日期分隔胶囊添加半透明粘性头部效果
-
     // 返回时若为写模式则先退出编辑，若为读模式则先清空筛选条件
     val readModeHasFilter = mode.isRead && filter.hasFilter
     val writeModeIsModifying = mode.isWrite && modifyingTargetId != null
@@ -528,6 +531,7 @@ fun ParagraphScreen(
         snackbarHost = { SnackbarHost(snackHostState) },
         topBar = {
             ParagraphTopBar(
+                hazeState = topBarHazeState,
                 mode = mode,
                 date = enterDate,
                 filterCount = filter.conditionCount,
@@ -675,6 +679,7 @@ fun ParagraphScreen(
                         } else {
                             ParagraphLazyList(
                                 entries = entries,
+                                hazeState = topBarHazeState,
                                 listState = listState,
                                 contentPadding = PaddingValues(
                                     top = 8.dp,
@@ -731,6 +736,7 @@ fun ParagraphScreen(
                     } else {
                         ParagraphLazyList(
                             entries = entries,
+                            hazeState = topBarHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
                                 top = 8.dp,
@@ -1011,6 +1017,7 @@ private fun ShareImageBottomSheet(
  */
 @Composable
 private fun ParagraphTopBar(
+    hazeState: HazeState,
     mode: ParagraphMode,
     date: LocalDate,
     filterCount: Int,
@@ -1022,7 +1029,8 @@ private fun ParagraphTopBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
-    Surface(color = colorScheme.surface) {
+    BlurTopBar(hazeState = hazeState) {
+        Surface(color = Color.Transparent, contentColor = colorScheme.onSurface) {
         Column(modifier = Modifier.statusBarsPadding()) {
             Row(
                 modifier = Modifier
@@ -1107,6 +1115,7 @@ private fun ParagraphTopBar(
                     }
                 }
             }
+        }
         }
     }
 }

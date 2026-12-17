@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
+import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,11 +87,13 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
+    val hazeState = rememberHazeState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            LargeTopAppBar(
+            BlurLargeTopAppBar(
+                hazeState = hazeState,
                 title = { Text(stringResource(R.string.home_page)) },
                 scrollBehavior = scrollBehavior
             )
@@ -98,11 +102,14 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .hazeSource(hazeState)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Interval.SidePadding, vertical = Interval.DefaultPadding),
+                .padding(horizontal = Interval.SidePadding),
         ) {
+            // 顶部留出顶栏的高度，内容滚动时从顶栏下方穿过
+            Spacer(Modifier.height(innerPadding.calculateTopPadding() + Interval.DefaultPadding))
+
             // 随机提示卡片
             PressableCard(
                 onClick = { _ -> vm.nextTip(tipsArray + xiaomiTips) },
@@ -245,6 +252,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Spacer(Modifier.height(Interval.DefaultPadding))
         }
     }
 

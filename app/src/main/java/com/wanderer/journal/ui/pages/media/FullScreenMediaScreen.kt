@@ -28,8 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +61,10 @@ import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
+import com.wanderer.journal.ui.components.BlurTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -184,6 +185,8 @@ fun FullScreenMediaScreen(
         }
     }
 
+    val hazeState = rememberHazeState()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -291,7 +294,8 @@ fun FullScreenMediaScreen(
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
-                TopAppBar(
+                BlurTopAppBar(
+                    hazeState = hazeState,
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
                             Icon(
@@ -313,18 +317,15 @@ fun FullScreenMediaScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        MaterialTheme.colorScheme.background.copy(
-                            alpha = 0.4f
-                        )
-                    )
                 )
             }
         }
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
         ) { page ->
             val uri = uris.getOrNull(page)
             if (uri != null) {

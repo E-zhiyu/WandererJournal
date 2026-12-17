@@ -6,7 +6,6 @@ androidxDatastoreDatastorePreferences2 = "1.3.0"
 composeBomVersion = "2026.09.00"
 constraintlayoutCompose = "1.1.2"
 githubMarkdownRenderer = "1.0.0"
-hazeMaterialsVersion = "2.2.0"
 hazeVersion = "2.2.0"
 kotlin = "2.5.0"
 ksp = "2.3.14"
@@ -53,7 +52,7 @@ activity-compose = { module = "androidx.activity:activity-compose", version.ref 
 androidx-room-room-ktx = { module = "androidx.room:room-ktx", version.ref = "androidxRoomKtx" }
 constraintlayout-compose = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "constraintlayoutCompose" }
 dev-haze = { module = "dev.chrisbanes.haze:haze", version.ref = "hazeVersion" }
-dev-haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = "hazeMaterialsVersion" }
+dev-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "hazeVersion" }
 github-markdown-renderer = { module = "io.github.dxycw:markdown-renderer", version.ref = "githubMarkdownRenderer" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 datastore-preferences4 = { module = "androidx.datastore:datastore-preferences", version.ref = "androidxDatastoreDatastorePreferences2" }

@@ -28,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -83,7 +82,10 @@ import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize
+import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
@@ -304,10 +306,12 @@ private fun MediaListContent(
     val scrollState = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
+    val hazeState = rememberHazeState()
 
     Scaffold(
         topBar = {
-            LargeTopAppBar(
+            BlurLargeTopAppBar(
+                hazeState = hazeState,
                 title = { Text(stringResource(R.string.media_list)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -333,14 +337,14 @@ private fun MediaListContent(
         LazyVerticalGrid(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .hazeSource(hazeState)
                 .nestedScroll(scrollState.nestedScrollConnection)
                 .padding(horizontal = Interval.SidePadding),
             columns = GridCells.Fixed(columnCount),
             horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
             verticalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
             contentPadding = PaddingValues(
-                top = Interval.DefaultPadding,
+                top = innerPadding.calculateTopPadding() + Interval.DefaultPadding,
                 bottom = innerPadding.calculateBottomPadding(),
             ),
         ) {

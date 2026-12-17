@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,12 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -79,6 +78,12 @@ import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDate
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -90,6 +95,7 @@ import kotlin.math.roundToInt
  * 写日记模式需要为贴在键盘上方的输入框留出空间。
  *
  * @param entries 列表内容（按日记分组）
+ * @param hazeState 与顶栏、日期头部共用的 Haze 状态
  * @param modifier 布局修饰符
  * @param listState 列表滚动状态
  * @param contentPadding 列表内容的内边距
@@ -105,6 +111,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ParagraphLazyList(
     entries: List<ParagraphListEntry>,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -131,7 +138,10 @@ fun ParagraphLazyList(
         entries.forEach { group ->
             // 粘性日期头部：滚动时停留在列表顶部
             stickyHeader(key = group.key) {
-                ParagraphDateSeparator(group.diary.diaryDate)
+                ParagraphDateSeparator(
+                    date = group.diary.diaryDate,
+                    hazeState = hazeState,
+                )
             }
 
             itemsIndexed(
@@ -152,6 +162,7 @@ fun ParagraphLazyList(
                     }
 
                 ParagraphCard(
+                    modifier = Modifier.hazeSource(hazeState),
                     model = model,
                     contentVisible = model.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT.ordinal ||
                             revealedParagraphIds.contains(model.paragraph.paragraphId),
@@ -181,12 +192,30 @@ fun ParagraphLazyList(
 /**
  * 日期分隔项（模仿旧界面的居中胶囊样式）。
  *
- * 作为粘性头部时需要遮住从下方滚过的段落，因此需要一个不透明的背景。
+ * 全屏宽度的 Box 完全透明，只让居中的胶囊 Surface 应用毛玻璃效果：
+ * 通过 Haze 把胶囊下方滚过的段落卡片内容模糊后透出，再叠加一层半透明的主题表面色。
  *
  * @param date 分隔的日期
+ * @param hazeState Haze 状态，与段落卡片上的模糊源共用
  */
 @Composable
-fun ParagraphDateSeparator(date: LocalDate) {
+fun ParagraphDateSeparator(
+    date: LocalDate,
+    hazeState: HazeState,
+) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val blurStyle = remember(surfaceColor) {
+        HazeBlurStyle {
+            blurRadius(20.dp)
+            noiseFactor(0f)
+            backgroundColor(surfaceColor)
+            colorEffects(
+                listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.2f)))
+            )
+        }
+    }
+    val pillShape = RoundedCornerShape(Radius.Large)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -194,8 +223,15 @@ fun ParagraphDateSeparator(date: LocalDate) {
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(Radius.Large),
-            color = colorResource(R.color.chip_separator_background_color)
+            modifier = Modifier
+                .clip(pillShape)
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = blurStyle,
+                ),
+            shape = pillShape,
+            color = Color.Transparent,  // TODO:颜色要调整为半透明的 MaterialTheme.colorScheme.surfaceContainerHighest
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Text(
                 text = date.format(CustomDateTimeFormatter.DateWithWeek),
@@ -221,9 +257,11 @@ fun ParagraphDateSeparator(date: LocalDate) {
  * @param mediaGeometry 缩略图位置的登记表（供共享元素转场找落点）
  * @param onRevealContent 请求显示内容的回调
  * @param onOpenMedia 点开缩略图的回调：序号、该段落的全部媒体、转场描述
+ * @param modifier 布局修饰符
  */
 @Composable
 fun ParagraphCard(
+    modifier: Modifier = Modifier,
     model: ParagraphUnionModel,
     contentVisible: Boolean,
     highlightKeywords: List<String> = emptyList(),
@@ -281,6 +319,7 @@ fun ParagraphCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .then(modifier)
             .padding(
                 start = Interval.SidePadding,
                 end = Interval.SidePadding,

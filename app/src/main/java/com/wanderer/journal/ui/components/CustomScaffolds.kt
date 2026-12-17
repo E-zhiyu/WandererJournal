@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -15,20 +16,153 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Interval
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+
+/**
+ * 顶栏毛玻璃效果使用的模糊样式。
+ *
+ * 以主题表面色作为底色覆盖无内容区域，再在模糊后的内容上叠加一层半透明表面色，
+ * 保证顶栏上的图标与文字清晰可读。
+ */
+@Composable
+fun rememberBlurTopBarStyle(): HazeBlurStyle {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    return remember(surfaceColor) {
+        HazeBlurStyle {
+            blurRadius(15.dp)
+            noiseFactor(0f)
+            backgroundColor(surfaceColor)
+            colorEffects(
+                listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.35f)))
+            )
+        }
+    }
+}
+
+/**
+ * 基础的模糊顶栏容器。
+ *
+ * 在铺满宽度的容器上应用毛玻璃效果，使绘制在其下方的内容被模糊后透出；
+ * 高度、状态栏避让与内部布局由调用方通过 [content] 自定义。
+ *
+ * @param hazeState 与内容区域模糊源共用的 Haze 状态
+ * @param modifier 布局修饰符
+ * @param content 顶栏内容
+ */
+@Composable
+fun BlurTopBar(
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val style = rememberBlurTopBarStyle()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = style,
+            ),
+        content = content,
+    )
+}
+
+/**
+ * 带毛玻璃效果的大标题顶栏（[LargeTopAppBar]）。
+ *
+ * 容器背景透明，模糊效果完全由 Haze 绘制，因此内容区域需要铺到顶栏下方。
+ *
+ * @param hazeState 与内容区域模糊源共用的 Haze 状态
+ * @param title 标题内容
+ * @param modifier 布局修饰符
+ * @param navigationIcon 返回等导航图标
+ * @param actions 右侧操作图标布局
+ * @param scrollBehavior 顶栏滚动行为
+ */
+@Composable
+fun BlurLargeTopAppBar(
+    hazeState: HazeState,
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    val style = rememberBlurTopBarStyle()
+    LargeTopAppBar(
+        title = title,
+        modifier = modifier.hazeBlur(
+            input = HazeInput.Sources(hazeState),
+            style = style,
+        ),
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+        )
+    )
+}
+
+/**
+ * 带毛玻璃效果的普通高度顶栏（[TopAppBar]）。
+ *
+ * @param hazeState 与内容区域模糊源共用的 Haze 状态
+ * @param modifier 布局修饰符
+ * @param navigationIcon 返回等导航图标
+ * @param title 标题内容
+ * @param actions 右侧操作图标布局
+ */
+@Composable
+fun BlurTopAppBar(
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    title: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val style = rememberBlurTopBarStyle()
+    TopAppBar(
+        title = title,
+        modifier = modifier.hazeBlur(
+            input = HazeInput.Sources(hazeState),
+            style = style,
+        ),
+        navigationIcon = navigationIcon,
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+        )
+    )
+}
 
 /**
  * 带有 LargeTopAppBar 且包含 LazyColumn 的脚手架
+ *
+ * 顶栏使用毛玻璃效果，列表内容绘制在顶栏下方，滚动时从顶栏下面穿过。
  *
  * @param onNavigateBack 返回回调
  * @param title 界面标题
@@ -42,19 +176,20 @@ fun LazyLargeTopAppBarScaffold(
     onNavigateBack: (() -> Unit)? = null,
     title: String,
     snackHostState: @Composable (() -> Unit) = {},
-    actions: @Composable (RowScope.() -> Unit) = {},
-    floatingActionButton: @Composable (() -> Unit) = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     useDefaultTopPadding: Boolean = true,
     content: LazyListScope.() -> Unit
 ) {
     val scrollState = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
+    val hazeState = rememberHazeState()
 
     Scaffold(
         topBar = {
-            // TODO:顶栏添加模糊效果
-            LargeTopAppBar(
+            BlurLargeTopAppBar(
+                hazeState = hazeState,
                 title = { Text(title) },
                 navigationIcon = {
                     onNavigateBack?.let {
@@ -76,13 +211,14 @@ fun LazyLargeTopAppBarScaffold(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .hazeSource(hazeState)
                 .nestedScroll(scrollState.nestedScrollConnection)
                 .padding(horizontal = Interval.SidePadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(
                 bottom = innerPadding.calculateBottomPadding(),
-                top = if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
+                top = innerPadding.calculateTopPadding() +
+                        if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
             )
         ) {
             content()
@@ -92,6 +228,8 @@ fun LazyLargeTopAppBarScaffold(
 
 /**
  * 带有 LargeTopAppBar 的列表界面脚手架
+ *
+ * 顶栏使用毛玻璃效果，列表内容绘制在顶栏下方，滚动时从顶栏下面穿过。
  *
  * @param onNavigateBack 返回回调
  * @param title 界面标题
@@ -109,8 +247,8 @@ fun LargeTopAppBarListScaffold(
     onNavigateBack: (() -> Unit)? = null,
     title: String,
     snackHostState: @Composable (() -> Unit) = {},
-    actions: @Composable (RowScope.() -> Unit) = {},
-    floatingActionButton: @Composable (() -> Unit) = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     topbarScrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     ),
@@ -119,9 +257,12 @@ fun LargeTopAppBarListScaffold(
     emptyContent: @Composable BoxScope.() -> Unit,
     content: LazyListScope.() -> Unit
 ) {
+    val hazeState = rememberHazeState()
+
     Scaffold(
         topBar = {
-            LargeTopAppBar(
+            BlurLargeTopAppBar(
+                hazeState = hazeState,
                 title = { Text(title) },
                 navigationIcon = {
                     onNavigateBack?.let {
@@ -150,12 +291,12 @@ fun LargeTopAppBarListScaffold(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
+                        .hazeSource(hazeState)
                         .nestedScroll(topbarScrollBehavior.nestedScrollConnection)
                         .padding(horizontal = Interval.SidePadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     contentPadding = PaddingValues(
-                        top = Interval.DefaultPadding,
+                        top = innerPadding.calculateTopPadding() + Interval.DefaultPadding,
                         bottom = innerPadding.calculateBottomPadding()
                     )
                 ) {

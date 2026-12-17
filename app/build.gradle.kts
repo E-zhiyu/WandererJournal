@@ -144,5 +144,5 @@ dependencies {
     implementation(libs.github.markdown.renderer)   // Markdown 渲染
     implementation(libs.constraintlayout.compose)   // ConstraintLayout 布局管理器
     implementation(libs.dev.haze)               // 毛玻璃模糊核心
-    implementation(libs.dev.haze.materials)     // 毛玻璃模糊内置材质
+    implementation(libs.dev.haze.blur)          // 毛玻璃模糊效果
 }
