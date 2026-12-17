@@ -412,31 +412,36 @@ fun ParagraphCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val locationStr = if (model.location != null) {
-                        LocationHelper.locationToString(
-                            model.location.latitude,
-                            model.location.longitude,
-                            model.location.altitude,
-                            model.location.isFineLocation
+                    // 位置文本
+                    model.location?.let {
+                        val locationStr = LocationHelper.locationToString(
+                            it.latitude,
+                            it.longitude,
+                            it.altitude,
+                            it.isFineLocation
                         )
-                    } else {
-                        ""
+
+                        Text(
+                            text = locationStr,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.outline,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    Text(
-                        text = locationStr,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.outline,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
+
+                    // 隐私种类标记
                     ParagraphPrivacyDot(model.paragraph.privacyType)
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = model.paragraph.createTime?.format(CustomDateTimeFormatter.Time)
-                            .orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.outline
-                    )
+
+                    // 时间
+                    model.paragraph.createTime?.let {
+                        Text(
+                            text = it.format(CustomDateTimeFormatter.Time),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.outline
+                        )
+                    }
                 }
             }
         }
