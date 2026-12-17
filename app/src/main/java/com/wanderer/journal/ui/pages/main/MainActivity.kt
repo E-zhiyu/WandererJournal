@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,17 +77,15 @@ import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.back.NavBackHandler
-import com.wanderer.journal.ui.navigation.back.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
-import com.wanderer.journal.ui.navigation.push
+import com.wanderer.journal.ui.navigation.back.NavBackHandler
+import com.wanderer.journal.ui.navigation.back.PredictiveBackHost
 import com.wanderer.journal.ui.navigation.back.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.back.rememberAnimatedNavigateBack
+import com.wanderer.journal.ui.navigation.push
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
-import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
-import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
@@ -99,6 +98,8 @@ import com.wanderer.journal.ui.pages.main.settings.sub.TroubleshootingScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
+import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
+import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 
@@ -328,8 +329,16 @@ private fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySetti
     val navigateBack: () -> Unit = rememberAnimatedNavigateBack()
 
     /** 打开新页面（默认转场：右滑入 + 旧界面向左让出 1/3） */
-    val navigate: (ScreenNavKey) -> Unit =
-        remember(backStack) { { route -> backStack.push(route) } }
+    var lastNavTime by remember { mutableLongStateOf(0L) }  // 防抖，防止多次点击进入重复的界面导致报错
+    val navigate: (ScreenNavKey) -> Unit = remember(backStack) {
+        { route ->
+            val now = System.currentTimeMillis()
+            if (now - lastNavTime > 300) {
+                lastNavTime = now
+                backStack.push(route)
+            }
+        }
+    }
 
     /** 以共享元素转场打开新页面：新界面从 [SharedElementTransition.origin] 那块矩形长到整屏 */
     val navigateShared: (ScreenNavKey, SharedElementTransition) -> Unit =
@@ -501,9 +510,6 @@ private fun rememberScreenEntries(
 
 /**
  * 应用界面的渲染层（Navigation 3 的 [NavDisplay]）。
- *
- * 界面列表在 [rememberScreenEntries] 里就已经组合好了（连装饰器一起），这里只负责
- * 「用哪种场景、播哪种过渡」。
  *
  * @param entries 已套好装饰器的界面列表
  * @param sceneStrategy 由 [PredictiveBackHost] 提供的场景策略：手势进行时会把
