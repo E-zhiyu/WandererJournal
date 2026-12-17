@@ -426,21 +426,25 @@ fun ParagraphCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.outline,
                             overflow = TextOverflow.Ellipsis,
+                            maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
-                    }
+                    } ?: Spacer(Modifier.weight(1f))
 
-                    // 隐私种类标记
-                    ParagraphPrivacyDot(model.paragraph.privacyType)
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    // 时间
-                    model.paragraph.createTime?.let {
-                        Text(
-                            text = it.format(CustomDateTimeFormatter.Time),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colorScheme.outline
-                        )
+                    // 右侧组
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        ParagraphPrivacyDot(model.paragraph.privacyType)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        model.paragraph.createTime?.let {
+                            Text(
+                                text = it.format(CustomDateTimeFormatter.Time),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.outline
+                            )
+                        }
                     }
                 }
             }
