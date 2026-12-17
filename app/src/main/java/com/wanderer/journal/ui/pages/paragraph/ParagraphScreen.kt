@@ -193,13 +193,12 @@ fun ParagraphScreen(
      * [transition] 描述「从哪一格展开、退场回哪一格」，由缩略图按自身所在的位置算出来；
      * 传下去之后这一层就是共享元素转场，进场与退场都由导航场景接管。
      */
-    val openMedia: (Int, List<Uri>, SharedElementTransition) -> Unit =
-        { index, uris, transition ->
-            onSkipToFullScreenMedia(
-                ScreenNavKey.FullScreenMedia(uris.map { it.toString() }, index),
-                transition,
-            )
-        }
+    val openMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { index, uris, transition ->
+        onSkipToFullScreenMedia(
+            ScreenNavKey.FullScreenMedia(uris.map { it.toString() }, index),
+            transition,
+        )
+    }
 
     // 文本资源
     val biometricTitle = stringResource(R.string.show_private_paragraph)
