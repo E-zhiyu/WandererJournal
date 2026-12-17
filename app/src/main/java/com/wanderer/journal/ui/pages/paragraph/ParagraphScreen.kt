@@ -70,9 +70,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -117,14 +117,14 @@ import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.BlurTopBar
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -288,8 +288,21 @@ fun ParagraphScreen(
     var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
     LaunchedEffect(isLoading, entries.size) {
         if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
-        val index = entries.indexOfFirst { !it.diary.diaryDate.isBefore(enterDate) }
-        listState.scrollToItem(if (index >= 0) index else entries.lastIndex)    // TODO:由于修改了entries为非扁平，因此获取到的下标不再是正确的位置，导致初始滚动的位置不正确，后续需要修复该BUG
+
+        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
+        var index = -1
+        for ([diary, models] in entries) {
+            index++ // 粘性日期头部
+            if (!diary.diaryDate.isBefore(enterDate)) {
+                break
+            }
+            index += models.size
+        }
+        listState.scrollToItem(
+            if (index >= 0) index.coerceIn(paragraphs.getIndexRange()) else entries.lastIndex
+        )
+
+        // 标记为已经滚动过
         didInitialScroll = true
     }
 
@@ -1031,91 +1044,91 @@ private fun ParagraphTopBar(
 
     BlurTopBar(hazeState = hazeState) {
         Surface(color = Color.Transparent, contentColor = colorScheme.onSurface) {
-        Column(modifier = Modifier.statusBarsPadding()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(start = 4.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back)
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(
-                            if (mode.isRead) R.string.read_diary else R.string.write_diary
-                        ),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    if (mode.isWrite) {
-                        Text(
-                            text = date.format(CustomDateTimeFormatter.DateWithWeek),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.outline
+            Column(modifier = Modifier.statusBarsPadding()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(start = 4.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.btn_back)
                         )
                     }
-                }
 
-                // 读日记模式：筛选入口
-                if (mode.isRead) {
-                    IconButton(onClick = onOpenFilter) {
-                        Box {
-                            Icon(
-                                painter = painterResource(R.drawable.outline_filter_alt_24),
-                                contentDescription = stringResource(R.string.filter_diary_paragraph)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(
+                                if (mode.isRead) R.string.read_diary else R.string.write_diary
+                            ),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        if (mode.isWrite) {
+                            Text(
+                                text = date.format(CustomDateTimeFormatter.DateWithWeek),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colorScheme.outline
                             )
-                            if (filterCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(colorScheme.primary)
+                        }
+                    }
+
+                    // 读日记模式：筛选入口
+                    if (mode.isRead) {
+                        IconButton(onClick = onOpenFilter) {
+                            Box {
+                                Icon(
+                                    painter = painterResource(R.drawable.outline_filter_alt_24),
+                                    contentDescription = stringResource(R.string.filter_diary_paragraph)
                                 )
+                                if (filterCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(colorScheme.primary)
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                // 隐私段落可见性切换
-                IconButton(
-                    onClick = { onToggleParagraphVisibility(!paragraphFilter.showHiddenParagraph) }
-                ) {
-                    if (paragraphFilter.showHiddenParagraph) {
-                        Icon(
-                            painter = painterResource(R.drawable.outline_visibility_24),
-                            contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.outline_visibility_off_24),
-                            contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
-                        )
+                    // 隐私段落可见性切换
+                    IconButton(
+                        onClick = { onToggleParagraphVisibility(!paragraphFilter.showHiddenParagraph) }
+                    ) {
+                        if (paragraphFilter.showHiddenParagraph) {
+                            Icon(
+                                painter = painterResource(R.drawable.outline_visibility_24),
+                                contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.outline_visibility_off_24),
+                                contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
+                            )
+                        }
                     }
-                }
 
-                // 读/写模式切换
-                IconButton(onClick = onToggleMode) {
-                    if (mode.isWrite) {
-                        Icon(
-                            imageVector = Icons.Default.Create,
-                            contentDescription = stringResource(R.string.toggle_read_mode)
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.baseline_menu_book_24),
-                            contentDescription = stringResource(R.string.toggle_write_mode)
-                        )
+                    // 读/写模式切换
+                    IconButton(onClick = onToggleMode) {
+                        if (mode.isWrite) {
+                            Icon(
+                                imageVector = Icons.Default.Create,
+                                contentDescription = stringResource(R.string.toggle_read_mode)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.baseline_menu_book_24),
+                                contentDescription = stringResource(R.string.toggle_write_mode)
+                            )
+                        }
                     }
                 }
             }
-        }
         }
     }
 }

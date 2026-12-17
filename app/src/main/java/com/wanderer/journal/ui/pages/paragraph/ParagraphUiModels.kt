@@ -122,6 +122,21 @@ fun List<ParagraphUnionModel>.groupByDiary(): List<ParagraphListEntry> =
         .sortedWith(compareBy({ it.diary.diaryDate }, { it.diary.diaryId }))
 
 /**
+ * 获取带有日期分隔符的段落列表的下标范围
+ */
+fun List<ParagraphUnionModel>.getIndexRange(): IntRange {
+    // 获取日记编号集合
+    val diaryIds = mutableSetOf<Long>()
+    this.mapTo(diaryIds) { it.diary.diaryId }
+
+    // 获取段落编号集合
+    val paragraphIds = mutableSetOf<Long>()
+    this.mapTo(paragraphIds) { it.paragraph.paragraphId }
+
+    return 0..<diaryIds.size + paragraphIds.size
+}
+
+/**
  * 读日记模式下的搜索与筛选条件。
  *
  * 与数据层的 `FilterConditions` 对应，但只描述界面状态。
