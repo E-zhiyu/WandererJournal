@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.paragraph
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.res.Configuration
 import android.location.Location
@@ -96,6 +97,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.viewmodels.DiaryDraftViewModel
@@ -118,6 +120,7 @@ import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.BlurTopBar
+import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
@@ -169,6 +172,7 @@ private data class InputState(
  * @param onAddRole 新建角色回调
  * @param onRoleSearchKeywordChange 角色搜索关键词变更回调
  */
+@SuppressLint("FrequentlyChangingValue")
 @Composable
 fun ParagraphScreen(
     onNavigateBack: () -> Unit,
@@ -295,16 +299,18 @@ fun ParagraphScreen(
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
     val highlightKeywords = remember(filter.keyword) { filter.keywords }
 
-    // 进入界面时的初始位置滚动
-    var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
-    LaunchedEffect(isLoading, entries.size) {
-        if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
+    // 段落跳转相关的变量
+    var currentMatchIndex by remember { mutableIntStateOf(-1) }         // 匹配项跳转的下标
+    var flashParagraphId by remember { mutableStateOf<Long?>(null) }    // 需要闪烁的段落 id；null 表示没有
 
-        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
+    /**
+     * 滚动到指定日期的日记开头
+     */
+    suspend fun scrollByDate(date: LocalDate) {
         var index = -1
         for ([diary, models] in entries) {
             index++ // 粘性日期头部
-            if (!diary.diaryDate.isBefore(enterDate)) {
+            if (!diary.diaryDate.isBefore(date)) {
                 break
             }
             index += models.size
@@ -312,14 +318,45 @@ fun ParagraphScreen(
         listState.scrollToItem(
             if (index >= 0) index.coerceIn(paragraphs.getIndexRange()) else entries.lastIndex
         )
-
-        // 标记为已经滚动过
-        didInitialScroll = true
     }
 
-    // 段落跳转相关的变量
-    var currentMatchIndex by remember { mutableIntStateOf(-1) }         // 匹配项跳转的下标
-    var flashParagraphId by remember { mutableStateOf<Long?>(null) }    // 需要闪烁的段落 id；null 表示没有
+    /**
+     * 把指定编号的段落滚动到可见位置。
+     */
+    suspend fun scrollById(id: Long) {
+        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
+        var index = -1
+        var itemIndex = 0
+        for ([_, models] in entries) {
+            itemIndex++     // 粘性日期头部
+            val offset = models.indexOfFirst { it.paragraph.paragraphId == id }
+            if (offset >= 0) {
+                index = itemIndex + offset
+                break
+            }
+            itemIndex += models.size
+        }
+        if (index >= 0) {
+            val firstVisible = listState.firstVisibleItemIndex
+            if (firstVisible < index - 5) {
+                listState.scrollToItem(index - 5)
+            } else if (firstVisible > index + 5) {
+                listState.scrollToItem(index + 5)
+            }
+            listState.animateScrollToItem(index)
+            flashParagraphId = id
+        }
+    }
+
+    // 进入界面时的初始位置滚动
+    var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
+    LaunchedEffect(isLoading, entries.size) {
+        if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
+
+        // 滚动并标记为已经滚动过
+        scrollByDate(enterDate)
+        didInitialScroll = true
+    }
 
     // 各条匹配段落在列表里的下标（含每组顶部的粘性日期头部），用于按视口位置推算「当前」匹配项
     val matchEntryIndexes = remember(entries, filterMatchedParagraphIds) {
@@ -352,35 +389,8 @@ fun ParagraphScreen(
         }
     }
 
-    /**
-     * 把指定段落滚动到可见位置。
-     */
-    val scrollToParagraph: (Long) -> Unit = { paragraphId ->
-        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
-        var index = -1
-        var itemIndex = 0
-        for ([_, models] in entries) {
-            itemIndex++     // 粘性日期头部
-            val offset = models.indexOfFirst { it.paragraph.paragraphId == paragraphId }
-            if (offset >= 0) {
-                index = itemIndex + offset
-                break
-            }
-            itemIndex += models.size
-        }
-        if (index >= 0) {
-            scope.launch {
-                val firstVisible = listState.firstVisibleItemIndex
-                if (firstVisible < index - 5) {
-                    listState.scrollToItem(index - 5)
-                } else if (firstVisible > index + 5) {
-                    listState.scrollToItem(index + 5)
-                }
-                listState.animateScrollToItem(index)
-                flashParagraphId = paragraphId
-            }
-        }
-    }
+    // 是否显示日期选择对话框
+    var showDatePicker by remember { mutableStateOf(false) }
 
     // 切换模式时收起键盘；切到写日记模式后自动聚焦输入框
     var hasRequestedFocus by rememberSaveable { mutableStateOf(false) }
@@ -572,9 +582,7 @@ fun ParagraphScreen(
                     }
                 },
                 onOpenFilter = { showFilterSheet = true },
-                onSkipDate = {
-                    // TODO:跳转日期
-                },
+                onShowDateSkipPickerDialog = { showDatePicker = true },
                 paragraphFilter = filter,
                 onToggleParagraphVisibility = {
                     val toggleVisibility: (Boolean) -> Unit = { show ->
@@ -753,7 +761,7 @@ fun ParagraphScreen(
                                 val size = filterMatchedParagraphIds.size
                                 val next = ((currentMatchIndex + step) % size + size) % size
                                 currentMatchIndex = next
-                                scrollToParagraph(filterMatchedParagraphIds[next])
+                                scope.launch { scrollById(filterMatchedParagraphIds[next]) }
                             }
                         }
 
@@ -802,6 +810,25 @@ fun ParagraphScreen(
                 }
             }
         }
+    }
+
+    // 日期选择对话框
+    if (showDatePicker) {
+        DatePickerDialogWithFilter(
+            initialDate = entries.getDate(listState.firstVisibleItemIndex),
+            selectableDates = { timeMillis ->
+                val effectiveMillis = entries.mapNotNull { TypeConverter.fromLocalDate(it.date) }
+                effectiveMillis.contains(timeMillis)
+            },
+            yearRange = if (entries.isNotEmpty()) {
+                entries.first().date.year..entries.last().date.year
+            } else {
+                val currentDate = LocalDate.now()
+                currentDate.year..currentDate.year
+            },
+            onDismiss = { showDatePicker = false },
+            onConfirm = { scope.launch { scrollByDate(it) } }
+        )
     }
 
     // 分享时图片生成进度的对话框
@@ -937,7 +964,7 @@ fun ParagraphScreen(
             onConfirm = { position ->
                 currentMatchIndex = position - 1
                 filterMatchedParagraphIds.getOrNull(position - 1)
-                    ?.let { scrollToParagraph(it) }
+                    ?.let { scope.launch { scrollById(it) } }
             }
         )
     }
@@ -1064,6 +1091,7 @@ private fun ShareImageBottomSheet(
  * @param onNavigateBack 返回回调
  * @param onToggleMode 切换读/写模式
  * @param onOpenFilter 打开筛选对话框
+ * @param onShowDateSkipPickerDialog 打开日期跳转的日期选择对话框
  */
 @Composable
 private fun ParagraphTopBar(
@@ -1073,13 +1101,11 @@ private fun ParagraphTopBar(
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
     onOpenFilter: () -> Unit,
-    onSkipDate: (target: LocalDate) -> Unit,
+    onShowDateSkipPickerDialog: () -> Unit,
     paragraphFilter: ParagraphFilter,
     onToggleParagraphVisibility: (visible: Boolean) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-
-    var showDatePicker by remember { mutableStateOf(false) }
 
     BlurTopBar(hazeState = hazeState) {
         Surface(color = Color.Transparent, contentColor = colorScheme.onSurface) {
@@ -1133,9 +1159,7 @@ private fun ParagraphTopBar(
                     }
 
                     // 日期跳转
-                    IconButton(onClick = {
-                        // TODO:打开对话框
-                    }) {
+                    IconButton(onClick = onShowDateSkipPickerDialog) {
                         Icon(
                             imageVector = Icons.Default.DateRange,
                             contentDescription = stringResource(R.string.skip_date)
@@ -1176,10 +1200,6 @@ private fun ParagraphTopBar(
                 }
             }
         }
-    }
-
-    if (showDatePicker) {
-        
     }
 }
 

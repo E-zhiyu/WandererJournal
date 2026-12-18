@@ -24,7 +24,7 @@ import java.time.LocalTime
  *
  * @param initialDate 初始选中的日期
  * @param selectableDates 判断哪些日期可以选择，形参为日期选择器中每天0点的时间戳，传递 null 则不限制日期范围
- * @param yearRange 日期选择器可选的年份范围，传递 null 则不限制可选年份
+ * @param yearRange 日期选择器可选的年份范围
  * @param onDismiss 对话框消失回调
  * @param onConfirm 对话框确认回调
  * @param extraButtons 额外的按钮

@@ -123,6 +123,8 @@ fun List<ParagraphUnionModel>.groupByDiary(): List<ParagraphListEntry> =
 
 /**
  * 获取带有日期分隔符的段落列表的下标范围
+ *
+ * @return 带有日期的段落列表的下标可选范围
  */
 fun List<ParagraphUnionModel>.getIndexRange(): IntRange {
     // 获取日记编号集合
@@ -134,6 +136,29 @@ fun List<ParagraphUnionModel>.getIndexRange(): IntRange {
     this.mapTo(paragraphIds) { it.paragraph.paragraphId }
 
     return 0..<diaryIds.size + paragraphIds.size
+}
+
+/**
+ * 通过下标获取日期
+ *
+ * @param targetIndex 段落列表中的下标
+ * @return 该下标对应的元素的日期
+ */
+fun List<ParagraphListEntry>.getDate(targetIndex: Int): LocalDate {
+    var count = 0
+    for ([diary, paragraphs] in this) {
+        val offset = paragraphs.size + 1
+        val entryRange = count..<count + offset
+
+        // 判断目标下标是否落在该 entry 的范围内
+        if (targetIndex in entryRange) {
+            return diary.diaryDate
+        }
+
+        count += offset
+    }
+
+    return this.last().date
 }
 
 /**
