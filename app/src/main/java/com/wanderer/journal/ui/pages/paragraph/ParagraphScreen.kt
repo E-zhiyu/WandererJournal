@@ -236,7 +236,7 @@ fun ParagraphScreen(
 
     // ---- 界面状态 ----
     var mode by rememberSaveable { mutableStateOf(initialMode) }
-    var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = enterDate))) }
+    var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = LocalDate.now()))) }
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // 进入界面时填充保存的草稿
@@ -546,7 +546,7 @@ fun ParagraphScreen(
         } else if (readModeHasFilter) {
             paragraphViewModel.setFilter(ParagraphFilter())
         } else if (writeModeIsModifying) {
-            inputState = InputState(attachment = ParagraphAttachment(date = enterDate))
+            inputState = InputState(attachment = ParagraphAttachment(date = LocalDate.now()))
         }
     }
 
@@ -658,7 +658,7 @@ fun ParagraphScreen(
                     originalContent = inputState.originContent,
                     onExitModify = {
                         inputState = InputState(
-                            attachment = ParagraphAttachment(date = enterDate)
+                            attachment = ParagraphAttachment(date = LocalDate.now())
                         )
                     },
                     attachment = inputState.attachment,
@@ -1073,11 +1073,13 @@ private fun ParagraphTopBar(
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
     onOpenFilter: () -> Unit,
-    onSkipDate: () -> Unit,
+    onSkipDate: (target: LocalDate) -> Unit,
     paragraphFilter: ParagraphFilter,
     onToggleParagraphVisibility: (visible: Boolean) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+
+    var showDatePicker by remember { mutableStateOf(false) }
 
     BlurTopBar(hazeState = hazeState) {
         Surface(color = Color.Transparent, contentColor = colorScheme.onSurface) {
@@ -1131,7 +1133,9 @@ private fun ParagraphTopBar(
                     }
 
                     // 日期跳转
-                    IconButton(onClick = onSkipDate) {
+                    IconButton(onClick = {
+                        // TODO:打开对话框
+                    }) {
                         Icon(
                             imageVector = Icons.Default.DateRange,
                             contentDescription = stringResource(R.string.skip_date)
@@ -1172,6 +1176,10 @@ private fun ParagraphTopBar(
                 }
             }
         }
+    }
+
+    if (showDatePicker) {
+        
     }
 }
 
