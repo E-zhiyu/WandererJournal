@@ -233,8 +233,6 @@ fun ParagraphScreen(
         }
     }
 
-    // TODO:输入框外围改为半透明的毛玻璃
-
     // ---- 界面状态 ----
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = enterDate))) }
