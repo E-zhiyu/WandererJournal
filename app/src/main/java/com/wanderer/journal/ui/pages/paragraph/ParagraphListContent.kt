@@ -419,7 +419,6 @@ fun ParagraphCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.outline,
                             overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
                     } ?: Spacer(Modifier.weight(1f))
