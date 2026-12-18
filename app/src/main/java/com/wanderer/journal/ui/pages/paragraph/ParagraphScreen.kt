@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -130,9 +131,12 @@ import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed class ParagraphAction(val model: ParagraphUnionModel) {
     class Modify(model: ParagraphUnionModel) : ParagraphAction(model)
@@ -144,6 +148,9 @@ sealed class ParagraphAction(val model: ParagraphUnionModel) {
 
 // 段落分享时生成图片的进度
 private data class ShareImageProgress(val current: Int = 0, val total: Int = 0)
+
+// 发送段落等列表刷新并滚动到该段落的超时时间（毫秒）
+private const val PENDING_SCROLL_TIMEOUT_MILLIS = 5_000L
 
 // 段落输入情况
 private data class InputState(
@@ -339,6 +346,9 @@ fun ParagraphScreen(
 
     // ---- 列表内容 ----
     val entries = remember(paragraphs) { paragraphs.groupByDiary() }
+    // 在协程里等待数据刷新时读取最新的列表内容，避免捕获旧值
+    val latestEntries by rememberUpdatedState(entries)
+    val latestParagraphs by rememberUpdatedState(paragraphs)
 
     // 搜索关键词高亮
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
@@ -383,7 +393,7 @@ fun ParagraphScreen(
         // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
         var index = -1
         var itemIndex = 0
-        for ([_, models] in entries) {
+        for ([_, models] in latestEntries) {
             itemIndex++     // 粘性日期头部
             val offset = models.indexOfFirst { it.paragraph.paragraphId == id }
             if (offset >= 0) {
@@ -402,6 +412,26 @@ fun ParagraphScreen(
             listState.animateScrollToItem(index)
             flashParagraphId = id
         }
+    }
+
+    /**
+     * 发送后等待列表刷新，再滚动到新增/修改的段落并闪烁高亮。
+     *
+     * 保存段落是异步写数据库，Room 重新发射列表需要一点时间，
+     * 因此这里等该段落真正出现在列表中后再滚动（带超时兜底，避免永远等待）。
+     */
+    var pendingScrollParagraphId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(pendingScrollParagraphId) {
+        val targetId = pendingScrollParagraphId ?: return@LaunchedEffect
+        val found = withTimeoutOrNull(PENDING_SCROLL_TIMEOUT_MILLIS.milliseconds) {
+            snapshotFlow {
+                latestParagraphs.any { it.paragraph.paragraphId == targetId }
+            }.first { it }
+        }
+        if (found == true) {
+            scrollById(targetId)
+        }
+        pendingScrollParagraphId = null
     }
 
     // 进入界面时的初始位置滚动
@@ -735,13 +765,15 @@ fun ParagraphScreen(
                         scope.launch {
                             val content = inputState.draft.text.trim()
                             if (content.isNotEmpty()) {
-                                // 保存数据
-                                paragraphViewModel.sendParagraph(
+                                // 保存数据，得到新增/修改的段落编号
+                                val id = paragraphViewModel.sendParagraph(
                                     paragraphId = inputState.modifyingTargetId,
                                     content = content,
                                     attachment = inputState.attachment,
                                     context = context
                                 )
+                                // 等列表刷新后滚动到该段落并高亮
+                                pendingScrollParagraphId = id
 
                                 // 清空输入框和附属数据，重置正在修改的段落编号
                                 val attachment =
