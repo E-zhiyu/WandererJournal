@@ -81,7 +81,6 @@ import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDate
@@ -207,7 +206,6 @@ fun ParagraphDateSeparator(
     val blurStyle = rememberBlurStyle(
         backgroundColor = surfaceColor,
         blurRadius = 15.dp,
-        colorEffects = listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.2f))),
     )
     val pillShape = RoundedCornerShape(Radius.Large)
 

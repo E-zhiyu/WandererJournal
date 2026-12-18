@@ -43,7 +43,5 @@ fun rememberBlurTopBarStyle(): HazeBlurStyle {
     val surfaceColor = MaterialTheme.colorScheme.surface
     return rememberBlurStyle(
         backgroundColor = surfaceColor,
-        blurRadius = 25.dp,
-        colorEffects = listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.35f))),
     )
 }
