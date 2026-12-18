@@ -113,6 +113,10 @@ import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
+import com.wanderer.journal.ui.components.rememberBlurStyle
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -148,7 +152,8 @@ fun ParagraphInputBar(
     onSend: () -> Unit,
     onRemoveMedia: (Int) -> Unit,
     onHeightChanged: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hazeState: HazeState,
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -156,6 +161,12 @@ fun ParagraphInputBar(
     val richTextTransformation = remember(colorScheme.primary) {
         RoleRichText.visualTransformation(colorScheme.primary)
     }
+
+    // 定义模糊样式和颜色
+    val backgroundColor = colorScheme.surfaceContainer.copy(alpha = 0.5f)
+    val blurStyle = rememberBlurStyle(
+        backgroundColor = backgroundColor
+    )
 
     Column(
         modifier = modifier
@@ -166,10 +177,13 @@ fun ParagraphInputBar(
         originalContent?.let { ModifyModeHeader(originalContent = it, onExitModify = onExitModify) }
 
         Surface(
-            color = colorScheme.surfaceContainer,
+            color = backgroundColor,
             shape = if (originalContent != null) RectangleShape else Radius.Top,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp
+            modifier = Modifier
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = blurStyle,
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -189,6 +203,7 @@ fun ParagraphInputBar(
                         maxLines = 5,
                         maxHeight = 140.dp,
                         textStyle = MaterialTheme.typography.bodyMedium,
+                        hazeState = hazeState,
                         visualTransformation = richTextTransformation,
                     )
 

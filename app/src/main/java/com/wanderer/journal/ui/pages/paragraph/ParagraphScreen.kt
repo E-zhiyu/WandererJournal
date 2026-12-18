@@ -195,7 +195,7 @@ fun ParagraphScreen(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboard.current
-    val topBarHazeState = rememberHazeState()   // 顶栏毛玻璃：内容区域作为模糊源，顶栏作为模糊层
+    val paragraphHazeState = rememberHazeState()   // 模糊内容区域的模糊源
 
     // 分享设置项
     val shareSettings by shareViewModel.diaryShare.collectAsStateWithLifecycle()
@@ -231,6 +231,8 @@ fun ParagraphScreen(
             snackMessage = null
         }
     }
+
+    // TODO:输入框外围改为半透明的毛玻璃
 
     // ---- 界面状态 ----
     var mode by rememberSaveable { mutableStateOf(initialMode) }
@@ -553,7 +555,7 @@ fun ParagraphScreen(
         snackbarHost = { SnackbarHost(snackHostState) },
         topBar = {
             ParagraphTopBar(
-                hazeState = topBarHazeState,
+                hazeState = paragraphHazeState,
                 mode = mode,
                 date = enterDate,
                 filterCount = filter.conditionCount,
@@ -684,7 +686,8 @@ fun ParagraphScreen(
                         )
                     },
                     onHeightChanged = { inputBarHeightPx = it },
-                    modifier = Modifier.imePadding()
+                    modifier = Modifier.imePadding(),
+                    hazeState = paragraphHazeState
                 )
             }
         }
@@ -709,7 +712,7 @@ fun ParagraphScreen(
                         } else {
                             ParagraphLazyList(
                                 entries = entries,
-                                hazeState = topBarHazeState,
+                                hazeState = paragraphHazeState,
                                 listState = listState,
                                 contentPadding = PaddingValues(
                                     top = 8.dp,
@@ -766,7 +769,7 @@ fun ParagraphScreen(
                     } else {
                         ParagraphLazyList(
                             entries = entries,
-                            hazeState = topBarHazeState,
+                            hazeState = paragraphHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
                                 top = 8.dp,

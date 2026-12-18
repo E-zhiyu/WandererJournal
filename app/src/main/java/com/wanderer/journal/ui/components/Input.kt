@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Radius
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
  * 自定义的 Filled 样式输入框。
@@ -54,6 +57,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
  * @param placeholderStyle   提示文本样式，默认与输入文字一致
  * @param placeholderColor   提示文本颜色
  * @param containerColor     填充底色
+ * @param hazeState Haze 模糊源，传递非 null 值以实现对特定内容的毛玻璃模糊效果
  * @param visualTransformation 视觉变换（例如把角色引用折叠成「@名字」）
  * @param cursorBrush        光标画刷
  * @param enabled            是否可输入
@@ -77,6 +81,7 @@ fun FilledTextField(
     placeholderStyle: TextStyle = textStyle,
     placeholderColor: Color = MaterialTheme.colorScheme.outline,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    hazeState: HazeState? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     cursorBrush: Brush = SolidColor(MaterialTheme.colorScheme.primary),
     enabled: Boolean = true,
@@ -88,6 +93,17 @@ fun FilledTextField(
             .clip(shape)
             .background(containerColor)
             .heightIn(min = minHeight, max = maxHeight)
+            .then(
+                other = if (hazeState != null) {
+                    Modifier
+                        .hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = rememberBlurStyle(backgroundColor = containerColor),
+                        )
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
