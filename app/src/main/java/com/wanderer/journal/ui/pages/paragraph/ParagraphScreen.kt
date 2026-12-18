@@ -12,7 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,7 +92,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
@@ -557,13 +558,18 @@ fun ParagraphScreen(
             ParagraphTopBar(
                 hazeState = paragraphHazeState,
                 mode = mode,
-                date = enterDate,
                 filterCount = filter.conditionCount,
                 onNavigateBack = onNavigateBack,
                 onToggleMode = {
                     mode = if (mode.isRead) ParagraphMode.WRITE else ParagraphMode.READ
                     if (mode.isWrite) {
-                        scope.launch { focusRequester.requestFocus() }
+                        scope.launch {
+                            if (focusRequester.requestFocus()) {
+                                keyboard?.show()
+                            }
+                        }
+                    } else {
+                        keyboard?.hide()
                     }
                 },
                 onOpenFilter = { showFilterSheet = true },
@@ -611,34 +617,38 @@ fun ParagraphScreen(
         },
         bottomBar = {
             // 贴在键盘上方的输入框
-            if (mode.isWrite) {
-                /**
-                 * 输入内容变更，输入「@」时呼出角色选择对话框。
-                 */
-                val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
-                    val added = detectAddedChar(newValue.text, inputState.draft.text)
-                    // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                    inputState = inputState.copy(
-                        draft = removeBrokenToken(inputState.draft.text, newValue, RoleRichText)
-                            ?: newValue
-                    )
-                    saveDraft(inputState.draft.text)
+            /**
+             * 输入内容变更，输入「@」时呼出角色选择对话框。
+             */
+            val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
+                val added = detectAddedChar(newValue.text, inputState.draft.text)
+                // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
+                inputState = inputState.copy(
+                    draft = removeBrokenToken(inputState.draft.text, newValue, RoleRichText)
+                        ?: newValue
+                )
+                saveDraft(inputState.draft.text)
 
-                    if (added == '@') {
-                        val caretIndex = newValue.selection.start - 1
-                        mentionAtIndex = if (caretIndex in newValue.text.indices &&
-                            newValue.text[caretIndex] == '@'
-                        ) {
-                            caretIndex
-                        } else {
-                            newValue.text.lastIndexOf('@')
-                        }
-                        // 记下此刻的键盘高度：角色对话框弹出后键盘会瞬间收起
-                        keyboardLiftAtOpenPx = imeInsets.getBottom(density)
-                        showRoleSheet = true
+                if (added == '@') {
+                    val caretIndex = newValue.selection.start - 1
+                    mentionAtIndex = if (caretIndex in newValue.text.indices &&
+                        newValue.text[caretIndex] == '@'
+                    ) {
+                        caretIndex
+                    } else {
+                        newValue.text.lastIndexOf('@')
                     }
+                    // 记下此刻的键盘高度：角色对话框弹出后键盘会瞬间收起
+                    keyboardLiftAtOpenPx = imeInsets.getBottom(density)
+                    showRoleSheet = true
                 }
+            }
 
+            AnimatedVisibility(
+                visible = mode.isWrite,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it }
+            ) {
                 ParagraphInputBar(
                     draft = inputState.draft,
                     onDraftChange = onDraftChange,
@@ -1048,7 +1058,6 @@ private fun ShareImageBottomSheet(
  * 段落界面顶部的标题栏。
  *
  * @param mode 当前模式
- * @param date 当前日记日期
  * @param filterCount 已启用的筛选条件数量
  * @param onNavigateBack 返回回调
  * @param onToggleMode 切换读/写模式
@@ -1058,7 +1067,6 @@ private fun ShareImageBottomSheet(
 private fun ParagraphTopBar(
     hazeState: HazeState,
     mode: ParagraphMode,
-    date: LocalDate,
     filterCount: Int,
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
@@ -1092,13 +1100,6 @@ private fun ParagraphTopBar(
                             ),
                             style = MaterialTheme.typography.titleLarge
                         )
-                        if (mode.isWrite) {
-                            Text(
-                                text = date.format(CustomDateTimeFormatter.DateWithWeek),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.outline
-                            )
-                        }
                     }
 
                     // 读日记模式：筛选入口
