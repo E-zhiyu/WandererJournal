@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -333,16 +332,12 @@ fun ParagraphScreen(
 
     // ---- 输入框高度与导航栏高度 ----
     val density = LocalDensity.current
-    val imeInsets = WindowInsets.ime
     val navigationBarsDp = with(density) {
         WindowInsets.navigationBars.getBottom(density).toDp()
     }
 
     var inputBarHeightPx by remember { mutableIntStateOf(0) }
     val inputBarHeightDp = with(density) { inputBarHeightPx.toDp() }
-
-    // 呼出对话框那一刻的键盘高度：在点击回调里读取并记下来，
-    var keyboardLiftAtOpenPx by remember { mutableIntStateOf(0) }
 
     // ---- 列表内容 ----
     val entries = remember(paragraphs) { paragraphs.groupByDiary() }
@@ -734,8 +729,6 @@ fun ParagraphScreen(
                     } else {
                         newValue.text.lastIndexOf('@')
                     }
-                    // 记下此刻的键盘高度：角色对话框弹出后键盘会瞬间收起
-                    keyboardLiftAtOpenPx = imeInsets.getBottom(density)
                     showRoleSheet = true
                 }
             }
@@ -756,11 +749,7 @@ fun ParagraphScreen(
                         )
                     },
                     attachment = inputState.attachment,
-                    onOpenAttachment = {
-                        // 记下此刻的键盘高度：对话框弹出后键盘会瞬间收起
-                        keyboardLiftAtOpenPx = imeInsets.getBottom(density)
-                        showAttachmentSheet = true
-                    },
+                    onOpenAttachment = { showAttachmentSheet = true },
                     onSend = {
                         scope.launch {
                             val content = inputState.draft.text.trim()
