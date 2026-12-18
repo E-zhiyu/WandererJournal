@@ -76,11 +76,11 @@ import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.components.rememberBlurStyle
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
@@ -204,16 +204,11 @@ fun ParagraphDateSeparator(
     hazeState: HazeState,
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val blurStyle = remember(surfaceColor) {
-        HazeBlurStyle {
-            blurRadius(15.dp)
-            noiseFactor(0f)
-            backgroundColor(surfaceColor)
-            colorEffects(
-                listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.2f)))
-            )
-        }
-    }
+    val blurStyle = rememberBlurStyle(
+        backgroundColor = surfaceColor,
+        blurRadius = 15.dp,
+        colorEffects = listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.2f))),
+    )
     val pillShape = RoundedCornerShape(Radius.Large)
 
     val semiTransparentSurface =

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -24,7 +23,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,32 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Interval
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-
-/**
- * 顶栏毛玻璃效果使用的模糊样式。
- *
- * 以主题表面色作为底色覆盖无内容区域，再在模糊后的内容上叠加一层半透明表面色，
- * 保证顶栏上的图标与文字清晰可读。
- */
-@Composable
-fun rememberBlurTopBarStyle(): HazeBlurStyle {
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    return remember(surfaceColor) {
-        HazeBlurStyle {
-            blurRadius(25.dp)
-            noiseFactor(0f)
-            backgroundColor(surfaceColor)
-            colorEffects(
-                listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = 0.35f)))
-            )
-        }
-    }
-}
 
 /**
  * 基础的模糊顶栏容器。
