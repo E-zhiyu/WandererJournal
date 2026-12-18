@@ -801,9 +801,7 @@ fun ParagraphScreen(
         }
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+            modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
@@ -880,7 +878,7 @@ fun ParagraphScreen(
                             hazeState = paragraphHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
-                                top = 8.dp,
+                                top = innerPadding.calculateTopPadding(),
                                 bottom = inputBarHeightDp + 8.dp
                             ),
                             flashParagraphId = flashParagraphId,
