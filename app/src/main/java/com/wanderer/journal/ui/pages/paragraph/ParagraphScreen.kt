@@ -306,7 +306,7 @@ fun ParagraphScreen(
     /**
      * 滚动到指定日期的日记开头
      */
-    suspend fun scrollByDate(date: LocalDate) {
+    suspend fun scrollByDate(date: LocalDate, withAnimation: Boolean = true) {
         var index = -1
         for ([diary, models] in entries) {
             index++ // 粘性日期头部
@@ -315,9 +315,20 @@ fun ParagraphScreen(
             }
             index += models.size
         }
-        listState.scrollToItem(
+
+        val scrollIndex =
             if (index >= 0) index.coerceIn(paragraphs.getIndexRange()) else entries.lastIndex
-        )
+        if (withAnimation) {
+            val firstVisible = listState.firstVisibleItemIndex
+            if (firstVisible < scrollIndex - 5) {
+                listState.scrollToItem(scrollIndex - 5)
+            } else if (firstVisible > scrollIndex + 5) {
+                listState.scrollToItem(scrollIndex + 5)
+            }
+            listState.animateScrollToItem(scrollIndex)
+        } else {
+            listState.scrollToItem(scrollIndex)
+        }
     }
 
     /**
@@ -354,7 +365,7 @@ fun ParagraphScreen(
         if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
 
         // 滚动并标记为已经滚动过
-        scrollByDate(enterDate)
+        scrollByDate(enterDate, false)
         didInitialScroll = true
     }
 
