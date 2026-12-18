@@ -20,18 +20,12 @@ kotlinxSerializationJson = "1.13.0"
 lifecycleProcess = "2.11.1"
 lubanVersion = "2.0.3"
 material = "1.14.0"
-materialdatetimepicker = "4.2.3"
 meSaketTelephotoZoomableImageCoil2 = "0.19.0"
-pagingRxjava3 = "3.4.2"
-pinyin4j = "2.5.1"
 protobufJavalite = "4.36.2"
-recyclerviewSelection = "1.2.0"
 roomRuntime = "2.8.5"
 roomCompiler = "2.8.5"
 rxjava = "3.1.12"
 rxandroid = "3.0.2"
-glide = "5.0.9"
-photoview = "2.3.0"
 activityKtx = "1.13.0"
 constraintlayout = "2.2.1"
 biometric = "1.4.0-alpha07"
@@ -46,6 +40,7 @@ lifecycleViewmodelNavigation3 = "2.11.1"
 coil = "3.6.3"
 material-icons = "1.7.8"
 foundationLayout = "1.12.1"
+exifinterface = "1.4.2"
 
 [libraries]
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
@@ -68,20 +63,14 @@ lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.r
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose" }
 material3 = { module = "androidx.compose.material3:material3", version.ref = "compose-material" }
-materialdatetimepicker = { module = "com.wdullaer:materialdatetimepicker", version.ref = "materialdatetimepicker" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 me-saket-telephoto-zoomable-image-coil3 = { module = "me.saket.telephoto:zoomable-image-coil", version.ref = "meSaketTelephotoZoomableImageCoil2" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNavigation3" }
-paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "pagingRxjava3" }
-paging-rxjava3 = { module = "androidx.paging:paging-rxjava3", version.ref = "pagingRxjava3" }
-pinyin4j = { module = "com.belerweb:pinyin4j", version.ref = "pinyin4j" }
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobufJavalite" }
-recyclerview-selection = { module = "androidx.recyclerview:recyclerview-selection", version.ref = "recyclerviewSelection" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomCompiler" }
-room-paging = { module = "androidx.room:room-paging", version.ref = "roomRuntime" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }
 room-rxjava3 = { module = "androidx.room:room-rxjava3", version.ref = "roomRuntime" }
 rxjava = { module = "io.reactivex.rxjava3:rxjava", version.ref = "rxjava" }
@@ -91,8 +80,6 @@ ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
-photoview = { module = "com.github.chrisbanes:PhotoView", version.ref = "photoview" }
 activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 devicecompat = { module = "com.github.getActivity:DeviceCompat", version.ref = "devicecompat" }
@@ -104,6 +91,7 @@ work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRunti
 xxpermissions = { module = "com.github.getActivity:XXPermissions", version.ref = "xxpermissions" }
 zibin-luban = { module = "top.zibin:luban", version.ref = "lubanVersion" }
 androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

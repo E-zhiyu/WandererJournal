@@ -216,7 +216,7 @@ suspend fun saveMediaToGallery(context: Context, mediaUri: Uri?): Uri? = withCon
                 resolver.openOutputStream(it)?.use { outputStream ->
                     val buffer = ByteArray(4096)
                     var byteCount: Int
-                    while (inputStream.read(buffer).also { byteCount = it } != -1) {
+                    while (inputStream.read(buffer).also { count -> byteCount = count } != -1) {
                         outputStream.write(buffer, 0, byteCount)
                     }
                     outputStream.flush()

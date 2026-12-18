@@ -10,7 +10,6 @@ import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.RoleAliaEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
-import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow
@@ -86,14 +85,6 @@ interface RoleDao {
     fun getAllRoleFlow(): Flow<List<RoleEntity>>
 
     /**
-     * 获取最常用的几个角色。
-     *
-     * @return 最常用的几个角色的列表
-     */
-    @Query("SELECT * FROM roles WHERE latestUseTime > 0 ORDER BY latestUseTime DESC LIMIT :limit")
-    fun getCommonRoleFlowable(limit: Int): Flowable<List<RoleEntity>>
-
-    /**
      * 获取最常用的几个角色，并在数据库内容发生变化时自动重新发射。
      *
      * @param limit 最多返回的角色数量
@@ -117,15 +108,6 @@ interface RoleDao {
     fun updateRoleUseData(roleId: Long)
 
     /**
-     * 清空某个角色的使用次数。
-     *
-     * @param roleId 需要清空使用次数的角色 ID
-     * @return 是否完成
-     */
-    @Query("UPDATE roles SET latestUseTime = 0 WHERE roleId = :roleId")
-    fun clearRoleLatestUseTime(roleId: Long): Completable
-
-    /**
      * 通过角色 ID 获取角色数据。
      *
      * @param id 角色 ID
@@ -134,15 +116,6 @@ interface RoleDao {
     @Transaction
     @Query("SELECT * FROM roles WHERE roleId = :id")
     fun getRoleAndAliasSingleById(id: Long): Single<Optional<RoleWithAliaUnionModel>>
-
-    /**
-     * 判断某个角色 ID 是否在表中。
-     *
-     * @param id 角色 ID
-     * @return 该 ID 是否在表中
-     */
-    @Query("SELECT EXISTS(SELECT * FROM roles WHERE roleId = :id)")
-    fun isRoleIdExists(id: Long): Single<Boolean>
 
     /**
      * 插入一条角色记录。

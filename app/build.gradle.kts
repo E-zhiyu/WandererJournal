@@ -80,37 +80,30 @@ protobuf {
 }
 
 dependencies {
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.foundation.layout)
     //TODO:以下依赖需要在 Compose 重构完全后移除
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
-    implementation(libs.glide)                       //图片显示
-    implementation(libs.photoview)
     implementation(libs.flexbox)                     // Web上的Flex布局
-    implementation(libs.recyclerview.selection)      // Recycler 多选支持
 
     implementation(libs.activity.ktx)
-    implementation(libs.materialdatetimepicker)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
     implementation(libs.rxjava)                      //多线程
-    implementation(libs.work.runtime)                //自动任务执行
+    implementation(libs.work.runtime)                // 自动任务执行
     implementation(libs.rxandroid)                   //线程切换
-    implementation(libs.biometric)                   //生物验证依赖
+    implementation(libs.biometric)                   // 生物验证依赖
     implementation(libs.room.runtime)                // Room 核心库
-    implementation(libs.room.paging)                 // Room 的Paging 3支持
     ksp(libs.room.compiler)                          // Room 的 KSP 注解处理器
     implementation(libs.room.rxjava3)                // Room的 RxJava 支持
     implementation(libs.androidx.room.room.ktx)      // Room 的 Kotlin 支持
-    implementation(libs.paging.rxjava3)              // Paging 3的 RxJava支持
-    implementation(libs.paging.runtime)              // RecyclerView 局部加载
     implementation(libs.jackson.databind)            // JSON 解析
     implementation(libs.documentfile)                // 用于解析SAF 返回的指向本地文件的 Uri
     implementation(libs.core)                        // Markdown支持
     implementation(libs.lifecycle.process)           // 生命周期监听
-    implementation(libs.pinyin4j)                    //拼音首字母获取
     implementation(libs.zibin.luban)                 //图片压缩
     implementation(libs.devicecompat)                //系统判断
     implementation(libs.xxpermissions)               //权限申请框架

@@ -14,7 +14,6 @@ import java.util.List;
 
 public class SearchHistoryPreference {
     private static final String PREF_NAME = "SearchHistoryPreference";
-    public static final String KEY_DIARY_CONTENT = "diary_content";     //日记内容
     public static final String KEY_ROLE_INFO = "role_info";             //角色信息
     public static final String KEY_LIFE_NOTE = "life_note";             //人生笔记
 
@@ -31,7 +30,7 @@ public class SearchHistoryPreference {
         String json = pref.getString(key, "[]");
 
         //将JSON转换为列表
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = new ObjectMapper();   // TODO:删除该 Preference 后可以删除 libs.jackson.databind 依赖
         List<String> historyList;
         try {
             JavaType javaType = mapper.getTypeFactory()

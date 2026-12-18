@@ -46,10 +46,6 @@
 
 开发此项目时使用了以下项目，在此感谢这些项目及其开源贡献者：
 
-- [Material Components](https://github.com/material-components/material-components-android)
-- [RxJava](https://github.com/ReactiveX/RxJava)
-- [Glide](https://github.com/bumptech/glide)
-- [PhotoView](https://github.com/Baseflow/PhotoView)
 - [DeviceCompat](https://github.com/getActivity/DeviceCompat)
 - [XXPermission](https://github.com/getActivity/XXPermissions)
 

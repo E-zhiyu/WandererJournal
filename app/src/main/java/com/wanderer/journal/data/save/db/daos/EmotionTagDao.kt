@@ -5,7 +5,6 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
@@ -45,24 +44,6 @@ interface EmotionTagDao {
     fun insertEmotionTagRef(refList: List<EmotionParagraphRefEntity>)
 
     /**
-     * 更新段落与情绪标签的映射关系。
-     *
-     * @param tagSelectMap 情绪标签的选择状况
-     * @param paragraphId 段落编号
-     */
-    @Transaction
-    fun updateParagraphEmotionTagRef(tagSelectMap: Map<Long, Int>?, paragraphId: Long) {
-        deleteEmotionTagRefByParagraphId(paragraphId)
-        if (tagSelectMap.isNullOrEmpty()) return
-
-        val refList = mutableListOf<EmotionParagraphRefEntity>()
-        for ((emotionId, degree) in tagSelectMap) {
-            refList.add(EmotionParagraphRefEntity(paragraphId = paragraphId, emotionId = emotionId, degree = degree))
-        }
-        insertEmotionTagRef(refList)
-    }
-
-    /**
      * 修改情绪标签。
      *
      * @param emotionTag 修改后的情绪标签
@@ -78,14 +59,6 @@ interface EmotionTagDao {
      */
     @Query("SELECT COUNT(*) FROM emotionTags")
     fun getEmotionTagCountFlow(): Flow<Int>
-
-    /**
-     * 获取所有情绪标签并支持响应式更新。
-     *
-     * @return 所有情绪标签组成的列表
-     */
-    @Query("SELECT * FROM emotionTags ORDER BY type")
-    fun getEmotionTagFlowable(): Flowable<List<EmotionTagEntity>>
 
     /**
      * 获取所有情绪标签，并在数据库内容发生变化时自动重新发射。

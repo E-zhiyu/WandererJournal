@@ -34,23 +34,6 @@ interface MediaDao {
     fun deleteMediaById(ids : List<Long>)
 
     /**
-     * 通过段落编号删除媒体记录。
-     *
-     * @param paragraphId 需要删除媒体记录的段落编号
-     */
-    @Query("DELETE FROM medias WHERE parentParagraphId = :paragraphId")
-    fun deleteMediaByParagraphId(paragraphId: Long)
-
-    /**
-     * 通过段落 ID 获取其绑定的媒体数据。
-     *
-     * @param paragraphId 段落 ID
-     * @return 媒体实体列表
-     */
-    @Query("SELECT * FROM medias WHERE parentParagraphId = :paragraphId")
-    fun getMediaByParagraphId(paragraphId: Long): List<MediaEntity>
-
-    /**
      * 通过日记编号获取媒体文件的 [Uri]
      *
      * @param id 日记编号
