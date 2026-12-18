@@ -9,7 +9,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -174,12 +179,27 @@ fun ParagraphInputBar(
             .onSizeChanged { onHeightChanged(it.height) }
     ) {
         // 编辑已有段落时的提示卡片，显示进入编辑模式时的原始文本
-        originalContent?.let { ModifyModeHeader(originalContent = it, onExitModify = onExitModify) }
+        val isModifyMode = originalContent != null
+        AnimatedVisibility(
+            visible = isModifyMode,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it }
+        ) {
+            ModifyModeHeader(
+                originalContent = originalContent.orEmpty(),
+                onExitModify = onExitModify,
+                hazeState = hazeState
+            )
+        }
+
+        // 根据是否有修改原始文本动态调整形状
+        val shape = if (isModifyMode) RectangleShape else Radius.Top
 
         Surface(
             color = backgroundColor,
-            shape = if (originalContent != null) RectangleShape else Radius.Top,
+            shape = shape,
             modifier = Modifier
+                .clip(shape)
                 .hazeBlur(
                     input = HazeInput.Sources(hazeState),
                     style = blurStyle,
@@ -252,15 +272,36 @@ fun ParagraphInputBar(
  * @param onExitModify 退出编辑模式回调
  */
 @Composable
-private fun ModifyModeHeader(originalContent: String, onExitModify: () -> Unit) {
+private fun ModifyModeHeader(
+    originalContent: String,
+    onExitModify: () -> Unit,
+    hazeState: HazeState? = null
+) {
     // 抬头里的原文同样按富文本显示，避免露出角色引用的标记
-    val contentColor = MaterialTheme.colorScheme.outline
+    val colorScheme = MaterialTheme.colorScheme
+    val contentColor = colorScheme.outline
     val rules = remember(contentColor) { RoleRichText.rules(contentColor) }
     val annotatedContent = rememberRichText(text = originalContent, rules = rules)
 
+    val backgroundColor = colorScheme.surfaceContainer.copy(alpha = 0.5f)
+    val blurStyle = rememberBlurStyle(
+        backgroundColor = backgroundColor
+    )
+    val shape = Radius.Top
+
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = Radius.Top
+        modifier = if (hazeState != null) {
+            Modifier
+                .clip(shape)
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = blurStyle,
+                )
+        } else {
+            Modifier
+        },
+        color = backgroundColor,
+        shape = shape
     ) {
         Row(
             modifier = Modifier

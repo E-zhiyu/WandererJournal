@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -571,6 +572,9 @@ fun ParagraphScreen(
                     }
                 },
                 onOpenFilter = { showFilterSheet = true },
+                onSkipDate = {
+                    // TODO:跳转日期
+                },
                 paragraphFilter = filter,
                 onToggleParagraphVisibility = {
                     val toggleVisibility: (Boolean) -> Unit = { show ->
@@ -644,8 +648,8 @@ fun ParagraphScreen(
 
             AnimatedVisibility(
                 visible = mode.isWrite,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it }
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it }
             ) {
                 ParagraphInputBar(
                     draft = inputState.draft,
@@ -1069,6 +1073,7 @@ private fun ParagraphTopBar(
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
     onOpenFilter: () -> Unit,
+    onSkipDate: () -> Unit,
     paragraphFilter: ParagraphFilter,
     onToggleParagraphVisibility: (visible: Boolean) -> Unit,
 ) {
@@ -1101,7 +1106,11 @@ private fun ParagraphTopBar(
                     }
 
                     // 读日记模式：筛选入口
-                    if (mode.isRead) {
+                    AnimatedVisibility(
+                        visible = mode.isRead,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
                         IconButton(onClick = onOpenFilter) {
                             Box {
                                 Icon(
@@ -1119,6 +1128,14 @@ private fun ParagraphTopBar(
                                 }
                             }
                         }
+                    }
+
+                    // 日期跳转
+                    IconButton(onClick = onSkipDate) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = stringResource(R.string.skip_date)
+                        )
                     }
 
                     // 隐私段落可见性切换
