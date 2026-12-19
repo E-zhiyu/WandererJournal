@@ -1,5 +1,8 @@
 package com.wanderer.journal.ui.pages.paragraph
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -470,18 +473,27 @@ private fun ParagraphEmotionFilterChip(
             },
             label = { Text(text = emotion.name) },
             trailingIcon = {
-                if (degreeRange != null) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.remove_emotion_filter),
-                        modifier = Modifier
-                            .size(FilterChipDefaults.IconSize)
-                            .clip(CircleShape)
-                            .clickable {
-                                sliderVisible = false
-                                onRemove()
-                            }
-                    )
+                Box(
+                    modifier = Modifier.animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ),
+                ) {
+                    if (degreeRange != null) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.remove_emotion_filter),
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize)
+                                .clip(CircleShape)
+                                .clickable {
+                                    sliderVisible = false
+                                    onRemove()
+                                }
+                        )
+                    }
                 }
             }
         )
