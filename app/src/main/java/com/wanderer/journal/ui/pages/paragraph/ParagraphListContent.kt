@@ -505,7 +505,7 @@ fun ParagraphCard(
                         HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
                         DropdownMenuItem(
                             text = {
-                                Text(text = stringResource(R.string.mutichoice))
+                                Text(text = stringResource(R.string.muti_choice))
                             },
                             onClick = {
                                 expanded = false

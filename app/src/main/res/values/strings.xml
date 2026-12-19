@@ -344,7 +344,7 @@
     <string name="location_service_disabled">请开启定位服务</string>
     <string name="location_service_unavailable">位置服务初始化异常</string>
     <string name="camera_not_granted_message">请授予相机权限后拍照。</string>
-    <string name="mutichoice">多选</string>
+    <string name="muti_choice">多选</string>
     <string name="how_to_exit_muti_choice_message">返回可退出多选模式。</string>
     <string name="saved">已保存</string>
     <string name="picture_is_generating_message">正在生成图片……</string>
