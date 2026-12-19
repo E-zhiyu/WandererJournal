@@ -555,12 +555,22 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Copy -> {
+                val clipData = if (selectedIds.isEmpty()) {
+                    ClipData.newPlainText("[Wanderer]Paragraph", it.model.paragraph.content)
+                } else {
+                    selectedIds.add(it.model.paragraph.paragraphId)
+                    val contents =
+                        paragraphs.filter { p -> selectedIds.contains(p.paragraph.paragraphId) }
+                            .map { it.paragraph.content }
+                    val text = contents.joinToString("\n")
+                    ClipData.newPlainText("[Wanderer]Paragraph", text)
+                }
+
+                val clipEntry = ClipEntry(clipData)
                 scope.launch {
-                    val clipData =
-                        ClipData.newPlainText("[Wanderer]Paragraph", it.model.paragraph.content)
-                    val clipEntry = ClipEntry(clipData)
                     clipboard.setClipEntry(clipEntry)
                 }
+                selectedIds.clear()
                 snackMessage = copyMessage
             }
 
