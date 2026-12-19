@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -65,8 +66,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Radius
@@ -704,13 +705,9 @@ private fun RoleStatisticsCard(statistics: RoleStatistics) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     statistics.commonRoles.forEach { role ->
-                        // TODO:改为 Chip
-                        StatChip(
-                            text = stringResource(
-                                R.string.chip_count_format,
-                                role.name,
-                                role.useCount,
-                            )
+                        AssistChip(
+                            onClick = {},
+                            label = { Text(role.name) }
                         )
                     }
                 }
@@ -728,12 +725,17 @@ private fun RoleStatisticsCard(statistics: RoleStatistics) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 statistics.relationshipCounts.forEach { item ->
-                    StatChip(
-                        text = stringResource(
-                            R.string.chip_count_format,
-                            stringResource(item.relationship.titleRes()),
-                            item.count,
-                        )
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.chip_count_format,
+                                    stringResource(item.relationship.titleRes()),
+                                    item.count,
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -772,12 +774,17 @@ private fun EmotionStatisticsCard(statistics: EmotionStatistics) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 statistics.commonTags.forEach { tag ->
-                    StatChip(
-                        text = stringResource(
-                            R.string.chip_count_format,
-                            tag.name,
-                            tag.useCount,
-                        )
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.chip_count_format,
+                                    tag.name,
+                                    tag.useCount,
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -792,12 +799,17 @@ private fun EmotionStatisticsCard(statistics: EmotionStatistics) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 statistics.typeCounts.forEach { item ->
-                    StatChip(
-                        text = stringResource(
-                            R.string.chip_count_format,
-                            stringResource(item.type.titleRes()),
-                            item.count,
-                        )
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.chip_count_format,
+                                    stringResource(item.type.titleRes()),
+                                    item.count,
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -996,27 +1008,6 @@ private fun SubTitle(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.outline,
         modifier = modifier,
     )
-}
-
-/**
- * 只用于展示的统计标签，外观与 Material 3 的 AssistChip 一致但不可点击。
- *
- * @param text 标签文本
- */
-@Composable
-private fun StatChip(text: String) {
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
 }
 
 /**
