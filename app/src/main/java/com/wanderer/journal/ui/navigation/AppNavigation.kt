@@ -44,6 +44,7 @@ import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
 import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
 import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
+import com.wanderer.journal.ui.pages.statistics.StatisticsScreen
 
 /** 页面切换动画时长（毫秒），与原先 Navigation Compose 的过渡保持一致 */
 private const val NAV_TRANSITION_DURATION = 250
@@ -256,6 +257,13 @@ private fun rememberScreenEntries(
                     },
                     enterDate = route.date,
                     initialMode = ParagraphMode.READ
+                )
+            }
+
+            // 数据统计
+            entry<ScreenNavKey.Statistics> {
+                StatisticsScreen(
+                    onNavigateBack = onNavigateBack
                 )
             }
         }

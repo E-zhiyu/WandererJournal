@@ -69,4 +69,8 @@ sealed interface ScreenNavKey : NavKey {
         @Serializable(with = LocalDateMillisSerializer::class)
         val date: LocalDate = LocalDate.now()
     ) : ScreenNavKey
+
+    // 数据统计
+    @Serializable
+    data object Statistics : ScreenNavKey
 }
