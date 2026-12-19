@@ -8,20 +8,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.sqlite.db.SimpleSQLiteQuery
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
-import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -87,7 +89,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val filterMatchedParagraphIds: StateFlow<List<Long>> = _paragraphFilter
-        .flatMapLatest { ParagraphService.getFilterMatchedParagraphIdsFlow(it, db) }
+        .flatMapLatest { getFilterMatchedParagraphIdsFlow(it, db) }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -289,3 +291,96 @@ private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<RoleEntity>>
 private fun String.escapeForLike(): String = replace("/", "//")
     .replace("%", "/%")
     .replace("_", "/_")
+
+/**
+ * 获取匹配搜索的段落的编号
+ *
+ * @param filter 段落过滤条件
+ * @param db     数据库实例
+ * @return 包含所有匹配搜索的段落编号列表的 [Flow]
+ */
+private suspend fun getFilterMatchedParagraphIdsFlow(
+    filter: ParagraphFilter,
+    db: DiaryDb,
+): Flow<List<Long>> = withContext(Dispatchers.IO) {
+    if (!filter.hasFilter) return@withContext emptyFlow()
+
+    val paragraphDao = db.paragraphDao()
+    val sql = StringBuilder("SELECT p.paragraphId FROM paragraphs p WHERE 1=1 ")
+
+    if (!filter.showHiddenParagraph) {
+        sql.append(" AND p.privacyType != 2 ")
+    }
+
+    /**
+     * 获取搜索参数
+     *
+     * @param keywordList      搜索关键词列表
+     * @param emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的等级范围，闭区间 `first..last`）
+     * @param sql              SQL 语句构建器
+     * @param isAndMode        多词搜索模式是否为“与”模式
+     * @return 匹配 SQL 中参数通配符的参数列表
+     */
+    fun getSearchArgs(
+        keywordList: List<String>,
+        emotionWhiteList: Map<Long, IntRange>?,
+        sql: StringBuilder,
+        isAndMode: Boolean,
+    ): List<Any> {
+        val args = mutableListOf<Any>()
+
+        // 动态拼接多词内容过滤 (LIKE 方案)
+        if (keywordList.isNotEmpty()) {
+            sql.append(" AND (")
+            val joiner = if (isAndMode) " AND " else " OR "
+
+            keywordList.forEachIndexed { index, keyword ->
+                // 转义处理，防止用户输入 % 或 _ 导致逻辑崩溃
+                val safeKeyword = keyword
+                    .replace("/", "//")
+                    .replace("%", "/%")
+                    .replace("_", "/_")
+
+                sql.append(" content LIKE ? ESCAPE '/'")
+                args.add("%$safeKeyword%")
+
+                if (index < keywordList.size - 1) {
+                    sql.append(joiner)
+                }
+            }
+
+            sql.append(")")
+        }
+
+        // 动态拼接情绪标签过滤：等级落在闭区间 [下限, 上限] 内才算命中
+        val useEmotionFilter = !emotionWhiteList.isNullOrEmpty()
+        if (useEmotionFilter) {
+            sql.append(" AND EXISTS (SELECT 1 FROM emotionParagraphCrossRef ref WHERE ref.paragraphId = p.paragraphId AND (")
+            emotionWhiteList.entries.forEachIndexed { index, entry ->
+                sql.append("(ref.emotionId = ? AND ref.degree BETWEEN ? AND ?)")
+                args.add(entry.key)                  // emotionId
+                args.add(entry.value.first)          // 等级下限
+                args.add(entry.value.last)           // 等级上限
+                if (index < emotionWhiteList.size - 1) sql.append(" OR ")
+            }
+            sql.append("))")
+        }
+
+        return args
+    }
+
+    val args = getSearchArgs(filter.keywords, filter.emotionWhiteList, sql, filter.andMode)
+
+    // 媒体
+    if (filter.mediaRequired) {
+        sql.append(" AND p.paragraphId IN (SELECT parentParagraphId FROM medias)")
+    }
+
+    // 位置
+    if (filter.locationRequired) {
+        sql.append(" AND p.paragraphId IN (SELECT paragraphId FROM locations)")
+    }
+
+    val rawQuery = SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
+    return@withContext paragraphDao.getSearchMatchedParagraphIdsRawFlow(rawQuery)
+}

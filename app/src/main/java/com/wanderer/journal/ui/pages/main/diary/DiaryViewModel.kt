@@ -11,7 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
-import com.wanderer.journal.data.save.db.services.DiaryService
+import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,7 +65,18 @@ class DiaryViewModel(context: Context) : ViewModel() {
     fun deleteDiary(diary: DiaryEntity, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                DiaryService.deleteDiaryAndParagraphMedias(diary, context)
+                val db = DiaryDb.getInstance(context)
+                val diaryDao = db.diaryDao()
+                val mediaDao = db.mediaDao()
+
+                // 删除媒体文件
+                val mediaUriList = mediaDao.getMediaUriByDiaryId(diary.diaryId)
+                for (uri in mediaUriList) {
+                    deleteFile(uri, context)
+                }
+
+                // 删除数据库中的记录
+                diaryDao.deleteDiary(diary)
                 _events.value = DiaryUiEvent.Toast("日记删除成功")
             } catch (e: Exception) {
                 _events.value = DiaryUiEvent.Error(e)
