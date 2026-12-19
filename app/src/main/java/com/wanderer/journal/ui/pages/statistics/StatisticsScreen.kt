@@ -1,6 +1,10 @@
 package com.wanderer.journal.ui.pages.statistics
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -563,7 +567,11 @@ private fun MemoryPixelCell(
                 .background(color = color, shape = PixelCornerShape),
         )
 
-        if (selected) {
+        // 浮窗淡入淡出：选中时淡入；取消选中后保留 Popup 直到淡出动画结束
+        val popupTransitionState = remember { MutableTransitionState(false) }
+        popupTransitionState.targetState = selected
+
+        if (selected || !popupTransitionState.isIdle) {
             val density = LocalDensity.current
             val gapPx = with(density) { 5.dp.roundToPx() }
             val marginPx = with(density) { 8.dp.roundToPx() }
@@ -574,13 +582,19 @@ private fun MemoryPixelCell(
                 onDismissRequest = onDismiss,
                 properties = PopupProperties(focusable = true),
             ) {
-                MemoryPixelPopupCard(
-                    model = model,
-                    onSkipToRead = {
-                        onDismiss()
-                        onSkipToRead(ScreenNavKey.Read(model.diaryDate))
-                    },
-                )
+                AnimatedVisibility(
+                    visibleState = popupTransitionState,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    MemoryPixelPopupCard(
+                        model = model,
+                        onSkipToRead = {
+                            onDismiss()
+                            onSkipToRead(ScreenNavKey.Read(model.diaryDate))
+                        },
+                    )
+                }
             }
         }
     }
