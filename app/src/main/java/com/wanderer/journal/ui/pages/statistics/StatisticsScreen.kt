@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.statistics
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,6 +71,7 @@ import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.enums.text.EmotionType
@@ -600,7 +601,6 @@ private fun MemoryPixelPopupCard(
         shape = RoundedCornerShape(Radius.Large),
         colors = CardDefaults.elevatedCardColors(),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp),
@@ -650,9 +650,26 @@ private fun PixelLegend(modifier: Modifier = Modifier) {
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                modifier = Modifier.size(Size.bodySmallIcon),
+                painter = painterResource(R.drawable.outline_info_24),
+                tint = MaterialTheme.colorScheme.outline,
+                contentDescription = null
+            )
+            Text(
+                text = stringResource(R.string.memory_pixel_guide_tip),
+                color = MaterialTheme.colorScheme.outline,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
         Text(
             text = stringResource(R.string.less),
             style = MaterialTheme.typography.bodyMedium,
@@ -877,7 +894,7 @@ private fun ParagraphStatisticsCard(statistics: ParagraphStatistics?) {
                 if (statistics.totalCount > 0) {
                     val markdown = paragraphTimeStatisticsMarkdown(statistics)
                     Markdown(
-                        markdownState = rememberMarkdownState(markdown),
+                        content = markdown,
                         modifier = Modifier.padding(top = 15.dp),
                     )
                 } else {

@@ -350,7 +350,7 @@
     <string name="picture_is_generating_message">正在生成图片……</string>
 
     <!-- 数据统计界面 -->
-    <string name="memory_pixel_guide_tip">点击记忆像素可查看当天日记</string>
+    <string name="memory_pixel_guide_tip">点击可查看当天日记。</string>
     <string name="diary_length_chars">%1$d字符</string>
     <string name="character_count">%1$d字</string>
     <string name="chip_count_format">%1$s ×%2$d</string>
@@ -358,13 +358,13 @@
     <string name="no_diary_written_yet">截至目前还没有写任何日记……</string>
     <string name="emotion_tag_statistics_detail">在使用情绪标签标记的段落中，平均每个段落使用`%1$.1f`个标签，情绪标签最多的段落一次性使用了`%2$d`个标签。  \n段落的平均情绪等级之和为`%3$.1f`，最高情绪等级之和为`%4$d`，一共有`%5$d`条段落的情绪等级之和超过平均值。</string>
     <string name="paragraph_time_statistics_start">在共计`%1$d`条段落中</string>
-    <string name="paragraph_time_statistics_wee_hours">，  \n有`%1$d`条段落在**凌晨**编写</string>
-    <string name="paragraph_time_statistics_forenoon">，  \n有`%1$d`条段落在**上午**编写</string>
-    <string name="paragraph_time_statistics_noon">，  \n有`%1$d`条段落在**中午**编写</string>
-    <string name="paragraph_time_statistics_afternoon">，  \n有`%1$d`条段落在**下午**编写</string>
-    <string name="paragraph_time_statistics_night">，  \n有`%1$d`条段落在**晚上**编写</string>
-    <string name="paragraph_time_statistics_midnight">，  \n有`%1$d`条段落在**半夜**编写</string>
-    <string name="paragraph_time_statistics_unknown">，  \n还有`%1$d`条段落的编写时间**未知**</string>
+    <string name="paragraph_time_statistics_wee_hours">，\n\n有`%1$d`条段落在**凌晨**编写</string>
+    <string name="paragraph_time_statistics_forenoon">，\n\n有`%1$d`条段落在**上午**编写</string>
+    <string name="paragraph_time_statistics_noon">，\n\n有`%1$d`条段落在**中午**编写</string>
+    <string name="paragraph_time_statistics_afternoon">，\n\n有`%1$d`条段落在**下午**编写</string>
+    <string name="paragraph_time_statistics_night">，\n\n有`%1$d`条段落在**晚上**编写</string>
+    <string name="paragraph_time_statistics_midnight">，\n\n有`%1$d`条段落在**半夜**编写</string>
+    <string name="paragraph_time_statistics_unknown">，\n\n还有`%1$d`条段落的编写时间**未知**</string>
     <string name="paragraph_time_statistics_end">。</string>
     <string name="role_relationship_poor">关系恶劣</string>
     <string name="role_relationship_not_get_along">处不来</string>
