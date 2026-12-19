@@ -49,10 +49,6 @@
         android:theme="@style/Theme.WandererJournal.Static"
         tools:targetApi="33">
         <activity
-            android:name=".ui.pages.statistics.StatisticsActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity" />
-        <activity
             android:name=".ui.pages.emotion.EmotionTagInputActivity"
             android:exported="false"
             android:parentActivityName=".ui.pages.emotion.EmotionTagListActivity"

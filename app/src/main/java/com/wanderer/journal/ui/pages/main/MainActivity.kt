@@ -326,7 +326,8 @@ fun MainTabs(
                 )
 
                 MainDestination.HOME -> HomeScreen(
-                    onSkipToRead = { onNavigate(it) }
+                    onSkipToRead = { onNavigate(it) },
+                    onSkipToStatistics = { onNavigate(ScreenNavKey.Statistics) }
                 )
 
                 MainDestination.SETTINGS -> SettingsScreen(

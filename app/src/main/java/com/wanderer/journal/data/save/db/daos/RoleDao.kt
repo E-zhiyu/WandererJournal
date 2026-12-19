@@ -69,14 +69,6 @@ interface RoleDao {
     fun searchRoleByName(safeKeyword: String): Flow<List<RoleEntity>>
 
     /**
-     * 查询所有角色数据，并按照关系由近到远排序。
-     *
-     * @return 所有角色组成的列表
-     */
-    @Query("SELECT * FROM roles ORDER BY relationship DESC")
-    fun getAllRoleFlowable(): Flowable<List<RoleEntity>>
-
-    /**
      * 查询所有角色（按关系由近到远排序），并在数据库内容发生变化时自动重新发射。
      *
      * @return 所有角色组成的列表

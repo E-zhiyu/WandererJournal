@@ -93,7 +93,7 @@ interface EmotionTagDao {
             "WHERE useCount > 0 " +
             "ORDER BY useCount DESC"
     )
-    fun getUsedEmotionTagFlowable(): Flowable<List<UsedEmotionTagUnionModel>>
+    fun getUsedEmotionTagFlow(): Flow<List<UsedEmotionTagUnionModel>>
 
     /**
      * 获取一个段落与情绪标签映射表的统计数据。
@@ -120,7 +120,7 @@ interface EmotionTagDao {
             "        AS strongEmotionDegreeParagraphCount " +
             "FROM perParagraph;"
     )
-    fun getParagraphEmotionTagStatisticsFlowable(): Flowable<ParagraphEmotionTagStatistics>
+    fun getParagraphEmotionTagStatisticsFlow(): Flow<ParagraphEmotionTagStatistics>
 
     /**
      * 通过 ID 获取情绪标签。

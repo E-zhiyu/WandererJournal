@@ -10,7 +10,6 @@ import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
-import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -82,7 +81,21 @@ interface DiaryDao {
      * @return 日期列表，升序排序
      */
     @Query("SELECT diaryDate FROM diaries WHERE diaryDate <= :end ORDER BY diaryDate")
-    fun getDiaryDateSingle(end: LocalDate): Single<List<LocalDate>>
+    fun getDiaryDateFlow(end: LocalDate): Flow<List<LocalDate>>
+
+    /**
+     * 获取所有日记的字符数量数据，支持响应式更新。
+     *
+     * @return 每篇日记的日期与字符数量
+     */
+    @Query(
+        """
+        SELECT diaryDate AS diaryDate,
+        COALESCE((SELECT SUM(LENGTH(content)) FROM paragraphs WHERE parentDiaryId = diaryId), 0) AS diaryLength
+        FROM diaries
+        """
+    )
+    fun getAllDiaryLengthFlow(): Flow<List<DiaryLengthUnionModel>>
 
     /**
      * 插入一条日记。

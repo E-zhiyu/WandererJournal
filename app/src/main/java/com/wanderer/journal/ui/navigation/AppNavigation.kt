@@ -263,7 +263,8 @@ private fun rememberScreenEntries(
             // 数据统计
             entry<ScreenNavKey.Statistics> {
                 StatisticsScreen(
-                    onNavigateBack = onNavigateBack
+                    onNavigateBack = onNavigateBack,
+                    onSkipToRead = { route -> onNavigate(route) }
                 )
             }
         }

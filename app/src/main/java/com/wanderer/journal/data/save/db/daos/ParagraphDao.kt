@@ -22,8 +22,6 @@ import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnion
 import com.wanderer.journal.helpers.file.copyFile
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.ui.pages.paragraph.ParagraphAttachment
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -100,10 +98,10 @@ interface ParagraphDao {
         )
         """
     )
-    fun getAverageDiaryLengthSingleInTimeRange(
+    fun getAverageDiaryLengthFlow(
         start: LocalDateTime,
         end: LocalDateTime,
-    ): Single<Int>
+    ): Flow<Int>
 
     /**
      * 插入一条日记段落。
@@ -342,5 +340,5 @@ interface ParagraphDao {
         (SELECT COUNT(*) FROM paragraphs WHERE createTime IS NULL) AS timeUnknownCount
         """
     )
-    fun getParagraphStatisticsFlowable(): Flowable<ParagraphStatistics>
+    fun getParagraphStatisticsFlow(): Flow<ParagraphStatistics>
 }

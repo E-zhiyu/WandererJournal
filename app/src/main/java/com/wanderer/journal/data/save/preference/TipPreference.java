@@ -66,6 +66,23 @@ public class TipPreference {
     }
 
     /**
+     * 尝试消费一次提示：尚未达到最大提醒次数时记录一次并返回 true。
+     *
+     * @param context     上下文
+     * @param key         关键字，具体参考 {@link TipPreference} 中的静态常量
+     * @param maxTipCount 最大提醒次数
+     * @return true 表示本次应当显示提示
+     */
+    public static boolean consumeTip(@NonNull Context context, String key, int maxTipCount) {
+        int currentValue = getValue(context, key);
+        if (currentValue < maxTipCount) {
+            setValue(context, key, currentValue + 1);
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * 手动显示提示文本窗口，没有显示次数限制
      *
      * @param anchor  提示浮窗锚点

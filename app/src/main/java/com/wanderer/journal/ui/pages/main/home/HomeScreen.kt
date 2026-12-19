@@ -50,12 +50,12 @@ import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.emotion.EmotionTagListActivity
 import com.wanderer.journal.ui.pages.life_note.LifeNoteListActivity
 import com.wanderer.journal.ui.pages.role.RoleListActivity
-import com.wanderer.journal.ui.pages.statistics.StatisticsActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
 fun HomeScreen(
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onSkipToStatistics: () -> Unit,
     vm: HomeViewModel = homeViewModel(),
 ) {
     val context = LocalContext.current
@@ -197,20 +197,14 @@ fun HomeScreen(
                     value = state.diaryCount,
                     title = stringResource(R.string.diary_count),
                     normalRadius = Radius.MiddleArray,
-                    onClick = {
-                        val intent = Intent(context, StatisticsActivity::class.java)
-                        context.startActivity(intent)
-                    },
+                    onClick = onSkipToStatistics,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
                     value = state.paragraphCount,
                     title = stringResource(R.string.paragraph_count),
                     normalRadius = Radius.MiddleArray,
-                    onClick = {
-                        val intent = Intent(context, StatisticsActivity::class.java)
-                        context.startActivity(intent)
-                    },
+                    onClick = onSkipToStatistics,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -313,7 +307,8 @@ private fun StatCard(
 private fun HomeScreenPreview() {
     MaterialAppTheme {
         HomeScreen(
-            {}
+            onSkipToRead = {},
+            onSkipToStatistics = {},
         )
     }
 }
