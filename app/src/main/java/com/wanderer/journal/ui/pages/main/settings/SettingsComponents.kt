@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
@@ -304,6 +305,7 @@ fun TipTitle(title: String) {
             tint = MaterialTheme.colorScheme.outline,
             contentDescription = null
         )
+        Spacer(modifier = Modifier.width(Interval.TipTextIconPadding))
         Text(
             text = title,
             color = MaterialTheme.colorScheme.outline,

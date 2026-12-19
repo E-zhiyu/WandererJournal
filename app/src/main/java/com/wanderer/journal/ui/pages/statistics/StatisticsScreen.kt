@@ -70,6 +70,7 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
+import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
@@ -205,7 +206,7 @@ private fun StatisticsContent(
             // 连续记日记天数
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
             ) {
                 StatCard(
                     value = uiState.currentContinuousDays.toString(),
@@ -230,12 +231,12 @@ private fun StatisticsContent(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Interval.AdjacentPadding))
 
             // 最大和平均日记长度
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
             ) {
                 StatCard(
                     value = uiState.maxDiaryLength
@@ -283,18 +284,18 @@ private fun StatisticsContent(
 
             // 角色统计
             uiState.roleStatistics?.let { roleStatistics ->
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Interval.DefaultPadding))
                 RoleStatisticsCard(roleStatistics)
             }
 
             // 情绪标签统计
             uiState.emotionStatistics?.let { emotionStatistics ->
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Interval.DefaultPadding))
                 EmotionStatisticsCard(emotionStatistics)
             }
 
             // 段落统计
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Interval.DefaultPadding))
             ParagraphStatisticsCard(uiState.paragraphStatistics)
 
             Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 10.dp))
@@ -343,7 +344,6 @@ private fun StatCard(
     Card(
         modifier = modifier,
         shape = shape,
-        colors = CardDefaults.cardColors(),
     ) {
         Column(
             modifier = Modifier
@@ -663,6 +663,7 @@ private fun PixelLegend(modifier: Modifier = Modifier) {
                 tint = MaterialTheme.colorScheme.outline,
                 contentDescription = null
             )
+            Spacer(modifier = Modifier.width(Interval.TipTextIconPadding))
             Text(
                 text = stringResource(R.string.memory_pixel_guide_tip),
                 color = MaterialTheme.colorScheme.outline,

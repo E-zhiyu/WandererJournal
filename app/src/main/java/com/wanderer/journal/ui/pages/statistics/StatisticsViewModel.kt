@@ -192,7 +192,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
                     )
                 }
             }
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
             .catchError(DiaryLengthSummary())
 
     /** 记忆像素数据与用于颜色分级的平均日记长度 */
@@ -211,7 +211,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
                 averageLength = averageLength,
             )
         }
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
             .catchError(MemoryPixelSection())
     }
 
@@ -219,7 +219,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
     private val roleStatisticsFlow: Flow<RoleStatistics?> =
         db.roleDao().getAllRoleFlow()
             .map { roles -> buildRoleStatistics(roles) }
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
             .catchError(null)
 
     /** 情绪标签统计数据，没有任何已使用标签时为 null（隐藏卡片） */
@@ -230,14 +230,14 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
         ) { usedTags, paragraphStatistics ->
             buildEmotionStatistics(usedTags, paragraphStatistics)
         }
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
             .catchError(null)
 
     /** 段落统计数据 */
     private val paragraphStatisticsFlow: Flow<ParagraphStatistics?> =
         db.paragraphDao().getParagraphStatisticsFlow()
             .map { statistics -> statistics }
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
             .catchError(null)
 
     private val overviewFlow: Flow<OverviewStatistics> = combine(

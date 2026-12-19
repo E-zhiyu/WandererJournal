@@ -1132,7 +1132,7 @@ private fun ShareImageBottomSheet(
                 },
             ) {
                 Icon(imageVector = Icons.Default.Share, contentDescription = null)
-                Spacer(modifier = Modifier.width(Interval.IconTextPadding))
+                Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
                 Text(text = stringResource(R.string.share))
             }
 
@@ -1156,11 +1156,11 @@ private fun ShareImageBottomSheet(
             ) {
                 if (!isPictureSaved) {
                     Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
-                    Spacer(modifier = Modifier.width(Interval.IconTextPadding))
+                    Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
                     Text(text = stringResource(R.string.save_to_album))
                 } else {
                     Icon(imageVector = Icons.Default.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(Interval.IconTextPadding))
+                    Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
                     Text(text = stringResource(R.string.saved))
                 }
             }
