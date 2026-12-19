@@ -801,6 +801,7 @@ fun ParagraphScreen(
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
             Column(
                 modifier = Modifier
@@ -820,7 +821,6 @@ fun ParagraphScreen(
                                 hazeState = paragraphHazeState,
                                 listState = listState,
                                 contentPadding = PaddingValues(
-                                    top = innerPadding.calculateTopPadding(),
                                     // 筛选时右下角会显示跳转面板，底部需要额外避让
                                     bottom = navigationBarsDp + if (filter.hasFilter) 176.dp else 24.dp
                                 ),
@@ -877,7 +877,6 @@ fun ParagraphScreen(
                             hazeState = paragraphHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
-                                top = innerPadding.calculateTopPadding(),
                                 bottom = inputBarHeightDp + 8.dp
                             ),
                             flashParagraphId = flashParagraphId,
