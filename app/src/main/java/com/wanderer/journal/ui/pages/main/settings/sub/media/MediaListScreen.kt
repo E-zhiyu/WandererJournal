@@ -1,6 +1,7 @@
 package com.wanderer.journal.ui.pages.main.settings.sub.media
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -350,7 +350,9 @@ private fun MediaListContent(
         ) {
             // 排序、筛选和统计信息
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column {
+                Column(
+                    modifier = Modifier.animateContentSize()
+                ) {
                     SplitButtonLayout(
                         leadingButton = {
                             SplitButtonDefaults.LeadingButton(onClick = {}) {
@@ -432,12 +434,13 @@ private fun MediaListContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .visible(uiState.isLoading)
-                    )
-                    Spacer(Modifier.height(8.dp))
+                    if (uiState.isLoading) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .padding(vertical = Interval.DefaultPadding / 2)
+                                .fillMaxWidth()
+                        )
+                    }
                 }
             }
 
