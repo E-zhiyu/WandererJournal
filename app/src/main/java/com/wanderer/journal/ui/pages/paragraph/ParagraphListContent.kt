@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -329,7 +330,10 @@ fun ParagraphCard(
 
         PressableCard(
             normalRadius = normalRadius,
-            colors = CardDefaults.cardColors(containerColor = animatedColor),
+            colors = CardDefaults.cardColors(
+                containerColor = animatedColor,
+                contentColor = Color.Unspecified // 固定，不随 animatedColor 推导
+            ),
             onClick = {
                 // 多选模式下，点击时优先触发多选逻辑
                 if (isMutiChoice) {
