@@ -84,18 +84,18 @@ import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.media.MediaGridGeometry
 import com.wanderer.journal.ui.pages.media.rememberMediaGridGeometry
 import com.wanderer.journal.ui.pages.media.sharedElementFrom
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -351,80 +351,75 @@ private fun MediaListContent(
             // 排序、筛选和统计信息
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box {
-                            SplitButtonLayout(
-                                leadingButton = {
-                                    SplitButtonDefaults.LeadingButton(onClick = {}) {
-                                        Text(stringResource(uiState.ordering.titleRes))
-                                    }
-                                },
-                                trailingButton = {
-                                    SplitButtonDefaults.TrailingButton(onClick = {
-                                        orderingMenuExpanded = true
-                                    }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.outline_unfold_more_24),
-                                            contentDescription = null,
-                                        )
-                                    }
+                    SplitButtonLayout(
+                        leadingButton = {
+                            SplitButtonDefaults.LeadingButton(onClick = {}) {
+                                Text(stringResource(uiState.ordering.titleRes))
+                            }
+                        },
+                        trailingButton = {
+                            SplitButtonDefaults.TrailingButton(onClick = {
+                                orderingMenuExpanded = true
+                            }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.outline_unfold_more_24),
+                                    contentDescription = null,
+                                )
+                            }
 
-                                    LargeRadiusDropdownMenu(
-                                        expanded = orderingMenuExpanded,
-                                        onDismissRequest = { orderingMenuExpanded = false },
-                                    ) {
-                                        Ordering.entries.forEachIndexed { index, ordering ->
-                                            SelectableDropdownMenuItem(
-                                                selected = ordering == uiState.ordering,
-                                                text = { Text(stringResource(ordering.titleRes)) },
-                                                onClick = {
-                                                    orderingMenuExpanded = false
-                                                    onSelectOrdering(ordering)
-                                                },
-                                                shapes = MenuDefaults.itemShape(
-                                                    index,
-                                                    Ordering.entries.size,
-                                                ),
-                                            )
-                                        }
-                                        HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                                        SelectableDropdownMenuItem(
-                                            selected = uiState.isAscending,
-                                            text = { Text(stringResource(R.string.from_small_to_large)) },
-                                            onClick = {
-                                                orderingMenuExpanded = false
-                                                onSetAscending(true)
-                                            },
-                                            shapes = MenuDefaults.itemShape(0, 2),
-                                        )
-                                        SelectableDropdownMenuItem(
-                                            selected = !uiState.isAscending,
-                                            text = { Text(stringResource(R.string.from_large_to_small)) },
-                                            onClick = {
-                                                orderingMenuExpanded = false
-                                                onSetAscending(false)
-                                            },
-                                            shapes = MenuDefaults.itemShape(1, 2),
-                                        )
-                                        HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                                        SelectableDropdownMenuItem(
-                                            selected = showOnlyUnreferenced,
-                                            text = { Text(stringResource(R.string.filter_unlinked_media)) },
-                                            onClick = {
-                                                orderingMenuExpanded = false
-                                                onToggleUnreferencedFilter(!showOnlyUnreferenced)
-                                            },
-                                            shapes = MenuDefaults.itemShape(0, 1),
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
+                            LargeRadiusDropdownMenu(
+                                expanded = orderingMenuExpanded,
+                                onDismissRequest = { orderingMenuExpanded = false },
+                            ) {
+                                Ordering.entries.forEachIndexed { index, ordering ->
+                                    SelectableDropdownMenuItem(
+                                        selected = ordering == uiState.ordering,
+                                        text = { Text(stringResource(ordering.titleRes)) },
+                                        onClick = {
+                                            orderingMenuExpanded = false
+                                            onSelectOrdering(ordering)
+                                        },
+                                        shapes = MenuDefaults.itemShape(
+                                            index,
+                                            Ordering.entries.size,
+                                        ),
+                                    )
+                                }
+                                HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
+                                SelectableDropdownMenuItem(
+                                    selected = uiState.isAscending,
+                                    text = { Text(stringResource(R.string.from_small_to_large)) },
+                                    onClick = {
+                                        orderingMenuExpanded = false
+                                        onSetAscending(true)
+                                    },
+                                    shapes = MenuDefaults.itemShape(0, 2),
+                                )
+                                SelectableDropdownMenuItem(
+                                    selected = !uiState.isAscending,
+                                    text = { Text(stringResource(R.string.from_large_to_small)) },
+                                    onClick = {
+                                        orderingMenuExpanded = false
+                                        onSetAscending(false)
+                                    },
+                                    shapes = MenuDefaults.itemShape(1, 2),
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier
+                                        .padding(vertical = Interval.DividerPadding)
+                                )
+                                SelectableDropdownMenuItem(
+                                    selected = showOnlyUnreferenced,
+                                    text = { Text(stringResource(R.string.filter_unlinked_media)) },
+                                    onClick = {
+                                        orderingMenuExpanded = false
+                                        onToggleUnreferencedFilter(!showOnlyUnreferenced)
+                                    },
+                                    shapes = MenuDefaults.itemShape(0, 1),
+                                )
+                            }
+                        },
+                    )
 
                     Spacer(Modifier.height(8.dp))
                     Text(
