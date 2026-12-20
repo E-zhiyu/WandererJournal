@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -361,7 +362,10 @@ fun DiaryListItem(
     ) {
         PressableCard(
             normalRadius = normalRadius,
-            colors = CardDefaults.cardColors(containerColor = animatedColor),
+            colors = CardDefaults.cardColors(
+                containerColor = animatedColor,
+                contentColor = Color.Unspecified // 固定，不随 animatedColor 推导
+            ),
             onClick = { _ ->
                 onSkipToRead(ScreenNavKey.Read(item.diary.diaryDate))
             },
@@ -386,7 +390,6 @@ fun DiaryListItem(
                         text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek)
                             ?: "",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
                     )
                     // 富文本摘要
                     Text(
