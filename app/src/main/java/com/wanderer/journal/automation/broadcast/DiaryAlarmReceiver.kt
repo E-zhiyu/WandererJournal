@@ -108,9 +108,6 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         }
 
         // 点击通知跳转到主界面的写日记模式段落界面。
-        // 写日记界面已并入 Compose 导航，不再有单独的 WriteActivity，
-        // 因此用 Intent action 告知 MainActivity 需要打开写日记界面，
-        // 由其在 onCreate/onNewIntent 中转换为导航请求。
         val skipToWrite = Intent(context, MainActivity::class.java).apply {
             action = ACTION_OPEN_WRITE_DIARY
             // 如果任务栈已有 MainActivity，直接复用并回到栈顶；若其上方还有其他界面则一并清理
@@ -130,8 +127,8 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         // 构建通知
         val builder = NotificationCompat.Builder(context, ChannelInfo.DIARY_ALARM.id)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("日记提醒")
-            .setContentText("今天还未写日记，点击跳转写日记界面")
+            .setContentTitle(context.getString(R.string.diary_alarm))
+            .setContentText(context.getString(R.string.diary_alarm_notification_content))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
