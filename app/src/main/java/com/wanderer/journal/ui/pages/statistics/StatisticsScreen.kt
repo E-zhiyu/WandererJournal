@@ -65,13 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -86,6 +81,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mikepenz.markdown.m2.Markdown
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
@@ -990,8 +986,8 @@ private fun EmotionStatisticsCard(
                     paragraphStatistics.maxEmotionDegreeInOneParagraph,
                     paragraphStatistics.strongEmotionDegreeParagraphCount,
                 )
-                StatisticsRichText(
-                    markdown = markdown,
+                Markdown(
+                    content = markdown,
                     modifier = Modifier.padding(top = 15.dp),
                 )
             } else {
@@ -1044,8 +1040,8 @@ private fun ParagraphStatisticsCard(
             // 段落时间统计
             if (statistics != null) {
                 if (statistics.totalCount > 0) {
-                    StatisticsRichText(
-                        markdown = paragraphTimeStatisticsText(statistics),
+                    Markdown(
+                        content = paragraphTimeStatisticsText(statistics),
                         modifier = Modifier.padding(top = 15.dp),
                     )
                 } else {
@@ -1088,84 +1084,6 @@ private fun ParagraphLengthRow(
         }
     }
 }
-
-/**
- * 渲染统计说明文本。
- *
- * 统计文案只用到少量 Markdown 语法（`**加粗**` 与 `` `等宽` ``），
- * 这里直接转换为 [AnnotatedString] 交给单个 [Text] 绘制，
- * 避免为两段说明文本引入完整的 Markdown 解析与节点树，减少首次进入界面时的组合耗时。
- *
- * @param markdown 含有简单 Markdown 标记的统计说明文本
- * @param modifier 布局修饰符
- */
-@Composable
-private fun StatisticsRichText(
-    markdown: String,
-    modifier: Modifier = Modifier,
-) {
-    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
-    val text = remember(markdown, codeBackground) {
-        buildStatisticsRichText(markdown, codeBackground)
-    }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = modifier,
-    )
-}
-
-/**
- * 把统计说明文本中的简单 Markdown 标记转换为带样式的文本。
- *
- * @param markdown 含有简单 Markdown 标记的统计说明文本
- * @param codeBackground 等宽文字的背景色
- */
-private fun buildStatisticsRichText(markdown: String, codeBackground: Color): AnnotatedString =
-    buildAnnotatedString {
-        var index = 0
-        while (index < markdown.length) {
-            when {
-                // 加粗：**文字**
-                markdown.startsWith("**", index) -> {
-                    val end = markdown.indexOf("**", index + 2)
-                    if (end < 0) {
-                        append(markdown, index, markdown.length)
-                        index = markdown.length
-                    } else {
-                        pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                        append(markdown, index + 2, end)
-                        pop()
-                        index = end + 2
-                    }
-                }
-
-                // 行内代码：`文字`
-                markdown[index] == '`' -> {
-                    val end = markdown.indexOf('`', index + 1)
-                    if (end < 0) {
-                        append(markdown, index, markdown.length)
-                        index = markdown.length
-                    } else {
-                        pushStyle(
-                            SpanStyle(
-                                fontFamily = FontFamily.Monospace,
-                                background = codeBackground,
-                            )
-                        )
-                        append(markdown, index + 1, end)
-                        pop()
-                        index = end + 1
-                    }
-                }
-
-                else -> {
-                    append(markdown[index])
-                    index++
-                }
-            }
-        }
-    }
 
 /**
  * 生成段落时间统计的说明文本（含有加粗等简单 Markdown 标记）。
