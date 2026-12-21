@@ -31,8 +31,41 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
-# 如果你的 Bridge 类是内部类，也要确保它所在的 Activity 或管理类不被混淆（或者单独提出来作为一个独立类）
--keep class com.wanderer.journal.helpers.appearance.HtmlHelper { *; }
+# JavaScript 交互桥梁类
+-keep class com.wanderer.journal.helpers.appearance.AndroidBridge { *; }
 
-# 保护更新信息类
--keep class com.wanderer.journal.helpers.UpdateHelper$VersionInfo { *; }
+# 软件更新信息类
+-keep class com.wanderer.journal.helpers.VersionInfo { *; }
+
+# ---------------- protobuf-lite（DataStore 使用的 proto 序列化） ----------------
+# protobuf-javalite 的 GeneratedMessageLite 在运行时通过反射按字段名访问生成的 xxx_ 字段，
+# 一旦被 R8 重命名或裁剪，读写 DataStore 时会因找不到字段而抛异常，导致启动崩溃
+-keep class ** extends com.google.protobuf.GeneratedMessageLite { *; }
+-keepclassmembers class ** extends com.google.protobuf.GeneratedMessageLite {
+    <fields>;
+}
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.protobuf.**
+
+# data.proto 生成的消息类位于 com.wanderer.journal 根包下，现有 data.save.** 规则覆盖不到，
+# 这里显式保留消息类及其 Builder
+-keep class com.wanderer.journal.AppSettings { *; }
+-keep class com.wanderer.journal.AppSettings$* { *; }
+-keep class com.wanderer.journal.AutoBackup { *; }
+-keep class com.wanderer.journal.AutoBackup$* { *; }
+-keep class com.wanderer.journal.DiaryAlarm { *; }
+-keep class com.wanderer.journal.DiaryAlarm$* { *; }
+-keep class com.wanderer.journal.DiaryDraft { *; }
+-keep class com.wanderer.journal.DiaryDraft$* { *; }
+-keep class com.wanderer.journal.SecuritySettings { *; }
+-keep class com.wanderer.journal.SecuritySettings$* { *; }
+-keep class com.wanderer.journal.DiaryShare { *; }
+-keep class com.wanderer.journal.DiaryShare$* { *; }
+-keep class com.wanderer.journal.Update { *; }
+-keep class com.wanderer.journal.Update$* { *; }
+
+# ---------------- 其他反射用法 ----------------
+# MediaHelper 通过反射读取 ExifInterface 的全部 TAG_* 常量来导出 EXIF 信息
+-keepclassmembers class androidx.exifinterface.media.ExifInterface {
+    public static final java.lang.String TAG_*;
+}
