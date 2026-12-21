@@ -5,12 +5,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,12 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AssistChip
@@ -38,25 +38,41 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as CanvasSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -70,8 +86,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
@@ -85,11 +99,14 @@ import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUni
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.navigation.back.LocalScreenEntering
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import java.time.LocalDate
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
 
 /** 单个记忆像素格子的边长（包含四周 2dp 的间距） */
 private val PixelCellSize = 18.dp
@@ -97,11 +114,18 @@ private val PixelCellSize = 18.dp
 /** 记忆像素色块的边长 */
 private val PixelCubeSize = 14.dp
 
+
 /** 记忆像素顶部月份标签区域的高度 */
 private val MonthHeaderHeight = 16.dp
 
+/** 一周的天数，也是每列记忆像素的格子数 */
+private const val WeekDayCount = 7
+
+/** 记忆像素色块的圆角半径 */
+private val PixelCornerRadius = 3.dp
+
 /** 记忆像素色块的圆角 */
-private val PixelCornerShape = RoundedCornerShape(3.dp)
+private val PixelCornerShape = RoundedCornerShape(PixelCornerRadius)
 
 /** 记忆像素网格总高度：月份标签区域 + 7 行格子 */
 private val MemoryPixelHeight = MonthHeaderHeight + PixelCellSize * 7
@@ -136,6 +160,17 @@ private data class PixelColors(
 )
 
 /**
+ * 当前被点击的记忆像素。
+ *
+ * @param model 该日期对应的日记长度数据
+ * @param anchorBounds 被点击格子在窗口中的矩形范围（像素），用于计算浮窗位置
+ */
+private data class SelectedPixel(
+    val model: DiaryLengthUnionModel,
+    val anchorBounds: IntRect,
+)
+
+/**
  * 数据统计界面。
  *
  * @param onNavigateBack 返回回调
@@ -149,9 +184,14 @@ fun StatisticsScreen(
     viewModel: StatisticsViewModel = statisticsViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val screenEntering = LocalScreenEntering.current
 
+    // 入栈转场动画播放期间只展示顶栏和空白内容区，
+    // 等动画结束后再把统计内容渲染出来，避免首次组合重内容阻塞转场动画
+    val showContent = !screenEntering
     StatisticsContent(
-        uiState = uiState,
+        uiState = if (showContent) uiState else StatisticsUiState(),
+        showContent = showContent,
         onNavigateBack = onNavigateBack,
         onSkipToRead = onSkipToRead,
         onConsumeError = viewModel::consumeError,
@@ -162,6 +202,7 @@ fun StatisticsScreen(
  * 数据统计界面的界面内容。
  *
  * @param uiState 界面状态
+ * @param showContent 是否展示统计内容，转场动画期间为 false，只保留顶栏
  * @param onNavigateBack 返回回调
  * @param onSkipToRead 跳转到读日记界面回调
  * @param onConsumeError 消费错误信息回调
@@ -169,6 +210,7 @@ fun StatisticsScreen(
 @Composable
 private fun StatisticsContent(
     uiState: StatisticsUiState,
+    showContent: Boolean,
     onNavigateBack: () -> Unit,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
     onConsumeError: () -> Unit,
@@ -196,113 +238,21 @@ private fun StatisticsContent(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(hazeState)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp),
-        ) {
-            // 顶栏展开时的高度，内容滚动时从顶栏下方穿过
-            Spacer(Modifier.height(innerPadding.calculateTopPadding() + 5.dp))
-
-            // 连续记日记天数
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
-            ) {
-                StatCard(
-                    value = uiState.currentContinuousDays.toString(),
-                    title = stringResource(R.string.diary_continuous_count),
-                    shape = cornerShape(
-                        topStart = Radius.Large,
-                        topEnd = Radius.Small,
-                        bottomStart = Radius.Small,
-                        bottomEnd = Radius.Small,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                StatCard(
-                    value = uiState.maxContinuousDays.toString(),
-                    title = stringResource(R.string.max_diary_continuous),
-                    shape = cornerShape(
-                        topStart = Radius.Small,
-                        topEnd = Radius.Large,
-                        bottomStart = Radius.Small,
-                        bottomEnd = Radius.Small,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(Interval.AdjacentPadding))
-
-            // 最大和平均日记长度
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
-            ) {
-                StatCard(
-                    value = uiState.maxDiaryLength
-                        ?.let { stringResource(R.string.character_count, it) }
-                        ?: stringResource(R.string.infinity),
-                    title = stringResource(R.string.max_character_count),
-                    shape = cornerShape(
-                        topStart = Radius.Small,
-                        topEnd = Radius.Small,
-                        bottomStart = Radius.Large,
-                        bottomEnd = Radius.Small,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                StatCard(
-                    value = uiState.averageDiaryLength
-                        ?.let { stringResource(R.string.character_count, it) }
-                        ?: stringResource(R.string.infinity),
-                    title = stringResource(R.string.average_character_count),
-                    shape = cornerShape(
-                        topStart = Radius.Small,
-                        topEnd = Radius.Small,
-                        bottomStart = Radius.Small,
-                        bottomEnd = Radius.Large,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(15.dp))
-
-            // 记忆像素
-            MemoryPixelSection(
-                pixels = uiState.memoryPixels,
-                averageLength = uiState.pixelAverageLength,
+        if (!showContent) {
+            // 转场动画期间只铺满背景，不组合统计内容
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            )
+        } else {
+            StatisticsList(
+                uiState = uiState,
+                innerPadding = innerPadding,
+                hazeState = hazeState,
+                scrollBehavior = scrollBehavior,
                 onSkipToRead = onSkipToRead,
             )
-            Spacer(Modifier.height(5.dp))
-
-            // 记忆像素图例
-            PixelLegend(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = 10.dp),
-            )
-
-            // 角色统计
-            uiState.roleStatistics?.let { roleStatistics ->
-                Spacer(Modifier.height(Interval.DefaultPadding))
-                RoleStatisticsCard(roleStatistics)
-            }
-
-            // 情绪标签统计
-            uiState.emotionStatistics?.let { emotionStatistics ->
-                Spacer(Modifier.height(Interval.DefaultPadding))
-                EmotionStatisticsCard(emotionStatistics)
-            }
-
-            // 段落统计
-            Spacer(Modifier.height(Interval.DefaultPadding))
-            ParagraphStatisticsCard(uiState.paragraphStatistics)
-
-            Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 10.dp))
         }
     }
 
@@ -313,6 +263,166 @@ private fun StatisticsContent(
             message = message,
         )
     }
+}
+
+/**
+ * 数据统计界面的统计内容列表。
+ *
+ * 顶部概览、记忆像素与各统计卡片都作为懒加载列表项，
+ * 只组合当前可见的内容，避免进入界面时一次性组合全部重内容。
+ *
+ * @param uiState 界面状态
+ * @param innerPadding 顶栏留出的内边距
+ * @param hazeState 毛玻璃模糊状态
+ * @param scrollBehavior 顶栏滚动行为
+ * @param onSkipToRead 跳转到读日记界面回调
+ */
+@Composable
+private fun StatisticsList(
+    uiState: StatisticsUiState,
+    innerPadding: PaddingValues,
+    hazeState: HazeState,
+    scrollBehavior: TopAppBarScrollBehavior,
+    onSkipToRead: (ScreenNavKey.Read) -> Unit,
+) {
+    // 落地后的第一帧先展示顶部概览与记忆像素，
+    // 其余统计卡片等下一帧再组合，把首次渲染的工作量分散到多帧，避免单帧过长
+    var showDetails by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        showDetails = true
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .hazeSource(hazeState)
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .padding(horizontal = 10.dp),
+        // 顶栏展开时的高度，内容滚动时从顶栏下方穿过
+        contentPadding = PaddingValues(
+            top = innerPadding.calculateTopPadding() + 5.dp,
+            bottom = innerPadding.calculateBottomPadding() + 10.dp,
+        ),
+    ) {
+            // 顶部概览：连续记日记天数、最大和平均日记长度
+            item(key = "overview") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // 连续记日记天数
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
+                    ) {
+                        StatCard(
+                            value = uiState.currentContinuousDays.toString(),
+                            title = stringResource(R.string.diary_continuous_count),
+                            shape = cornerShape(
+                                topStart = Radius.Large,
+                                topEnd = Radius.Small,
+                                bottomStart = Radius.Small,
+                                bottomEnd = Radius.Small,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatCard(
+                            value = uiState.maxContinuousDays.toString(),
+                            title = stringResource(R.string.max_diary_continuous),
+                            shape = cornerShape(
+                                topStart = Radius.Small,
+                                topEnd = Radius.Large,
+                                bottomStart = Radius.Small,
+                                bottomEnd = Radius.Small,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(Interval.AdjacentPadding))
+
+                    // 最大和平均日记长度
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Interval.AdjacentPadding),
+                    ) {
+                        StatCard(
+                            value = uiState.maxDiaryLength
+                                ?.let { stringResource(R.string.character_count, it) }
+                                ?: stringResource(R.string.infinity),
+                            title = stringResource(R.string.max_character_count),
+                            shape = cornerShape(
+                                topStart = Radius.Small,
+                                topEnd = Radius.Small,
+                                bottomStart = Radius.Large,
+                                bottomEnd = Radius.Small,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatCard(
+                            value = uiState.averageDiaryLength
+                                ?.let { stringResource(R.string.character_count, it) }
+                                ?: stringResource(R.string.infinity),
+                            title = stringResource(R.string.average_character_count),
+                            shape = cornerShape(
+                                topStart = Radius.Small,
+                                topEnd = Radius.Small,
+                                bottomStart = Radius.Small,
+                                bottomEnd = Radius.Large,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            // 记忆像素与图例
+            item(key = "memory_pixel") {
+                val pixelColors = rememberPixelColors()
+                Column(modifier = Modifier.padding(top = 15.dp)) {
+                    MemoryPixelSection(
+                        pixels = uiState.memoryPixels,
+                        averageLength = uiState.pixelAverageLength,
+                        pixelColors = pixelColors,
+                        onSkipToRead = onSkipToRead,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    PixelLegend(
+                        pixelColors = pixelColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 10.dp),
+                    )
+                }
+            }
+
+            if (showDetails) {
+                // 角色统计
+                uiState.roleStatistics?.let { roleStatistics ->
+                    item(key = "role_statistics") {
+                        RoleStatisticsCard(
+                            statistics = roleStatistics,
+                            modifier = Modifier.padding(top = Interval.DefaultPadding),
+                        )
+                    }
+                }
+
+                // 情绪标签统计
+                uiState.emotionStatistics?.let { emotionStatistics ->
+                    item(key = "emotion_statistics") {
+                        EmotionStatisticsCard(
+                            statistics = emotionStatistics,
+                            modifier = Modifier.padding(top = Interval.DefaultPadding),
+                        )
+                    }
+                }
+
+                // 段落统计
+                item(key = "paragraph_statistics") {
+                    ParagraphStatisticsCard(
+                        statistics = uiState.paragraphStatistics,
+                        modifier = Modifier.padding(top = Interval.DefaultPadding),
+                    )
+                }
+            }
+        }
 }
 
 /**
@@ -375,58 +485,96 @@ private fun StatCard(
  *
  * @param pixels 按日期顺序排列的记忆像素数据，null 为对齐星期的占位项
  * @param averageLength 平均日记长度，作为像素颜色分级的依据
+ * @param pixelColors 像素配色
  * @param onSkipToRead 跳转到读日记界面回调
  */
 @Composable
 private fun MemoryPixelSection(
     pixels: List<DiaryLengthUnionModel?>,
     averageLength: Int,
+    pixelColors: PixelColors,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
 ) {
-    val pixelColors = rememberPixelColors()
-
     val weeks = remember(pixels) {
         pixels.chunked(7).map { column ->
             MemoryPixelWeek(List(7) { index -> column.getOrNull(index) })
         }
     }
-    val listState = rememberLazyListState()
 
-    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    // 当前展示的浮窗数据与浮窗可见状态。
+    // 取消选中后 Popup 会保留到淡出动画结束，因此 displayedPixel 不在取消时立即清空。
+    var displayedPixel by remember { mutableStateOf<SelectedPixel?>(null) }
+    var popupVisible by remember { mutableStateOf(false) }
+    val popupTransitionState = remember { MutableTransitionState(false) }
+    popupTransitionState.targetState = popupVisible
 
-    // 首次加载完成后滚动到最新的一周
-    LaunchedEffect(weeks.isNotEmpty()) {
-        if (weeks.isNotEmpty()) {
-            listState.scrollToItem(weeks.lastIndex)
-        }
-    }
-
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(MemoryPixelHeight),
     ) {
-        // 左侧固定的星期标签，同时作为引导浮窗的锚点
-        WeekdayLabels()
-        Spacer(Modifier.width(6.dp))
+        Row(modifier = Modifier.fillMaxSize()) {
+            // 左侧固定的星期标签
+            WeekdayLabels()
+            Spacer(Modifier.width(6.dp))
 
-        LazyRow(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(horizontal = 10.dp),
-        ) {
-            items(weeks) { week ->
-                MemoryPixelWeekColumn(
-                    week = week,
+            if (weeks.isEmpty()) {
+                // 数据尚未加载时只占据相同高度的空白区域，
+                // 避免网格先从头排版一次、数据到达后又滚动到末尾重新排版
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(horizontal = 10.dp),
+                )
+            } else {
+                // 初始位置设为最大值，排版时会被钳制到最大滚动距离，即直接显示最新的一周
+                val scrollState = rememberScrollState(initial = Int.MAX_VALUE)
+                MemoryPixelGrid(
+                    weeks = weeks,
                     averageLength = averageLength,
                     pixelColors = pixelColors,
-                    selectedDate = selectedDate,
-                    onSelect = { model -> selectedDate = model.diaryDate },
-                    onDismiss = { selectedDate = null },
-                    onSkipToRead = onSkipToRead,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(horizontal = 10.dp)
+                        .horizontalScroll(scrollState),
+                    onSelect = { model, anchorBounds ->
+                        displayedPixel = SelectedPixel(model, anchorBounds)
+                        popupVisible = true
+                    },
                 )
+            }
+        }
+
+        // 浮窗淡入淡出：选中时淡入；取消选中后保留 Popup 直到淡出动画结束
+        displayedPixel?.let { pixel ->
+            if (popupVisible || !popupTransitionState.isIdle) {
+                val density = LocalDensity.current
+                val gapPx = with(density) { 5.dp.roundToPx() }
+                val marginPx = with(density) { 8.dp.roundToPx() }
+                val anchorBounds = pixel.anchorBounds
+                Popup(
+                    popupPositionProvider = remember(gapPx, marginPx, anchorBounds) {
+                        MemoryPixelPopupPositionProvider(gapPx, marginPx, anchorBounds)
+                    },
+                    onDismissRequest = { popupVisible = false },
+                    properties = PopupProperties(focusable = true),
+                ) {
+                    AnimatedVisibility(
+                        visibleState = popupTransitionState,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        MemoryPixelPopupCard(
+                            model = pixel.model,
+                            onSkipToRead = {
+                                popupVisible = false
+                                onSkipToRead(ScreenNavKey.Read(pixel.model.diaryDate))
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -462,137 +610,109 @@ private fun WeekdayLabels(modifier: Modifier = Modifier) {
 }
 
 /**
- * 一周对应的一列记忆像素。
+ * 按周横向排列的记忆像素网格。
  *
- * @param week 这一周的像素数据（周一到周日）
+ * 所有周列与月份标签都绘制在同一个 Canvas 上，只按点击位置换算被点击的是哪一天，
+ * 不为一周或一个格子创建单独的组合节点，避免进入界面时大量子节点组合与测量造成的卡顿。
+ *
+ * @param weeks 按周排列的像素数据
  * @param averageLength 平均日记长度
  * @param pixelColors 像素配色
- * @param selectedDate 当前选中的日期，用于控制浮窗显示
- * @param onSelect 选中某个像素格子回调
- * @param onDismiss 关闭浮窗回调
- * @param onSkipToRead 跳转到读日记界面回调
+ * @param onSelect 选中某个像素格子回调，参数为对应数据与格子在窗口中的矩形范围
+ * @param modifier 布局修饰符，需要包含固定宽度以外的约束（横向滚动等）
  */
 @Composable
-private fun MemoryPixelWeekColumn(
-    week: MemoryPixelWeek,
+private fun MemoryPixelGrid(
+    weeks: List<MemoryPixelWeek>,
     averageLength: Int,
     pixelColors: PixelColors,
-    selectedDate: LocalDate?,
-    onSelect: (DiaryLengthUnionModel) -> Unit,
-    onDismiss: () -> Unit,
-    onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onSelect: (DiaryLengthUnionModel, IntRect) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val labelColor = MaterialTheme.colorScheme.outline
+    val textMeasurer = rememberTextMeasurer()
 
     // 周一落在当月前 7 天时，在该列上方显示月份缩写作为月份分隔标签
-    val monthLabel = remember(week, locale) {
-        val monday = week.days.firstOrNull()?.diaryDate
-        if (monday != null && monday.dayOfMonth <= 7) {
-            monday.month.getDisplayName(TextStyle.SHORT, locale)
-        } else {
-            null
+    val monthLabels = remember(weeks, locale, textMeasurer, labelColor) {
+        val style = ComposeTextStyle(color = labelColor, fontSize = 9.sp)
+        weeks.mapIndexedNotNull { index, week ->
+            val monday = week.days.firstOrNull()?.diaryDate ?: return@mapIndexedNotNull null
+            if (monday.dayOfMonth > 7) return@mapIndexedNotNull null
+            index to textMeasurer.measure(
+                text = monday.month.getDisplayName(TextStyle.SHORT, locale),
+                style = style,
+                softWrap = false,
+                maxLines = 1,
+            )
         }
     }
 
-    Column(
-        modifier = Modifier
-            .width(PixelCellSize)
-            .fillMaxHeight(),
+    // 像素网格在窗口中的位置，点击时用于计算被点击格子的窗口矩形
+    var gridOrigin by remember { mutableStateOf(Offset.Zero) }
+    val currentOnSelect = rememberUpdatedState(onSelect)
+
+    Canvas(
+        modifier = modifier
+            .width(PixelCellSize * weeks.size)
+            .fillMaxHeight()
+            .onGloballyPositioned { gridOrigin = it.positionInWindow() }
+            .pointerInput(weeks) {
+                detectTapGestures { offset ->
+                    val columnWidth = PixelCellSize.toPx()
+                    val headerHeight = MonthHeaderHeight.toPx()
+                    val rowHeight = (size.height - headerHeight) / WeekDayCount
+                    if (offset.y < headerHeight || rowHeight <= 0f) return@detectTapGestures
+
+                    val column = (offset.x / columnWidth).toInt()
+                    val row = ((offset.y - headerHeight) / rowHeight).toInt()
+                    if (column !in weeks.indices || row !in 0 until WeekDayCount) {
+                        return@detectTapGestures
+                    }
+                    val model = weeks[column].days.getOrNull(row) ?: return@detectTapGestures
+
+                    val left = gridOrigin.x + column * columnWidth
+                    val top = gridOrigin.y + headerHeight + row * rowHeight
+                    currentOnSelect.value(
+                        model,
+                        IntRect(
+                            left = left.roundToInt(),
+                            top = top.roundToInt(),
+                            right = (left + columnWidth).roundToInt(),
+                            bottom = (top + rowHeight).roundToInt(),
+                        ),
+                    )
+                }
+            },
     ) {
-        // 月份标签区域
-        Box(
-            modifier = Modifier
-                .height(MonthHeaderHeight)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (monthLabel != null) {
-                Text(
-                    text = monthLabel,
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 9.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
+        val columnWidth = PixelCellSize.toPx()
+        val headerHeight = MonthHeaderHeight.toPx()
+        val rowHeight = (size.height - headerHeight) / WeekDayCount
+        val cubeSize = PixelCubeSize.toPx()
+        val cubeOffsetX = (columnWidth - cubeSize) / 2f
+        val cornerRadius = CornerRadius(PixelCornerRadius.toPx())
+
+        // 月份标签
+        monthLabels.forEach { [index, label] ->
+            drawText(
+                textLayoutResult = label,
+                topLeft = Offset(
+                    x = index * columnWidth + (columnWidth - label.size.width) / 2f,
+                    y = (headerHeight - label.size.height) / 2f,
+                ),
+            )
         }
 
-        // 周一到周日共 7 个格子
-        week.days.forEach { model ->
-            if (model == null) {
-                Spacer(Modifier.size(PixelCellSize))
-            } else {
-                MemoryPixelCell(
-                    model = model,
-                    color = pixelColorFor(model.diaryLength, averageLength, pixelColors),
-                    selected = selectedDate == model.diaryDate,
-                    onSelect = { onSelect(model) },
-                    onDismiss = onDismiss,
-                    onSkipToRead = onSkipToRead,
-                )
-            }
-        }
-    }
-}
-
-/**
- * 单个记忆像素格子。
- *
- * @param model 该日期对应的日记长度数据
- * @param color 像素色块颜色
- * @param selected 是否处于选中状态（显示日记信息浮窗）
- * @param onSelect 选中回调
- * @param onDismiss 关闭浮窗回调
- * @param onSkipToRead 跳转到读日记界面回调
- */
-@Composable
-private fun MemoryPixelCell(
-    model: DiaryLengthUnionModel,
-    color: Color,
-    selected: Boolean,
-    onSelect: () -> Unit,
-    onDismiss: () -> Unit,
-    onSkipToRead: (ScreenNavKey.Read) -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(PixelCellSize)
-            .clip(PixelCornerShape)
-            .clickable(onClick = onSelect),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(PixelCubeSize)
-                .background(color = color, shape = PixelCornerShape),
-        )
-
-        // 浮窗淡入淡出：选中时淡入；取消选中后保留 Popup 直到淡出动画结束
-        val popupTransitionState = remember { MutableTransitionState(false) }
-        popupTransitionState.targetState = selected
-
-        if (selected || !popupTransitionState.isIdle) {
-            val density = LocalDensity.current
-            val gapPx = with(density) { 5.dp.roundToPx() }
-            val marginPx = with(density) { 8.dp.roundToPx() }
-            Popup(
-                popupPositionProvider = remember(gapPx, marginPx) {
-                    MemoryPixelPopupPositionProvider(gapPx, marginPx)
-                },
-                onDismissRequest = onDismiss,
-                properties = PopupProperties(focusable = true),
-            ) {
-                AnimatedVisibility(
-                    visibleState = popupTransitionState,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    MemoryPixelPopupCard(
-                        model = model,
-                        onSkipToRead = {
-                            onDismiss()
-                            onSkipToRead(ScreenNavKey.Read(model.diaryDate))
-                        },
+        // 周一到周日共 7 行像素色块
+        weeks.forEachIndexed { column, week ->
+            val left = column * columnWidth + cubeOffsetX
+            week.days.forEachIndexed { row, model ->
+                if (model != null) {
+                    drawRoundRect(
+                        color = pixelColorFor(model.diaryLength, averageLength, pixelColors),
+                        topLeft = Offset(left, headerHeight + row * rowHeight + (rowHeight - cubeSize) / 2f),
+                        size = CanvasSize(cubeSize, cubeSize),
+                        cornerRadius = cornerRadius,
                     )
                 }
             }
@@ -649,11 +769,14 @@ private fun MemoryPixelPopupCard(
 /**
  * 记忆像素图例：从少到多的颜色说明。
  *
+ * @param pixelColors 像素配色
  * @param modifier 布局修饰符
  */
 @Composable
-private fun PixelLegend(modifier: Modifier = Modifier) {
-    val pixelColors = rememberPixelColors()
+private fun PixelLegend(
+    pixelColors: PixelColors,
+    modifier: Modifier = Modifier,
+) {
     val legendColors = listOf(
         pixelColors.empty,
         pixelColors.few,
@@ -711,11 +834,15 @@ private fun PixelLegend(modifier: Modifier = Modifier) {
  * 角色统计卡片。
  *
  * @param statistics 角色统计数据
+ * @param modifier 布局修饰符
  */
 @Composable
-private fun RoleStatisticsCard(statistics: RoleStatistics) {
+private fun RoleStatisticsCard(
+    statistics: RoleStatistics,
+    modifier: Modifier = Modifier,
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(Radius.Large),
         colors = CardDefaults.cardColors(),
     ) {
@@ -781,11 +908,15 @@ private fun RoleStatisticsCard(statistics: RoleStatistics) {
  * 情绪标签统计卡片。
  *
  * @param statistics 情绪标签统计数据
+ * @param modifier 布局修饰符
  */
 @Composable
-private fun EmotionStatisticsCard(statistics: EmotionStatistics) {
+private fun EmotionStatisticsCard(
+    statistics: EmotionStatistics,
+    modifier: Modifier = Modifier,
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(Radius.Large),
         colors = CardDefaults.cardColors(),
     ) {
@@ -859,8 +990,8 @@ private fun EmotionStatisticsCard(statistics: EmotionStatistics) {
                     paragraphStatistics.maxEmotionDegreeInOneParagraph,
                     paragraphStatistics.strongEmotionDegreeParagraphCount,
                 )
-                Markdown(
-                    markdownState = rememberMarkdownState(markdown),
+                StatisticsRichText(
+                    markdown = markdown,
                     modifier = Modifier.padding(top = 15.dp),
                 )
             } else {
@@ -878,11 +1009,15 @@ private fun EmotionStatisticsCard(statistics: EmotionStatistics) {
  * 段落统计卡片。
  *
  * @param statistics 段落统计数据，null 表示尚未加载
+ * @param modifier 布局修饰符
  */
 @Composable
-private fun ParagraphStatisticsCard(statistics: ParagraphStatistics?) {
+private fun ParagraphStatisticsCard(
+    statistics: ParagraphStatistics?,
+    modifier: Modifier = Modifier,
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(Radius.Large),
         colors = CardDefaults.cardColors(),
     ) {
@@ -909,9 +1044,8 @@ private fun ParagraphStatisticsCard(statistics: ParagraphStatistics?) {
             // 段落时间统计
             if (statistics != null) {
                 if (statistics.totalCount > 0) {
-                    val markdown = paragraphTimeStatisticsMarkdown(statistics)
-                    Markdown(
-                        content = markdown,
+                    StatisticsRichText(
+                        markdown = paragraphTimeStatisticsText(statistics),
                         modifier = Modifier.padding(top = 15.dp),
                     )
                 } else {
@@ -956,12 +1090,90 @@ private fun ParagraphLengthRow(
 }
 
 /**
- * 生成段落时间统计的 Markdown 文本。
+ * 渲染统计说明文本。
+ *
+ * 统计文案只用到少量 Markdown 语法（`**加粗**` 与 `` `等宽` ``），
+ * 这里直接转换为 [AnnotatedString] 交给单个 [Text] 绘制，
+ * 避免为两段说明文本引入完整的 Markdown 解析与节点树，减少首次进入界面时的组合耗时。
+ *
+ * @param markdown 含有简单 Markdown 标记的统计说明文本
+ * @param modifier 布局修饰符
+ */
+@Composable
+private fun StatisticsRichText(
+    markdown: String,
+    modifier: Modifier = Modifier,
+) {
+    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
+    val text = remember(markdown, codeBackground) {
+        buildStatisticsRichText(markdown, codeBackground)
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 把统计说明文本中的简单 Markdown 标记转换为带样式的文本。
+ *
+ * @param markdown 含有简单 Markdown 标记的统计说明文本
+ * @param codeBackground 等宽文字的背景色
+ */
+private fun buildStatisticsRichText(markdown: String, codeBackground: Color): AnnotatedString =
+    buildAnnotatedString {
+        var index = 0
+        while (index < markdown.length) {
+            when {
+                // 加粗：**文字**
+                markdown.startsWith("**", index) -> {
+                    val end = markdown.indexOf("**", index + 2)
+                    if (end < 0) {
+                        append(markdown, index, markdown.length)
+                        index = markdown.length
+                    } else {
+                        pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
+                        append(markdown, index + 2, end)
+                        pop()
+                        index = end + 2
+                    }
+                }
+
+                // 行内代码：`文字`
+                markdown[index] == '`' -> {
+                    val end = markdown.indexOf('`', index + 1)
+                    if (end < 0) {
+                        append(markdown, index, markdown.length)
+                        index = markdown.length
+                    } else {
+                        pushStyle(
+                            SpanStyle(
+                                fontFamily = FontFamily.Monospace,
+                                background = codeBackground,
+                            )
+                        )
+                        append(markdown, index + 1, end)
+                        pop()
+                        index = end + 1
+                    }
+                }
+
+                else -> {
+                    append(markdown[index])
+                    index++
+                }
+            }
+        }
+    }
+
+/**
+ * 生成段落时间统计的说明文本（含有加粗等简单 Markdown 标记）。
  *
  * @param statistic 段落统计数据
  */
 @Composable
-private fun paragraphTimeStatisticsMarkdown(statistic: ParagraphStatistics): String {
+private fun paragraphTimeStatisticsText(statistic: ParagraphStatistics): String {
     val builder = StringBuilder()
     builder.append(stringResource(R.string.paragraph_time_statistics_start, statistic.totalCount))
 
@@ -1119,16 +1331,18 @@ private fun EmotionType.titleRes(): Int = when (this) {
 }
 
 /**
- * 记忆像素浮窗的位置计算：水平居中对齐锚点，底边贴在锚点上方。
+ * 记忆像素浮窗的位置计算：水平居中对齐被点击的格子，底边贴在格子上方。
  *
- * 上方空间不足时改放到锚点下方，并保证不越出窗口边缘。
+ * 上方空间不足时改放到格子下方，并保证不越出窗口边缘。
  *
- * @param gapPx 浮窗与锚点之间的间距（像素）
+ * @param gapPx 浮窗与格子之间的间距（像素）
  * @param marginPx 浮窗与窗口边缘的最小间距（像素）
+ * @param cellBounds 被点击格子在窗口中的矩形范围（像素）
  */
 private class MemoryPixelPopupPositionProvider(
     private val gapPx: Int,
     private val marginPx: Int,
+    private val cellBounds: IntRect,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -1137,15 +1351,15 @@ private class MemoryPixelPopupPositionProvider(
         popupContentSize: IntSize,
     ): IntOffset {
         val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
-        val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(marginPx, maxX)
+        val x = (cellBounds.center.x - popupContentSize.width / 2).coerceIn(marginPx, maxX)
 
-        val above = anchorBounds.top - popupContentSize.height - gapPx
+        val above = cellBounds.top - popupContentSize.height - gapPx
         val y = if (above >= marginPx) {
             above
         } else {
             val maxY = (windowSize.height - popupContentSize.height - marginPx)
                 .coerceAtLeast(marginPx)
-            (anchorBounds.bottom + gapPx).coerceAtMost(maxY)
+            (cellBounds.bottom + gapPx).coerceAtMost(maxY)
         }
 
         return IntOffset(x, y)
@@ -1215,6 +1429,7 @@ private fun StatisticsScreenPreview() {
     MaterialAppTheme {
         StatisticsContent(
             uiState = previewState,
+            showContent = true,
             onNavigateBack = {},
             onSkipToRead = {},
             onConsumeError = {},

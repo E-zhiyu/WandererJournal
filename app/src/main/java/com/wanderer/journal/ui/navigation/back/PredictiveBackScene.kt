@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,6 +54,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
+
+/**
+ * 当前这一层是否仍处于入栈转场动画中。
+ *
+ * 界面可以借此把耗时的内容渲染推迟到转场动画结束之后，
+ * 避免重内容组合阻塞转场动画的每一帧。
+ */
+internal val LocalScreenEntering = compositionLocalOf { false }
 
 /** 入栈时当前层从右侧滑入的时长 */
 internal const val PUSH_DURATION = 250
@@ -288,6 +297,9 @@ private fun <T : Any> EntryLayer(
     // 1 = 停到位。只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1。
     // 用 remember 记住：栈之后再有变化（手势、再入栈）也不会重置它。
     val enter = remember { Animatable(if (enterFromRight) 0f else 1f) }
+
+    // 入栈转场是否仍在播放：结束时置为 false，界面可据此在动画结束后再渲染重内容
+    var entering by remember { mutableStateOf(enterFromRight) }
     LaunchedEffect(enter) {
         if (!enterFromRight) return@LaunchedEffect
         try {
@@ -307,6 +319,7 @@ private fun <T : Any> EntryLayer(
             // 动画走完，或者动画还没走完这一层就被出栈（协程被取消），
             // 都要把进度收回到 1，否则场景会一直以为「还有界面在滑入」。
             state.pushFraction = 1f
+            entering = false
         }
     }
 
@@ -478,7 +491,10 @@ private fun <T : Any> EntryLayer(
             // 会继承父组合的 LocalNavigationEventDispatcherOwner 等，遮蔽后对话框内部
             // 注册的返回回调会挂到 Activity 分发器上，收不到对话框窗口的返回手势
             //（表现为弹窗无法用返回手势 / 预测性返回取消）。
-            CompositionLocalProvider(LocalIsTopNavScreen provides isTop) {
+            CompositionLocalProvider(
+                LocalIsTopNavScreen provides isTop,
+                LocalScreenEntering provides entering,
+            ) {
                 entry.Content()
             }
         }

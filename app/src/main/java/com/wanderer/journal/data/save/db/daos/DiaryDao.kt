@@ -55,36 +55,7 @@ interface DiaryDao {
     fun getAllDiariesFlow(): Flow<List<DiaryContentUnionModel>>
 
     /**
-     * 获取日记段落的字符数量数据，支持响应式更新。
-     *
-     * @param start 起算日期（包含）
-     * @param end 截止日期（包含）
-     * @return 在指定日期段的日记的段落数量数据
-     */
-    @Query(
-        """
-        SELECT diaryDate AS diaryDate,
-        (SELECT SUM(LENGTH(content)) FROM paragraphs WHERE parentDiaryId = diaryId) AS diaryLength
-        FROM diaries
-        WHERE diaryDate >= :start AND diaryDate <= :end
-        """
-    )
-    fun getDiaryLengthFlow(
-        start: LocalDate,
-        end: LocalDate,
-    ): Flow<List<DiaryLengthUnionModel>>
-
-    /**
-     * 查询指定日期之前（包括该日期）的所有日记的日期。
-     *
-     * @param end 截止日期
-     * @return 日期列表，升序排序
-     */
-    @Query("SELECT diaryDate FROM diaries WHERE diaryDate <= :end ORDER BY diaryDate")
-    fun getDiaryDateFlow(end: LocalDate): Flow<List<LocalDate>>
-
-    /**
-     * 获取所有日记的字符数量数据，支持响应式更新。
+     * 获取所有日记的字符数量数据，按日期升序排列，支持响应式更新。
      *
      * @return 每篇日记的日期与字符数量
      */
@@ -93,6 +64,7 @@ interface DiaryDao {
         SELECT diaryDate AS diaryDate,
         COALESCE((SELECT SUM(LENGTH(content)) FROM paragraphs WHERE parentDiaryId = diaryId), 0) AS diaryLength
         FROM diaries
+        ORDER BY diaryDate
         """
     )
     fun getAllDiaryLengthFlow(): Flow<List<DiaryLengthUnionModel>>

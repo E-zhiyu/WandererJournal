@@ -149,6 +149,13 @@ private data class OverviewStatistics(
     val memoryPixels: MemoryPixelSection = MemoryPixelSection(),
 )
 
+/** 由日记日期与长度数据一次性汇总出的概览数据（像素颜色分级的平均长度另行查询） */
+private data class DiaryOverview(
+    val continuousDays: ContinuousDays = ContinuousDays(),
+    val diaryLength: DiaryLengthSummary = DiaryLengthSummary(),
+    val memoryPixels: List<DiaryLengthUnionModel?> = emptyList(),
+)
+
 /**
  * 数据统计界面的 ViewModel。
  *
@@ -156,6 +163,9 @@ private data class OverviewStatistics(
  * [com.wanderer.journal.data.save.db.services] 中定义的记忆像素数据组装逻辑）
  * 都集中在这里，以 Kotlin Flow 响应式地从 Room 读取数据，
  * 表数据变化时会自动重新计算界面状态。
+ *
+ * 为了缩短进入界面时的主线程阻塞时间，日记日期与长度只查询一次，
+ * 连续天数、最大/平均长度与记忆像素都在后台由同一份查询结果计算得出。
  *
  * @param db 数据库实例
  */
@@ -172,54 +182,73 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
         emit(fallback)
     }
 
-    /** 连续记日记天数与最大连续天数 */
-    private val continuousDaysFlow: Flow<ContinuousDays> =
-        db.diaryDao().getDiaryDateFlow(LocalDate.now())
-            .map { dates -> calculateContinuousDays(dates) }
-            .flowOn(Dispatchers.Default)
-            .catchError(ContinuousDays())
+    /** 今天的日期，用于过滤未来的日记以及确定记忆像素的时间范围 */
+    private val today: LocalDate = LocalDate.now()
 
-    /** 最大日记长度与平均日记长度 */
-    private val diaryLengthFlow: Flow<DiaryLengthSummary> =
+    /** 记忆像素的起止日期（包含） */
+    private val pixelStart: LocalDate = today.minusYears(1).plusDays(1)
+    private val pixelEnd: LocalDate = today
+
+    /**
+     * 连续记日记天数、最大/平均日记长度与记忆像素数据。
+     *
+     * 只发起一次数据库查询，三项统计共享同一份日记日期与长度数据，
+     * 避免在进入界面时并发执行多条重复扫描日记与段落表的查询。
+     */
+    private val diaryOverviewFlow: Flow<DiaryOverview> =
         db.diaryDao().getAllDiaryLengthFlow()
-            .map { list ->
-                if (list.isEmpty()) {
-                    DiaryLengthSummary(maxLength = 0, averageLength = 0)
-                } else {
-                    DiaryLengthSummary(
-                        maxLength = list.maxOf { it.diaryLength },
-                        averageLength = list.sumOf { it.diaryLength } / list.size,
-                    )
-                }
-            }
-            .flowOn(Dispatchers.IO)
-            .catchError(DiaryLengthSummary())
+            .map { diaryList ->
+                val existedDates = diaryList
+                    .asSequence()
+                    .map { it.diaryDate }
+                    .filter { !it.isAfter(today) }
+                    .toList()
+                val lengths = diaryList.map { it.diaryLength }
 
-    /** 记忆像素数据与用于颜色分级的平均日记长度 */
-    private val memoryPixelFlow: Flow<MemoryPixelSection> = run {
-        val end = LocalDate.now()
-        val start = end.minusYears(1).plusDays(1)
+                DiaryOverview(
+                    continuousDays = calculateContinuousDays(existedDates),
+                    diaryLength = if (lengths.isEmpty()) {
+                        DiaryLengthSummary(maxLength = 0, averageLength = 0)
+                    } else {
+                        DiaryLengthSummary(
+                            maxLength = lengths.maxOf { it },
+                            averageLength = lengths.sum() / lengths.size,
+                        )
+                    },
+                    memoryPixels = buildMemoryPixels(pixelStart, pixelEnd, diaryList),
+                )
+            }
+            .flowOn(Dispatchers.Default)
+            .catchError(DiaryOverview())
+
+    /** 记忆像素颜色分级所依据的近一年平均日记长度 */
+    private val pixelAverageLengthFlow: Flow<Int> = run {
         val now: LocalDateTime = LocalDateTime.now()
         val lastYear: LocalDateTime = now.minusYears(1)
-
-        combine(
-            db.diaryDao().getDiaryLengthFlow(start, end),
-            db.paragraphDao().getAverageDiaryLengthFlow(lastYear, now),
-        ) { diaryLengthList, averageLength ->
-            MemoryPixelSection(
-                pixels = buildMemoryPixels(start, end, diaryLengthList),
-                averageLength = averageLength,
-            )
-        }
+        db.paragraphDao().getAverageDiaryLengthFlow(lastYear, now)
             .flowOn(Dispatchers.IO)
-            .catchError(MemoryPixelSection())
+            .catchError(0)
+    }
+
+    private val overviewFlow: Flow<OverviewStatistics> = combine(
+        diaryOverviewFlow,
+        pixelAverageLengthFlow,
+    ) { diaryOverview, pixelAverageLength ->
+        OverviewStatistics(
+            continuousDays = diaryOverview.continuousDays,
+            diaryLength = diaryOverview.diaryLength,
+            memoryPixels = MemoryPixelSection(
+                pixels = diaryOverview.memoryPixels,
+                averageLength = pixelAverageLength,
+            ),
+        )
     }
 
     /** 角色统计数据，没有任何角色时为 null（隐藏卡片） */
     private val roleStatisticsFlow: Flow<RoleStatistics?> =
         db.roleDao().getAllRoleFlow()
             .map { roles -> buildRoleStatistics(roles) }
-            .flowOn(Dispatchers.IO)
+            .flowOn(Dispatchers.Default)
             .catchError(null)
 
     /** 情绪标签统计数据，没有任何已使用标签时为 null（隐藏卡片） */
@@ -230,27 +259,14 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
         ) { usedTags, paragraphStatistics ->
             buildEmotionStatistics(usedTags, paragraphStatistics)
         }
-            .flowOn(Dispatchers.IO)
+            .flowOn(Dispatchers.Default)
             .catchError(null)
 
     /** 段落统计数据 */
     private val paragraphStatisticsFlow: Flow<ParagraphStatistics?> =
         db.paragraphDao().getParagraphStatisticsFlow()
-            .map { statistics -> statistics }
             .flowOn(Dispatchers.IO)
             .catchError(null)
-
-    private val overviewFlow: Flow<OverviewStatistics> = combine(
-        continuousDaysFlow,
-        diaryLengthFlow,
-        memoryPixelFlow,
-    ) { continuousDays, diaryLength, memoryPixels ->
-        OverviewStatistics(
-            continuousDays = continuousDays,
-            diaryLength = diaryLength,
-            memoryPixels = memoryPixels,
-        )
-    }
 
     /** 数据统计界面状态 */
     val uiState: StateFlow<StatisticsUiState> = combine(
@@ -324,7 +340,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
      *
      * @param start 起始日期（包含）
      * @param end 截止日期（包含）
-     * @param diaryLengthList 该日期范围内的日记长度数据
+     * @param diaryLengthList 所有日记的长度数据（仅使用落入起止日期范围内的部分）
      * @return 可直接按每行 7 天切分为星期的像素数据列表
      */
     private fun buildMemoryPixels(
