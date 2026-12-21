@@ -1323,15 +1323,17 @@ private fun AttachmentDateTimePage(
         )
 
         AttachmentValueRow(
+            normalRadius = Radius.TopArray,
             title = stringResource(R.string.date),
             value = attachment.date.format(CustomDateTimeFormatter.LocalDate)
                 ?: stringResource(R.string.follow_diary_date),
             onClick = onPickDate
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
 
         AttachmentValueRow(
+            normalRadius = Radius.BottomArray,
             title = stringResource(R.string.time),
             value = attachment.time?.format(CustomDateTimeFormatter.Time)
                 ?: stringResource(R.string.use_send_time),
@@ -1348,8 +1350,9 @@ private fun AttachmentDateTimePage(
  * @param onClick 点击回调
  */
 @Composable
-private fun AttachmentValueRow(title: String, value: String, onClick: () -> Unit) {
+private fun AttachmentValueRow(normalRadius: Array<Dp>, title: String, value: String, onClick: () -> Unit) {
     PressableCard(
+        normalRadius = normalRadius,
         onClick = { onClick() }
     ) {
         Row(
