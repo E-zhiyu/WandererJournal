@@ -108,6 +108,20 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     val navigateShared: (ScreenNavKey, SharedElementTransition) -> Unit =
         remember(backStack) { { route, transition -> backStack.push(route, transition) } }
 
+    // 消费界面外部（如点击日记提醒通知）发起的导航请求
+    val pendingNavKey by PendingNavigation.key.collectAsStateWithLifecycle()
+    val topKey = backStack.lastOrNull()
+    LaunchedEffect(pendingNavKey, topKey) {
+        val target = pendingNavKey ?: return@LaunchedEffect
+        // 身份验证界面还在栈中时先等待解锁完成，否则写日记界面会盖在验证界面之上绕过解锁
+        if (backStack.any { it is ScreenNavKey.Auth }) return@LaunchedEffect
+        PendingNavigation.consume()
+        // 避免重复入栈（如当前已停留在目标页面）
+        if (backStack.lastOrNull() != target) {
+            backStack.push(target)
+        }
+    }
+
     // 返回栈 → 界面的映射。套好装饰器的 NavEntry 列表交给 NavDisplay；
     // 预测性返回要露出的「上一层」也在这份列表里，由 PredictiveBackHost 提供的场景策略
     // 让 NavDisplay 自己把它和当前层放进同一个场景一起渲染。

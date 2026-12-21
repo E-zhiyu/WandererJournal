@@ -1,19 +1,15 @@
 package com.wanderer.journal.ui.pages.main
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -44,14 +40,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
-import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.scene.SceneStrategy
-import androidx.navigation3.ui.NavDisplay
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.SecuritySettings
+import com.wanderer.journal.automation.broadcast.DiaryAlarmReceiver
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
@@ -70,14 +63,15 @@ import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
+import com.wanderer.journal.ui.navigation.PendingNavigation
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
-import com.wanderer.journal.ui.navigation.back.PredictiveBackHost
 import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * 主界面
@@ -87,11 +81,33 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // 仅冷启动时处理外部跳转 Intent；配置变更/进程重建由导航栈恢复，避免重复入栈
+        if (savedInstanceState == null) {
+            handleNavigationIntent(intent)
+        }
+
         setContent {
             MaterialAppTheme {
                 MainScreen()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNavigationIntent(intent)
+    }
+
+    /**
+     * 解析通知点击等外部跳转 Intent，转换为待处理的导航请求。
+     *
+     * 解析后清空 action，避免 Activity 重建时重复触发跳转。
+     */
+    private fun handleNavigationIntent(intent: Intent?) {
+        if (intent?.action != DiaryAlarmReceiver.ACTION_OPEN_WRITE_DIARY) return
+        PendingNavigation.request(ScreenNavKey.Write(LocalDate.now()))
+        intent.action = null
     }
 }
 
