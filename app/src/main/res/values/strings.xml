@@ -357,7 +357,7 @@
     <string name="chip_count_format">%1$s ×%2$d</string>
     <string name="no_emotion_tag_used">您还未使用情绪标签。</string>
     <string name="no_diary_written_yet">截至目前还没有写任何日记……</string>
-    <string name="emotion_tag_statistics_detail">在使用情绪标签标记的段落中，平均每个段落使用`%1$.1f`个标签，情绪标签最多的段落一次性使用了`%2$d`个标签。  \n段落的平均情绪等级之和为`%3$.1f`，最高情绪等级之和为`%4$d`，一共有`%5$d`条段落的情绪等级之和超过平均值。</string>
+    <string name="emotion_tag_statistics_detail">在使用情绪标签标记的段落中，平均每个段落使用`%1$.1f`个标签，情绪标签最多的段落一次性使用了`%2$d`个标签。\n\n段落的平均情绪等级之和为`%3$.1f`，最高情绪等级之和为`%4$d`，一共有`%5$d`条段落的情绪等级之和超过平均值。</string>
     <string name="paragraph_time_statistics_start">在共计`%1$d`条段落中</string>
     <string name="paragraph_time_statistics_wee_hours">，\n\n有`%1$d`条段落在**凌晨**编写</string>
     <string name="paragraph_time_statistics_forenoon">，\n\n有`%1$d`条段落在**上午**编写</string>
