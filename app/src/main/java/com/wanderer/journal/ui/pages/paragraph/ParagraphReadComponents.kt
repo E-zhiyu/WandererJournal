@@ -202,9 +202,6 @@ fun JumpPositionDialog(
 /**
  * 读日记模式的段落筛选对话框：内容搜索、多词搜索模式、情绪标签、媒体与地理位置。
  *
- * 对话框内的改动只保存在本地状态里，关闭对话框（[onDismiss]）时才回传给界面，
- * 因此输入过程中不会反复查询数据库。
- *
  * @param initialFilter 当前的筛选条件
  * @param emotionTags 全量情绪标签
  * @param onDismiss 对话框消失回调，传递修改后的过滤条件
@@ -435,12 +432,6 @@ private fun ParagraphSearchField(
 /**
  * 情绪标签的筛选 Chip。
  *
- * 交互约定：
- * - 标签已在白名单内时处于勾选状态（展开对话框即可看到之前的勾选结果）；
- * - 点按标签本体：不在白名单时先以「I ~ V」加入白名单并弹出等级范围滑条，
- *   已在白名单时切换悬浮滑条的展开/收起；
- * - 点按标签尾部的 ✕ 才把标签移出白名单（勾选随之取消）。
- *
  * @param emotion 情绪标签
  * @param degreeRange 该标签当前的等级范围，null 表示不在白名单内
  * @param onDegreeRangeChange 等级范围变更回调
@@ -519,8 +510,6 @@ private fun ParagraphEmotionFilterChip(
 
 /**
  * 单个情绪标签的等级范围调控面板（悬浮在标签上方）。
- *
- * 滑条为双滑块，框定一个闭区间；两端重合时可以只保留某一个等级（例如只保留等级 V）。
  *
  * @param emotionName 情绪标签名称
  * @param degreeRange 当前的等级范围
@@ -629,8 +618,6 @@ private fun EmotionDegreeRangePanel(
 
 /**
  * 悬浮面板的位置计算：把面板底边贴在锚点（情绪标签）上方。
- *
- * 左右方向以锚点中心对齐，并限制在窗口可视区域内；上方空间不足时退化为贴在锚点下方。
  *
  * @param gapPx 面板与锚点之间的间距（像素）
  * @param marginPx 面板与窗口边缘的最小间距（像素）
