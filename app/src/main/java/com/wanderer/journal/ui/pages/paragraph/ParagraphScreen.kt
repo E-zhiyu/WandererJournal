@@ -822,7 +822,7 @@ fun ParagraphScreen(
                                 listState = listState,
                                 contentPadding = PaddingValues(
                                     // 筛选时右下角会显示跳转面板，底部需要额外避让
-                                    bottom = navigationBarsDp + if (filter.hasFilter) 176.dp else 24.dp
+                                    bottom = navigationBarsDp + Interval.ListEdgeContentPadding + if (filter.hasFilter) 176.dp else 0.dp
                                 ),
                                 flashParagraphId = flashParagraphId,
                                 onFlashFinished = { flashParagraphId = null },
@@ -877,7 +877,7 @@ fun ParagraphScreen(
                             hazeState = paragraphHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
-                                bottom = inputBarHeightDp + 8.dp
+                                bottom = inputBarHeightDp + Interval.ListEdgeContentPadding
                             ),
                             flashParagraphId = flashParagraphId,
                             onFlashFinished = { flashParagraphId = null },
