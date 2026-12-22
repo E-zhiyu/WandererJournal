@@ -22,7 +22,6 @@ import com.wanderer.journal.data.save.db.DiaryDb;
 import com.wanderer.journal.data.save.db.entities.RoleEntity;
 import com.wanderer.journal.data.save.db.services.RoleService;
 import com.wanderer.journal.data.save.preference.SearchHistoryPreference;
-import com.wanderer.journal.data.save.preference.TipPreference;
 import com.wanderer.journal.databinding.ActivityRoleManageBinding;
 import com.wanderer.journal.databinding.ViewHolderSeparatorTextChipBinding;
 import com.wanderer.journal.helpers.BackPressedCallbackHelper;
@@ -63,8 +62,6 @@ public class RoleListActivity extends AppCompatActivity {
         initViews();
         initBackHandlers();
         observeLiveData();
-
-        initGuide();
     }
 
     @Override
@@ -128,20 +125,6 @@ public class RoleListActivity extends AppCompatActivity {
         RoleListViewModel roleListViewModel = new ViewModelProvider(RoleListActivity.this).get(RoleListViewModel.class);
         roleListViewModel.getFilterUpdatedLiveData().observe(this, v ->
                 setSearchMode(!roleListViewModel.isNoFilter())
-        );
-    }
-
-    /**
-     * 初始化引导提示
-     */
-    private void initGuide() {
-        //角色引用的方法
-        TipPreference.showTip(
-                binding.addFab,
-                Gravity.START,
-                "添加角色后，可在日记段落中使用“@”引用该角色",
-                TipPreference.KEY_ROLE_REF_METHOD,
-                1
         );
     }
 

@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.role;
 
 import android.os.Bundle;
-import android.view.Gravity;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -21,7 +20,6 @@ import com.wanderer.journal.data.save.db.entities.RoleAliaEntity;
 import com.wanderer.journal.data.save.db.entities.RoleEntity;
 import com.wanderer.journal.data.save.db.services.RoleService;
 import com.wanderer.journal.data.save.preference.DraftPreference;
-import com.wanderer.journal.data.save.preference.TipPreference;
 import com.wanderer.journal.databinding.ActivityRoleInputBinding;
 import com.wanderer.journal.helpers.ExceptionHelper;
 import com.wanderer.journal.helpers.appearance.AppearanceHelper;
@@ -184,8 +182,8 @@ public class RoleInputActivity extends AppCompatActivity {
 
         //别名文本帮助按钮
         binding.roleAliaExplainBtn.setOnClickListener(view -> {
-            final String EXPLANATION = "添加任何属于该角色的称呼";
-            TipPreference.showTipWithoutKey(view, Gravity.START, EXPLANATION);
+//            final String EXPLANATION = "添加任何属于该角色的称呼";
+//            TipPreference.showTipWithoutKey(view, Gravity.START, EXPLANATION);
         });
 
         //确认按钮
@@ -328,6 +326,7 @@ public class RoleInputActivity extends AppCompatActivity {
                             () -> {
                                 //更新草稿中的引用文本
                                 String replaceRegex = RoleRichText.INSTANCE.getJavaPattern().pattern();
+                                // TODO: draft改为修改DataStore的内容
                                 String draft = DraftPreference.getDraft(this);
                                 String replacement = RoleRichText.INSTANCE.mention(
                                         role.getDisplayName().isEmpty() ? role.getName() : role.getDisplayName(),
