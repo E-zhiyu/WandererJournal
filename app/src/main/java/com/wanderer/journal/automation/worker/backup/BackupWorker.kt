@@ -9,7 +9,6 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.ChannelInfo
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
@@ -18,6 +17,7 @@ import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
 import com.wanderer.journal.data.save.store.autoBackupStore
+import com.wanderer.journal.helpers.ChannelInfo
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.file.ZipHelper
 import com.wanderer.journal.helpers.file.generateBackupFileName

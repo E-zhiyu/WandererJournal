@@ -10,7 +10,6 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.ChannelInfo
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
 import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
@@ -18,6 +17,7 @@ import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.AlarmHelper
+import com.wanderer.journal.helpers.ChannelInfo
 import com.wanderer.journal.ui.pages.main.MainActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
