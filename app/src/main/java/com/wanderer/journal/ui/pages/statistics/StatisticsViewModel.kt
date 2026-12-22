@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
-import com.wanderer.journal.auxiliary.enums.text.EmotionType
+import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity

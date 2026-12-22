@@ -19,7 +19,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
-import com.wanderer.journal.auxiliary.interfaces.ImageCompressCallback
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.helpers.appearance.AppearanceHelper
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +39,12 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.coroutines.resume
+
+interface ImageCompressCallback {
+    fun failed(message: String)
+
+    fun succeed()
+}
 
 /**
  * 媒体文件信息

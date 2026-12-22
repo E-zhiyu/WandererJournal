@@ -77,7 +77,7 @@ import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.auxiliary.interfaces.ImageCompressCallback
+import com.wanderer.journal.helpers.file.ImageCompressCallback
 import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.compressImage

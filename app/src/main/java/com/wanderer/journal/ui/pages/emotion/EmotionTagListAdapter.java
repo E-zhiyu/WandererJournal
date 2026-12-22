@@ -12,7 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.wanderer.journal.R;
 import com.wanderer.journal.auxiliary.enums.RadiusStyle;
-import com.wanderer.journal.auxiliary.enums.text.EmotionType;
+import com.wanderer.journal.auxiliary.enums.types.EmotionType;
 import com.wanderer.journal.auxiliary.interfaces.adapter.AdapterOnClickListener;
 import com.wanderer.journal.auxiliary.interfaces.adapter.AdapterOnLongClickListener;
 import com.wanderer.journal.auxiliary.interfaces.adapter.ViewHolderListener;

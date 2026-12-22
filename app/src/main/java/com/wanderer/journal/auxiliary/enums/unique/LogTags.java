@@ -15,10 +15,8 @@ public enum LogTags {
     DIARY_ALARM_RECEIVER("DiaryAlarmReceiver"),
     ALARM_HELPER("AlarmHelper"),
     MEDIA_HELPER("MediaHelper"),
-    SHARE_PREVIEW_ACTIVITY("SharePreviewActivity"),
     SHARE_WEB_VIEW("ShareWebView"),
-    ZIP_HELPER("ZipHelper"),
-    PARAGRAPH_INNER_MEDIA_ADAPTER("ParagraphInnerMediaAdapter");
+    ZIP_HELPER("ZipHelper");
     private final String tagName;
 
     LogTags(String tagName) {

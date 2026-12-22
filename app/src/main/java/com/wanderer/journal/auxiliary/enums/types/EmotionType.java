@@ -1,4 +1,4 @@
-package com.wanderer.journal.auxiliary.enums.text;
+package com.wanderer.journal.auxiliary.enums.types;
 
 public enum EmotionType {
     POSITIVE("积极的"),

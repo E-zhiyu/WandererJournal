@@ -12,7 +12,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.wanderer.journal.R;
-import com.wanderer.journal.auxiliary.enums.text.EmotionType;
+import com.wanderer.journal.auxiliary.enums.types.EmotionType;
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings;
 import com.wanderer.journal.data.save.db.DiaryDb;
 import com.wanderer.journal.data.save.db.daos.EmotionTagDao;

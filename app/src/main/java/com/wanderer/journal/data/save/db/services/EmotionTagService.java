@@ -2,7 +2,7 @@ package com.wanderer.journal.data.save.db.services;
 
 import androidx.annotation.NonNull;
 
-import com.wanderer.journal.auxiliary.enums.text.EmotionType;
+import com.wanderer.journal.auxiliary.enums.types.EmotionType;
 import com.wanderer.journal.data.save.db.DiaryDb;
 import com.wanderer.journal.data.save.db.daos.EmotionTagDao;
 import com.wanderer.journal.data.save.db.entities.composite.ui.EmotionListUiModel;
