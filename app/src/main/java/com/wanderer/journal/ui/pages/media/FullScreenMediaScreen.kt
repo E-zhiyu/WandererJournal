@@ -6,21 +6,24 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -63,9 +67,12 @@ import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.BlurTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
@@ -185,7 +192,12 @@ fun FullScreenMediaScreen(
         }
     }
 
+    // 底部按钮模糊效果相关变量
     val hazeState = rememberHazeState()
+    val blurStyle = rememberBlurBottomBarStyle()
+    val glassShape = FloatingToolbarDefaults.ContainerShape
+    val glassColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.4f)
+    val glassContentColor = MaterialTheme.colorScheme.onSurface
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -196,90 +208,102 @@ fun FullScreenMediaScreen(
             AnimatedVisibility(
                 visible = controlsVisible,
                 enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier
-                    .fillMaxWidth()
+                exit = fadeOut()
             ) {
-                Box {
-                    // TODO:调整按钮样式
-                    ButtonGroup(
-                        modifier = Modifier.align(Alignment.Center),
-                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Interval.SidePadding)
+                ) {
+                    // 分享 / 保存：毛玻璃胶囊工具栏
+                    HorizontalFloatingToolbar(
+                        expanded = true,
+                        modifier = Modifier
+                            .clip(glassShape)
+                            .hazeBlur(
+                                input = HazeInput.Sources(hazeState),
+                                style = blurStyle
+                            )
+                            .align(Alignment.Center),
+                        shape = glassShape,
+                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                            toolbarContainerColor = glassColor,
+                            toolbarContentColor = glassContentColor
+                        ),
+                        expandedShadowElevation = 0.dp,
+                        collapsedShadowElevation = 0.dp
                     ) {
-                        customItem(
-                            buttonGroupContent = {
-                                IconButton(
-                                    onClick = {
-                                        val pos = pagerState.currentPage
-                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
-                                        scope.launch {
-                                            try {
-                                                val uri = uriStr.toUri()
-                                                val file =
-                                                    File(uri.path ?: error("无法获取文件路径"))
-                                                val mime = detectMimeType(context, uri)
-                                                shareFile(context, file, mime)
-                                            } catch (e: Exception) {
-                                                errorMessage = e.message ?: "分享失败"
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .background(
-                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                            MaterialTheme.shapes.extraLarge
-                                        )
-                                        .align(Alignment.Center)
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.outline_share_24),
-                                        contentDescription = stringResource(R.string.btn_share),
-                                    )
+                        // 分享按钮
+                        IconButton(
+                            onClick = {
+                                val pos = pagerState.currentPage
+                                val uriStr = uris.getOrNull(pos) ?: return@IconButton
+                                scope.launch {
+                                    try {
+                                        val uri = uriStr.toUri()
+                                        val file =
+                                            File(uri.path ?: error("无法获取文件路径"))
+                                        val mime = detectMimeType(context, uri)
+                                        shareFile(context, file, mime)
+                                    } catch (e: Exception) {
+                                        errorMessage = e.message ?: "分享失败"
+                                    }
                                 }
-                                IconButton(
-                                    onClick = {
-                                        val pos = pagerState.currentPage
-                                        val uriStr = uris.getOrNull(pos) ?: return@IconButton
-                                        scope.launch {
-                                            try {
-                                                saveMediaToGallery(context, uriStr.toUri())
-                                                snackHostState.showSnackbar(savedMessage)
-                                            } catch (e: Exception) {
-                                                errorMessage = e.message ?: "保存失败"
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .background(
-                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                            MaterialTheme.shapes.extraLarge
-                                        )
-                                        .align(Alignment.Center)
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.outline_download_24),
-                                        contentDescription = stringResource(R.string.btn_save),
-                                    )
+                            }
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.outline_share_24),
+                                contentDescription = stringResource(R.string.btn_share),
+                            )
+                        }
+
+                        // 保存按钮
+                        IconButton(
+                            onClick = {
+                                val pos = pagerState.currentPage
+                                val uriStr = uris.getOrNull(pos) ?: return@IconButton
+                                scope.launch {
+                                    try {
+                                        saveMediaToGallery(context, uriStr.toUri())
+                                        snackHostState.showSnackbar(savedMessage)
+                                    } catch (e: Exception) {
+                                        errorMessage = e.message ?: "保存失败"
+                                    }
                                 }
-                            },
-                            menuContent = {}
-                        )
+                            }
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.outline_download_24),
+                                contentDescription = stringResource(R.string.btn_save),
+                            )
+                        }
                     }
 
-                    IconButton(
+                    // 媒体详情按钮
+                    FloatingActionButton(
                         onClick = {
                             val uriStr = uris.getOrNull(pagerState.currentPage)
-                                ?: return@IconButton
+                                ?: return@FloatingActionButton
                             val route = ScreenNavKey.MediaInfo(uri = uriStr)
                             onNavigateInfo(route)
                         },
                         modifier = Modifier
-                            .padding(end = Interval.SidePadding)
-                            .background(
-                                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                MaterialTheme.shapes.extraLarge
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .hazeBlur(
+                                input = HazeInput.Sources(hazeState),
+                                style = blurStyle
                             )
-                            .align(Alignment.CenterEnd)
+                            .align(Alignment.CenterEnd),
+                        shape = CircleShape,
+                        containerColor = glassColor,
+                        contentColor = glassContentColor,
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp,
+                            focusedElevation = 0.dp,
+                            hoveredElevation = 0.dp
+                        )
                     ) {
                         Icon(
                             painterResource(R.drawable.outline_info_24),
@@ -339,7 +363,6 @@ fun FullScreenMediaScreen(
             }
         }
 
-        // TODO:按钮也加上模糊效果
         Box(
             modifier = Modifier
                 .fillMaxSize()
