@@ -66,7 +66,7 @@ import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUn
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
-import com.wanderer.journal.ui.components.LargeTopAppBarListScaffold
+import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
@@ -146,7 +146,7 @@ fun DiaryScreen(
     // 列表底部需要为悬浮在主界面底栏后方的区域额外预留高度
     val extraBottom = LocalBottomBarExtraPadding.current
 
-    LargeTopAppBarListScaffold(
+    LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.diary),
         snackHostState = {
             SnackbarHost(

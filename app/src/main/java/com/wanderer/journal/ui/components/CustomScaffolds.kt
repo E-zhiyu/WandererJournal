@@ -173,79 +173,10 @@ fun BlurTopAppBar(
 }
 
 /**
- * 带有 LargeTopAppBar 且包含 LazyColumn 的脚手架
+ * 带有毛玻璃 LargeTopAppBar 的懒加载列表界面脚手架。
  *
- * 顶栏使用毛玻璃效果，列表内容绘制在顶栏下方，滚动时从顶栏下面穿过。
- *
- * @param onNavigateBack 返回回调
- * @param title 界面标题
- * @param snackHostState snackBar 状态
- * @param actions 标题栏的操作图标布局
- * @param floatingActionButton FAB 按钮
- * @param useDefaultTopPadding LazyColumn 中是否使用默认的顶部内边距
- * @param bottomContentPadding LazyColumn 底部额外预留的内边距（如底栏高度）
- * @param content 列表内容
- */
-@Composable
-fun LazyLargeTopAppBarScaffold(
-    onNavigateBack: (() -> Unit)? = null,
-    title: String,
-    snackHostState: @Composable (() -> Unit) = {},
-    actions: @Composable RowScope.() -> Unit = {},
-    floatingActionButton: @Composable () -> Unit = {},
-    useDefaultTopPadding: Boolean = true,
-    bottomContentPadding: Dp = 0.dp,
-    content: LazyListScope.() -> Unit
-) {
-    val scrollState = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        rememberTopAppBarState()
-    )
-    val hazeState = rememberHazeState()
-
-    Scaffold(
-        topBar = {
-            BlurLargeTopAppBar(
-                hazeState = hazeState,
-                title = { Text(title) },
-                navigationIcon = {
-                    onNavigateBack?.let {
-                        IconButton(onClick = it) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
-                            )
-                        }
-                    }
-                },
-                actions = actions,
-                scrollBehavior = scrollState
-            )
-        },
-        floatingActionButton = floatingActionButton,
-        snackbarHost = snackHostState
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(hazeState)
-                .nestedScroll(scrollState.nestedScrollConnection)
-                .padding(horizontal = Interval.SidePadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(
-                bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
-                top = innerPadding.calculateTopPadding() +
-                        if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
-            )
-        ) {
-            content()
-        }
-    }
-}
-
-/**
- * 带有 LargeTopAppBar 的列表界面脚手架
- *
- * 顶栏使用毛玻璃效果，列表内容绘制在顶栏下方，滚动时从顶栏下面穿过。
+ * 顶栏使用毛玻璃效果，列表内容绘制在顶栏下方，滚动时从顶栏下面穿过；
+ * 列表为空时在内容区域展示 [emptyContent]。
  *
  * @param onNavigateBack 返回回调
  * @param title 界面标题
@@ -255,13 +186,13 @@ fun LazyLargeTopAppBarScaffold(
  * @param topbarScrollBehavior 自定义标题栏的滚动行为
  * @param listState 自定义 LazyColumn 的列表状态
  * @param isEmpty 列表元素是否为空
+ * @param useDefaultTopPadding LazyColumn 中是否使用默认的顶部内边距
  * @param bottomContentPadding LazyColumn 底部额外预留的内边距（如底栏高度）
  * @param emptyContent 列表为空时的内容
- * @param content 列表不为空时的内容
+ * @param content 列表内容
  */
-// TODO:与上面的函数进行合并
 @Composable
-fun LargeTopAppBarListScaffold(
+fun LazyLargeTopAppBarScaffold(
     onNavigateBack: (() -> Unit)? = null,
     title: String,
     snackHostState: @Composable (() -> Unit) = {},
@@ -271,9 +202,10 @@ fun LargeTopAppBarListScaffold(
         rememberTopAppBarState()
     ),
     listState: LazyListState = rememberLazyListState(),
-    isEmpty: Boolean,
+    isEmpty: Boolean = false,
+    useDefaultTopPadding: Boolean = true,
     bottomContentPadding: Dp = 0.dp,
-    emptyContent: @Composable BoxScope.() -> Unit,
+    emptyContent: @Composable BoxScope.() -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
     val hazeState = rememberHazeState()
@@ -315,8 +247,9 @@ fun LargeTopAppBarListScaffold(
                         .padding(horizontal = Interval.SidePadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     contentPadding = PaddingValues(
-                        top = innerPadding.calculateTopPadding() + Interval.DefaultPadding,
-                        bottom = innerPadding.calculateBottomPadding() + bottomContentPadding
+                        bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
+                        top = innerPadding.calculateTopPadding() +
+                                if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
                     )
                 ) {
                     content()
