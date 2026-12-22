@@ -11,13 +11,15 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.FloatingActionButtonElevation
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,14 +29,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Radius
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
  * 带有按压效果的卡片
@@ -147,12 +152,18 @@ fun PressableCard(
  *
  * @param onClick 点击监听
  * @param pressedCorner 按下时的圆角大小
+ * @param containerColor 容器颜色
+ * @param contentColor 内容颜色（如图标等）
  */
 @Composable
 fun PressableFab(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     pressedCorner: Dp = Radius.XLarge,
+    hazeState: HazeState? = null,
+    containerColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    contentColor: Color = contentColorFor(containerColor),
+    elevation: FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -204,13 +215,26 @@ fun PressableFab(
     FloatingActionButton(
         onClick = onClick,
         interactionSource = interactionSource,
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
         modifier = modifier
+            .clip(animatedShape)
+            .then(
+                if (hazeState != null) {
+                    val blurStyle = rememberBlurBottomBarStyle()
+                    Modifier.hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = blurStyle
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }
-            .padding(4.dp),
+            },
         shape = animatedShape
     ) {
         content()

@@ -11,16 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -66,6 +63,7 @@ import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.BlurTopAppBar
+import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
@@ -280,22 +278,15 @@ fun FullScreenMediaScreen(
                     }
 
                     // 媒体详情按钮
-                    FloatingActionButton(
+                    PressableFab(
                         onClick = {
                             val uriStr = uris.getOrNull(pagerState.currentPage)
-                                ?: return@FloatingActionButton
+                                ?: return@PressableFab
                             val route = ScreenNavKey.MediaInfo(uri = uriStr)
                             onNavigateInfo(route)
                         },
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .hazeBlur(
-                                input = HazeInput.Sources(hazeState),
-                                style = blurStyle
-                            )
-                            .align(Alignment.CenterEnd),
-                        shape = CircleShape,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        hazeState = hazeState,
                         containerColor = glassColor,
                         contentColor = glassContentColor,
                         elevation = FloatingActionButtonDefaults.elevation(
