@@ -16,10 +16,6 @@ object Radius {
     // 列表项圆角样式
     val Top =
         RoundedCornerShape(topStart = Large, topEnd = Large, bottomStart = Small, bottomEnd = Small)
-    val Middle =
-        RoundedCornerShape(topStart = Small, topEnd = Small, bottomStart = Small, bottomEnd = Small)
-    val Bottom =
-        RoundedCornerShape(topStart = Small, topEnd = Small, bottomStart = Large, bottomEnd = Large)
     val Single =
         RoundedCornerShape(topStart = Large, topEnd = Large, bottomStart = Large, bottomEnd = Large)
 
