@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug 包专属图标背景色 -->
+    <color name="debug_ic_launcher_background">#2D314A</color>
+</resources>
