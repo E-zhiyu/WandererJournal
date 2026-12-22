@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
 import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
@@ -109,7 +110,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
 
         // 点击通知跳转到主界面的写日记模式段落界面。
         val skipToWrite = Intent(context, MainActivity::class.java).apply {
-            action = ACTION_OPEN_WRITE_DIARY
+            action = IntentActions.ACTION_OPEN_WRITE_DIARY
             // 如果任务栈已有 MainActivity，直接复用并回到栈顶；若其上方还有其他界面则一并清理
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -140,11 +141,5 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
             builder,
             context
         )
-    }
-
-    companion object {
-        /** 点击日记提醒通知时附带给 [MainActivity] 的 Intent action：打开写日记界面 */
-        const val ACTION_OPEN_WRITE_DIARY =
-            "com.wanderer.journal.action.OPEN_WRITE_DIARY"
     }
 }

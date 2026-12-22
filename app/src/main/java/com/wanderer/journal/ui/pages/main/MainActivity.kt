@@ -43,7 +43,7 @@ import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.SecuritySettings
-import com.wanderer.journal.automation.broadcast.DiaryAlarmReceiver
+import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
@@ -108,9 +108,18 @@ class MainActivity : FragmentActivity() {
      * 解析后清空 action，避免 Activity 重建时重复触发跳转。
      */
     private fun handleNavigationIntent(intent: Intent?) {
-        if (intent?.action != DiaryAlarmReceiver.ACTION_OPEN_WRITE_DIARY) return
-        PendingNavigation.request(ScreenNavKey.Write(LocalDate.now()))
-        intent.action = null
+        intent?.let {
+            when (intent.action) {
+                IntentActions.ACTION_OPEN_WRITE_DIARY -> {
+                    PendingNavigation.request(ScreenNavKey.Write(LocalDate.now()))
+                }
+
+                IntentActions.ACTION_OPEN_READ_DIARY -> {
+                    PendingNavigation.request(ScreenNavKey.Read(LocalDate.now()))
+                }
+            }
+            it.action = null
+        }
     }
 }
 
