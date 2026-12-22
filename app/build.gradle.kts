@@ -40,12 +40,16 @@ android {
             )
         }
         getByName("debug") {
+            resValue("string", "app_name", "漫游者日记(调试)")
             applicationIdSuffix = ".test"
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        buildFeatures {
+            resValues = true
         }
     }
     compileOptions {
