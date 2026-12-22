@@ -2,8 +2,13 @@ package com.wanderer.journal.ui.pages.main.diary
 
 import android.content.Intent
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +33,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -185,16 +189,19 @@ fun DiaryScreen(
         },
         floatingActionButton = {
             Box(Modifier.padding(bottom = extraBottom)) {
-                PressableFab(
-                    modifier = Modifier.animateFloatingActionButton(
-                        visible = fabVisible,
-                        alignment = Alignment.Center,
-                    ),
-                    onClick = {
-                        onSkipToWrite(ScreenNavKey.Write())
-                    }
+                AnimatedVisibility(
+                    visible = fabVisible,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut()
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.btn_add))
+                    PressableFab(
+                        onClick = { onSkipToWrite(ScreenNavKey.Write()) }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.btn_add)
+                        )
+                    }
                 }
             }
         },
