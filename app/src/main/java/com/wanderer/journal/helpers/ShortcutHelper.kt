@@ -7,8 +7,8 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.core.app.TaskStackBuilder
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.ui.pages.main.MainActivity
 
 private enum class ShortcutBuildInfo(
@@ -16,7 +16,6 @@ private enum class ShortcutBuildInfo(
     val id: String,
     @param:DrawableRes val iconRes: Int,
     private val intentBuilder: (Context) -> Intent,
-    val isIncludeParent: Boolean,
 ) {
     WRITE_DIARY(
         shortLabelRes = R.string.write_diary,
@@ -24,10 +23,15 @@ private enum class ShortcutBuildInfo(
         iconRes = R.drawable.outline_ink_pen_24,
         intentBuilder = { context ->
             Intent(context, MainActivity::class.java).apply {
-                // TODO:修改action
+                action = IntentActions.ACTION_OPEN_WRITE_DIARY
+                // 如果任务栈已有 MainActivity，直接复用并回到栈顶；若其上方还有其他界面则一并清理
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
             }
         },
-        isIncludeParent = true,
     ),
     READ_DIARY(
         shortLabelRes = R.string.read_diary,
@@ -35,10 +39,15 @@ private enum class ShortcutBuildInfo(
         iconRes = R.drawable.outline_undereye_24,
         intentBuilder = { context ->
             Intent(context, MainActivity::class.java).apply {
-                // TODO:修改action
+                action = IntentActions.ACTION_OPEN_READ_DIARY
+                // 如果任务栈已有 MainActivity，直接复用并回到栈顶；若其上方还有其他界面则一并清理
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
             }
         },
-        isIncludeParent = true,
     );
 
     /**
@@ -66,15 +75,7 @@ object ShortcutHelper {
                 .setIcon(Icon.createWithResource(context, info.iconRes))
 
             // 填入 Intent
-            if (info.isIncludeParent) {
-                // 获取包含父界面的 Intent 数组
-                val intent = info.getIntent(context)
-                val stackBuilder = TaskStackBuilder.create(context)
-                stackBuilder.addNextIntentWithParentStack(intent)
-                builder.setIntents(stackBuilder.intents)
-            } else {
-                builder.setIntent(info.getIntent(context))
-            }
+            builder.setIntent(info.getIntent(context))
 
             builder.build()
         }
