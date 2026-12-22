@@ -63,11 +63,11 @@ import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.ui.components.BlurTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import java.io.File
@@ -313,7 +313,6 @@ fun FullScreenMediaScreen(
                             Text(
                                 text = timeStr ?: "",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.outline
                             )
                         }
                     },
@@ -323,9 +322,7 @@ fun FullScreenMediaScreen(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(hazeState)
+            modifier = Modifier.fillMaxSize()
         ) { page ->
             val uri = uris.getOrNull(page)
             if (uri != null) {
@@ -334,7 +331,9 @@ fun FullScreenMediaScreen(
                     model = uri.toUri(),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeSource(hazeState)
                 )
             }
         }
