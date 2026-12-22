@@ -1,38 +1,18 @@
-package com.wanderer.journal.auxiliary.classes.statistics;
+package com.wanderer.journal.auxiliary.classes.statistics
 
-public class ParagraphEmotionTagStatistics {
-    private final int maxTagCountInOneParagraph;            //在一个段落中同时出现的最多的标签数量
-    private final double avgTagCountInOneParagraph;         //在同一个段落中同时出现的平均的标签数量
-    private final int maxEmotionDegreeInOneParagraph;       //最大的段落情绪标签等级之和
-    private final double avgEmotionDegreeInOneParagraph;    //平均段落情绪标签等级之和
-    private final int strongEmotionDegreeParagraphCount;    //情绪标签等级之和超过了平均数的段落数量
-
-
-    public ParagraphEmotionTagStatistics(int maxTagCountInOneParagraph, double avgTagCountInOneParagraph, int maxEmotionDegreeInOneParagraph, double avgEmotionDegreeInOneParagraph, int strongEmotionDegreeParagraphCount) {
-        this.maxTagCountInOneParagraph = maxTagCountInOneParagraph;
-        this.avgTagCountInOneParagraph = avgTagCountInOneParagraph;
-        this.maxEmotionDegreeInOneParagraph = maxEmotionDegreeInOneParagraph;
-        this.avgEmotionDegreeInOneParagraph = avgEmotionDegreeInOneParagraph;
-        this.strongEmotionDegreeParagraphCount = strongEmotionDegreeParagraphCount;
-    }
-
-    public int getMaxTagCountInOneParagraph() {
-        return maxTagCountInOneParagraph;
-    }
-
-    public double getAvgTagCountInOneParagraph() {
-        return avgTagCountInOneParagraph;
-    }
-
-    public int getMaxEmotionDegreeInOneParagraph() {
-        return maxEmotionDegreeInOneParagraph;
-    }
-
-    public double getAvgEmotionDegreeInOneParagraph() {
-        return avgEmotionDegreeInOneParagraph;
-    }
-
-    public int getStrongEmotionDegreeParagraphCount() {
-        return strongEmotionDegreeParagraphCount;
-    }
-}
+/**
+ * 段落情绪标签统计数据
+ *
+ * @property maxTagCountInOneParagraph       单个段落中同时出现的最多标签数量
+ * @property avgTagCountInOneParagraph        同一段落中同时出现的平均标签数量
+ * @property maxEmotionDegreeInOneParagraph   单个段落情绪标签等级之和的最大值
+ * @property avgEmotionDegreeInOneParagraph   段落情绪标签等级之和的平均值
+ * @property strongEmotionDegreeParagraphCount 情绪标签等级之和超过平均数的段落数量
+ */
+data class ParagraphEmotionTagStatistics(
+    val maxTagCountInOneParagraph: Int,
+    val avgTagCountInOneParagraph: Double,
+    val maxEmotionDegreeInOneParagraph: Int,
+    val avgEmotionDegreeInOneParagraph: Double,
+    val strongEmotionDegreeParagraphCount: Int,
+)
