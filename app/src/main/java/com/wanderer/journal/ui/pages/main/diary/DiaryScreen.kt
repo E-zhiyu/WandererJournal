@@ -63,6 +63,7 @@ import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.LargeTopAppBarListScaffold
+import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
@@ -138,9 +139,17 @@ fun DiaryScreen(
         rememberTopAppBarState()
     )
 
+    // 列表底部需要为悬浮在主界面底栏后方的区域额外预留高度
+    val extraBottom = LocalBottomBarExtraPadding.current
+
     LargeTopAppBarListScaffold(
         title = stringResource(R.string.diary),
-        snackHostState = { SnackbarHost(snackHostState) },
+        snackHostState = {
+            SnackbarHost(
+                snackHostState,
+                modifier = Modifier.padding(bottom = extraBottom)
+            )
+        },
         topbarScrollBehavior = listScrollBehavior,
         listState = listState,
         actions = {
@@ -175,19 +184,22 @@ fun DiaryScreen(
             }
         },
         floatingActionButton = {
-            PressableFab(
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = fabVisible,
-                    alignment = Alignment.Center,
-                ),
-                onClick = {
-                    onSkipToWrite(ScreenNavKey.Write())
+            Box(Modifier.padding(bottom = extraBottom)) {
+                PressableFab(
+                    modifier = Modifier.animateFloatingActionButton(
+                        visible = fabVisible,
+                        alignment = Alignment.Center,
+                    ),
+                    onClick = {
+                        onSkipToWrite(ScreenNavKey.Write())
+                    }
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.btn_add))
                 }
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.btn_add))
             }
         },
         isEmpty = state.isEmpty && !state.isLoading,
+        bottomContentPadding = extraBottom,
         emptyContent = {
             Text(
                 text = stringResource(R.string.no_diary),

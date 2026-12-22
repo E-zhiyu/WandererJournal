@@ -6,6 +6,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
@@ -49,6 +50,7 @@ import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -204,10 +206,19 @@ private fun SettingsContent(
     var authOpportunityExpanded by remember { mutableStateOf(false) }
     var themeModeExpanded by remember { mutableStateOf(false) }
 
+    // 列表底部需要为悬浮在主界面底栏后方的区域额外预留高度
+    val extraBottom = LocalBottomBarExtraPadding.current
+
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.settings),
         useDefaultTopPadding = false,
-        snackHostState = { SnackbarHost(snackHostState) }
+        snackHostState = {
+            SnackbarHost(
+                snackHostState,
+                modifier = Modifier.padding(bottom = extraBottom)
+            )
+        },
+        bottomContentPadding = extraBottom
     ) {
         // ==================== 1. App 设置 ====================
         item { SettingCategoryTitle(stringResource(id = R.string.app_settings)) }

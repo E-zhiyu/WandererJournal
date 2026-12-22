@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.Composable
@@ -246,7 +247,8 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(Modifier.height(Interval.DefaultPadding))
+            // 底部为悬浮在底栏后方的区域预留高度，避免最后一张卡片被底栏遮挡
+            Spacer(Modifier.height(Interval.DefaultPadding + LocalBottomBarExtraPadding.current))
         }
     }
 

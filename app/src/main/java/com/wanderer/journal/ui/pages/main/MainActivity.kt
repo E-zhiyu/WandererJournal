@@ -11,20 +11,20 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
@@ -60,6 +59,8 @@ import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
+import com.wanderer.journal.ui.components.BlurNavigationBar
+import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
@@ -70,6 +71,8 @@ import com.wanderer.journal.ui.pages.main.diary.DiaryScreen
 import com.wanderer.journal.ui.pages.main.home.HomeScreen
 import com.wanderer.journal.ui.pages.main.settings.SettingsScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -296,10 +299,13 @@ fun MainTabs(
         }
     }
 
+    // 主界面底栏的模糊源：各标签页内容统一注册到同一份 Haze 状态
+    val hazeState = rememberHazeState()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            NavigationBar {
+            BlurNavigationBar(hazeState = hazeState) {
                 MainDestination.entries.forEachIndexed { index, destination ->
                     val selected = pagerState.currentPage == index
                     NavigationBarItem(
@@ -323,37 +329,42 @@ fun MainTabs(
             }
         }
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = innerPadding.calculateStartPadding(LayoutDirection.Ltr),
-                    end = innerPadding.calculateEndPadding(LayoutDirection.Ltr),
-                    bottom = innerPadding.calculateBottomPadding()
-                ),
-            beyondViewportPageCount = 2,
-            userScrollEnabled = true
-        ) { page ->
-            when (MainDestination.entries[page]) {
-                MainDestination.DIARY -> DiaryScreen(
-                    onSkipToRead = { onNavigate(it) },
-                    onSkipToWrite = { onNavigate(it) }
-                )
+        // 内容铺满到系统底栏后方，由 Haze 模糊透出；
+        // 滚动内容底部需额外预留底栏（不含系统导航栏避让部分）的高度
+        val extraBottom = (
+                innerPadding.calculateBottomPadding() -
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                ).coerceAtLeast(0.dp)
 
-                MainDestination.HOME -> HomeScreen(
-                    onSkipToRead = { onNavigate(it) },
-                    onSkipToStatistics = { onNavigate(ScreenNavKey.Statistics) }
-                )
+        CompositionLocalProvider(LocalBottomBarExtraPadding provides extraBottom) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState),
+                beyondViewportPageCount = 2,
+                userScrollEnabled = true
+            ) { page ->
+                when (MainDestination.entries[page]) {
+                    MainDestination.DIARY -> DiaryScreen(
+                        onSkipToRead = { onNavigate(it) },
+                        onSkipToWrite = { onNavigate(it) }
+                    )
 
-                MainDestination.SETTINGS -> SettingsScreen(
-                    onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
-                    onSkipToAbout = { onNavigate(ScreenNavKey.About) },
-                    onSkipToShare = { onNavigate(ScreenNavKey.ShareSettings) },
-                    onSkipToDiaryAlarm = { onNavigate(ScreenNavKey.DiaryAlarmSettings) },
-                    onSkipToDataManage = { onNavigate(ScreenNavKey.DataManage) },
-                    onSkipToMediaList = { onNavigate(ScreenNavKey.MediaList) }
-                )
+                    MainDestination.HOME -> HomeScreen(
+                        onSkipToRead = { onNavigate(it) },
+                        onSkipToStatistics = { onNavigate(ScreenNavKey.Statistics) }
+                    )
+
+                    MainDestination.SETTINGS -> SettingsScreen(
+                        onSkipToPermission = { onNavigate(ScreenNavKey.PermissionSettings) },
+                        onSkipToAbout = { onNavigate(ScreenNavKey.About) },
+                        onSkipToShare = { onNavigate(ScreenNavKey.ShareSettings) },
+                        onSkipToDiaryAlarm = { onNavigate(ScreenNavKey.DiaryAlarmSettings) },
+                        onSkipToDataManage = { onNavigate(ScreenNavKey.DataManage) },
+                        onSkipToMediaList = { onNavigate(ScreenNavKey.MediaList) }
+                    )
+                }
             }
         }
     }
