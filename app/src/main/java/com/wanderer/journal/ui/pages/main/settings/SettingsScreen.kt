@@ -218,7 +218,7 @@ private fun SettingsContent(
                 modifier = Modifier.padding(bottom = extraBottom)
             )
         },
-        bottomContentPadding = extraBottom
+        bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding
     ) {
         // ==================== 1. App 设置 ====================
         item { SettingCategoryTitle(stringResource(id = R.string.app_settings)) }

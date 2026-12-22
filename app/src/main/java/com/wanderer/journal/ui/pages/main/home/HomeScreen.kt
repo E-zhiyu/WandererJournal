@@ -248,7 +248,7 @@ fun HomeScreen(
                 )
             }
             // 底部为悬浮在底栏后方的区域预留高度，避免最后一张卡片被底栏遮挡
-            Spacer(Modifier.height(Interval.DefaultPadding + LocalBottomBarExtraPadding.current))
+            Spacer(Modifier.height(Interval.DefaultPadding + Interval.ListEdgeContentPadding + LocalBottomBarExtraPadding.current))
         }
     }
 

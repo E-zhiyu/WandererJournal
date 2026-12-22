@@ -147,7 +147,7 @@ fun DiaryScreen(
         snackHostState = {
             SnackbarHost(
                 snackHostState,
-                modifier = Modifier.padding(bottom = extraBottom)
+                modifier = Modifier.padding(bottom = if (fabVisible) 0.dp else extraBottom)
             )
         },
         topbarScrollBehavior = listScrollBehavior,
@@ -199,7 +199,7 @@ fun DiaryScreen(
             }
         },
         isEmpty = state.isEmpty && !state.isLoading,
-        bottomContentPadding = extraBottom,
+        bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding,
         emptyContent = {
             Text(
                 text = stringResource(R.string.no_diary),

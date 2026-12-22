@@ -39,6 +39,7 @@ object Interval {
     val AdjacentPadding = 1.dp  // 相邻卡片的间距
     val TextButtonIconPadding = 8.dp  // 按钮中图标与文本的间距
     val TipTextIconPadding = 4.dp   // 提示文本的图标与文本间距
+    val ListEdgeContentPadding = 4.dp // 列表组件顶部和底部的内容内边距
     val DividerPadding = 8.dp   // 分隔线的外边距
     val DefaultPadding = 16.dp  // 默认的组件间距
     val SidePadding = 16.dp     // 默认的横向屏幕安全边距

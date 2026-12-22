@@ -201,6 +201,7 @@ fun FullScreenMediaScreen(
                     .fillMaxWidth()
             ) {
                 Box {
+                    // TODO:调整按钮样式
                     ButtonGroup(
                         modifier = Modifier.align(Alignment.Center),
                         overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) }
@@ -338,6 +339,7 @@ fun FullScreenMediaScreen(
             }
         }
 
+        // TODO:按钮也加上模糊效果
         Box(
             modifier = Modifier
                 .fillMaxSize()
