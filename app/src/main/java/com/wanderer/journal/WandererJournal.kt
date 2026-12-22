@@ -22,6 +22,7 @@ import com.wanderer.journal.data.save.store.autoBackupStore
 import com.wanderer.journal.data.save.store.securityStore
 import com.wanderer.journal.data.save.store.updateStore
 import com.wanderer.journal.helpers.NotificationHelper
+import com.wanderer.journal.helpers.ShortcutHelper
 import com.wanderer.journal.helpers.appearance.ThemeHelper
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.ui.pages.AuthState
@@ -42,7 +43,8 @@ class WandererJournal : Application() {
         super.onCreate()
 
         // 动态注册（通知渠道、快捷方式）
-        NotificationHelper.createNotificationChannels(this)
+        NotificationHelper.createNotificationChannels(context = this)
+        ShortcutHelper.buildShortcuts(context = this)
 
         // 判断是否为主进程
         if (getProcessName() != packageName) return
