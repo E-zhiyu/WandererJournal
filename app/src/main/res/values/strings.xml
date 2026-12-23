@@ -349,6 +349,7 @@
     <string name="how_to_exit_muti_choice_message">返回可退出多选模式。</string>
     <string name="saved">已保存</string>
     <string name="picture_is_generating_message">正在生成图片……</string>
+    <string name="location_do_not_need_newwork">获取地理位置无需互联网连接</string>
 
     <!-- 数据统计界面 -->
     <string name="memory_pixel_guide_tip">点击可查看当天日记。</string>

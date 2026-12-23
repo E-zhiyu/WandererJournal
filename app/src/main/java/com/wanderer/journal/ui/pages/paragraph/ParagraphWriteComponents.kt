@@ -103,6 +103,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
@@ -1113,6 +1114,25 @@ private fun AttachmentLocationPage(
             selected = mode == ParagraphLocationMode.NONE,
             onClick = { onLocationModeChange(ParagraphLocationMode.NONE) }
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(vertical = Interval.DefaultPadding),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(Size.bodySmallIcon),
+                painter = painterResource(R.drawable.outline_info_24),
+                tint = MaterialTheme.colorScheme.outline,
+                contentDescription = null
+            )
+            Spacer(modifier = Modifier.width(Interval.TipTextIconPadding))
+            Text(
+                text = stringResource(R.string.location_do_not_need_newwork),
+                color = MaterialTheme.colorScheme.outline,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
