@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,7 +60,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
@@ -75,8 +73,8 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
-import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.rememberBlurStyle
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.pages.role.RoleInputActivity
@@ -86,7 +84,6 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDate
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * 段落列表。
@@ -448,76 +445,66 @@ fun ParagraphCard(
 
         // 段落下拉框
         if (expanded) {
-            Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            pointOffset.x.roundToInt(),
-                            pointOffset.y.roundToInt()
-                        )
-                    }
-                    .size(0.dp)
+            TouchPositionDropdownMenu(
+                touchPosition = pointOffset,
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
             ) {
-                LargeRadiusDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(stringResource(R.string.modify_content))
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.Modify(model))
-                        },
-                        shape = MenuDefaults.leadingItemShape
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(stringResource(R.string.copy))
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.Copy(model))
-                        },
-                        shape = MenuDefaults.middleItemShape
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(stringResource(R.string.share))
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.Share(model))
-                        },
-                        shape = MenuDefaults.middleItemShape
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.delete),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.Delete(model))
-                        },
-                        shape = MenuDefaults.trailingItemShape
-                    )
-                    if (!isMutiChoice) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                        DropdownMenuItem(
-                            text = {
-                                Text(text = stringResource(R.string.muti_choice))
-                            },
-                            onClick = {
-                                expanded = false
-                                onDoAction(ParagraphAction.MutiChoice(model))
-                            },
-                            shape = MenuDefaults.standaloneItemShape
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.modify_content))
+                    },
+                    onClick = {
+                        expanded = false
+                        onDoAction(ParagraphAction.Modify(model))
+                    },
+                    shape = MenuDefaults.leadingItemShape
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.copy))
+                    },
+                    onClick = {
+                        expanded = false
+                        onDoAction(ParagraphAction.Copy(model))
+                    },
+                    shape = MenuDefaults.middleItemShape
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.share))
+                    },
+                    onClick = {
+                        expanded = false
+                        onDoAction(ParagraphAction.Share(model))
+                    },
+                    shape = MenuDefaults.middleItemShape
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.delete),
+                            color = MaterialTheme.colorScheme.error
                         )
-                    }
+                    },
+                    onClick = {
+                        expanded = false
+                        onDoAction(ParagraphAction.Delete(model))
+                    },
+                    shape = MenuDefaults.trailingItemShape
+                )
+                if (!isMutiChoice) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
+                    DropdownMenuItem(
+                        text = {
+                            Text(text = stringResource(R.string.muti_choice))
+                        },
+                        onClick = {
+                            expanded = false
+                            onDoAction(ParagraphAction.MutiChoice(model))
+                        },
+                        shape = MenuDefaults.standaloneItemShape
+                    )
                 }
             }
         }

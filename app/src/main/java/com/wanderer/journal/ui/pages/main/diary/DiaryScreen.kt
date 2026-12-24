@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,7 +49,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,11 +62,11 @@ import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
+import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
@@ -79,7 +76,6 @@ import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 // 日期选择模式：跳转 or 改某篇日记的日期
 sealed interface DatePickerMode {
@@ -430,42 +426,32 @@ fun DiaryListItem(
         }
 
         // 长按菜单：DropdownMenu
-        Box(
-            modifier = Modifier
-                .offset {
-                    IntOffset(
-                        pointOffset.x.roundToInt(),
-                        pointOffset.y.roundToInt()
-                    )
-                }
-                .size(0.dp)
+        TouchPositionDropdownMenu(
+            touchPosition = pointOffset,
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
         ) {
-            LargeRadiusDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.modify_date)) },
-                    onClick = {
-                        expanded = false
-                        onChangeDate()
-                    },
-                    shape = MenuDefaults.leadingItemShape
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.delete_diary),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onDelete()
-                    },
-                    shape = MenuDefaults.trailingItemShape
-                )
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.modify_date)) },
+                onClick = {
+                    expanded = false
+                    onChangeDate()
+                },
+                shape = MenuDefaults.leadingItemShape
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.delete_diary),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onDelete()
+                },
+                shape = MenuDefaults.trailingItemShape
+            )
         }
     }
 }

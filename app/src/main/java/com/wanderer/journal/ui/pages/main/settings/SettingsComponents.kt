@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,14 +27,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Size
-import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.PressableCard
-import kotlin.math.roundToInt
+import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 
 /**
  * 可点击设置项
@@ -122,9 +119,6 @@ fun SettingSwitchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    // 开关状态完全由外部的 checked 决定（单一样板数据源），组件内部不再缓存副本。
-    // 若在内部缓存，外部拒绝本次变更时（如身份验证未通过、未设置备份目录、写入失败），
-    // 缓存值会与真实状态错位，导致下一次点击算出错误的目标状态。
     PressableCard(
         onClick = { _ ->
             onCheckedChange(!checked)
@@ -252,24 +246,14 @@ fun SettingSpinnerItem(
             }
 
             // 将菜单锚点移动到触摸位置
-            Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            pointOffset.x.roundToInt(),
-                            pointOffset.y.roundToInt()
-                        )
-                    }
-                    .size(0.dp)
-            ) {
-                LargeRadiusDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = {
-                        onExpandedChange(false)
-                    },
-                    content = dropDownContent
-                )
-            }
+            TouchPositionDropdownMenu(
+                touchPosition = pointOffset,
+                expanded = expanded,
+                onDismissRequest = {
+                    onExpandedChange(false)
+                },
+                content = dropDownContent
+            )
         }
     }
 }
