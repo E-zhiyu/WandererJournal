@@ -253,7 +253,6 @@ private fun RoleTextField(
         supportingText = { Text(stringResource(if (showError) error else hint)) },
         isError = showError,
         singleLine = singleLine,
-        minLines = if (singleLine) 1 else 2,
         maxLines = if (singleLine) 1 else 5,
         keyboardOptions = if (singleLine) KeyboardOptions(imeAction = ImeAction.Next) else KeyboardOptions.Default,
         shape = Radius.Single,
