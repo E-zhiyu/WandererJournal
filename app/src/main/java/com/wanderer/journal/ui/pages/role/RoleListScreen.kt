@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -161,7 +164,15 @@ fun RoleListScreen(
     ) { padding ->
         // 将顶栏高度留在列表外，确保 stickyHeader 始终停在顶栏正下方。
         Box(
-            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = padding.calculateStartPadding(LayoutDirection.Ltr),
+                    end = padding.calculateEndPadding(LayoutDirection.Ltr),
+                    top = padding.calculateTopPadding()
+                )
+                .consumeWindowInsets(padding)
+                .imePadding(),
             contentAlignment = Alignment.Center,
         ) {
             val data = result
@@ -174,7 +185,9 @@ fun RoleListScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = Interval.SidePadding),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = Interval.SidePadding),
                     state = listState,
                     contentPadding = PaddingValues(bottom = 88.dp),
                 ) {
@@ -196,7 +209,9 @@ fun RoleListScreen(
                         stickyHeader(key = relationship.name) {
                             StickyHeaderPill(stringResource(relationship.titleRes), hazeState)
                         }
-                        itemsIndexed(roles, key = { _, model -> model.role.roleId }) { index, model ->
+                        itemsIndexed(
+                            roles,
+                            key = { _, model -> model.role.roleId }) { index, model ->
                             RoleCard(
                                 model = model,
                                 first = index == 0,
@@ -238,7 +253,9 @@ private fun RoleSearchField(
     FilledTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().focusRequester(requester),
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(requester),
         shape = CircleShape,
         placeholder = stringResource(R.string.role_search_hint),
         verticalPadding = 8.dp,
@@ -282,7 +299,10 @@ private fun SearchHistory(
                     IconButton(onClick = { onRemove(keyword) }, modifier = Modifier.size(24.dp)) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.role_remove_history, keyword),
+                            contentDescription = stringResource(
+                                R.string.role_remove_history,
+                                keyword
+                            ),
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -303,20 +323,23 @@ private fun RoleCard(
 ) {
     var menuPosition by remember { mutableStateOf<Offset?>(null) }
     val separator = stringResource(R.string.role_alias_separator)
-    val aliases = remember(model, separator) { model.roleAliaList.joinToString(separator) { it.alia.trim() } }
+    val aliases =
+        remember(model, separator) { model.roleAliaList.joinToString(separator) { it.alia.trim() } }
 
     Box(modifier = modifier.padding(top = Interval.AdjacentPadding)) {
         PressableCard(
-            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                onClick {
-                    onEdit()
-                    true
-                }
-                onLongClick {
-                    menuPosition = Offset.Zero
-                    true
-                }
-            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    onClick {
+                        onEdit()
+                        true
+                    }
+                    onLongClick {
+                        menuPosition = Offset.Zero
+                        true
+                    }
+                },
             normalRadius = when {
                 first && last -> Radius.SingleArray
                 first -> Radius.TopArray
@@ -326,7 +349,12 @@ private fun RoleCard(
             onClick = { onEdit() },
             onLongClick = { menuPosition = it },
         ) {
-            Column(modifier = Modifier.padding(horizontal = Interval.DefaultPadding, vertical = 12.dp)) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = Interval.DefaultPadding,
+                    vertical = 12.dp
+                )
+            ) {
                 Text(
                     text = model.role.generateDisplayName(),
                     style = MaterialTheme.typography.titleMedium,
@@ -356,7 +384,12 @@ private fun RoleCard(
             onDismissRequest = { menuPosition = null },
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete_role), color = MaterialTheme.colorScheme.error) },
+                text = {
+                    Text(
+                        stringResource(R.string.delete_role),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
                 leadingIcon = { Icon(painterResource(R.drawable.outline_delete_24), null) },
                 onClick = {
                     menuPosition = null
