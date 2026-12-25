@@ -146,6 +146,7 @@ fun ExceptionDialog(
  * @param onCancel 取消按钮点击回调
  * @param title 对话框标题
  * @param message 对话框显示的文本内容
+ * @param markdown 是否使用 Markdown 渲染消息
  */
 @Composable
 fun MessageDialog(
@@ -155,8 +156,22 @@ fun MessageDialog(
     cancelTitle: String = stringResource(R.string.cancel),
     onCancel: (() -> Unit)? = {},
     title: String,
-    message: String
+    message: String,
+    markdown: Boolean = false,
 ) {
+    if (markdown) {
+        MarkdownDialog(
+            onDismiss = onDismiss,
+            confirmTitle = confirmTitle,
+            onConfirm = onConfirm,
+            cancelTitle = cancelTitle,
+            onCancel = onCancel,
+            title = title,
+            message = rememberMarkdownState(message),
+        )
+        return
+    }
+
     DialogScaffold(
         confirmTitle = confirmTitle,
         onConfirm = onConfirm,

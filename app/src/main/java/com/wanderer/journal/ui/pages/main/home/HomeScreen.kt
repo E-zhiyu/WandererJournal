@@ -50,13 +50,13 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.emotion.EmotionTagListActivity
 import com.wanderer.journal.ui.pages.life_note.LifeNoteListActivity
-import com.wanderer.journal.ui.pages.role.RoleListActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
 fun HomeScreen(
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
     onSkipToStatistics: () -> Unit,
+    onOpenRoleList: () -> Unit,
     vm: HomeViewModel = homeViewModel(),
 ) {
     val context = LocalContext.current
@@ -230,10 +230,7 @@ fun HomeScreen(
                     value = state.roleCount,
                     title = stringResource(R.string.role),
                     normalRadius = Radius.MiddleArray,
-                    onClick = {
-                        val intent = Intent(context, RoleListActivity::class.java)
-                        context.startActivity(intent)
-                    },
+                    onClick = onOpenRoleList,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
@@ -311,6 +308,7 @@ private fun HomeScreenPreview() {
         HomeScreen(
             onSkipToRead = {},
             onSkipToStatistics = {},
+            onOpenRoleList = {},
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.wanderer.journal.helpers.text.rich
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.wanderer.journal.auxiliary.enums.text.RichTextRegex
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.save.db.entities.RoleEntity
@@ -67,4 +69,25 @@ object RoleRichText : RichTextDefinition(
      * @return 用于角色引用的名字
      */
     fun refName(role: RoleEntity): String = role.displayName.ifEmpty { role.name }
+
+    /** 仅替换指定编号的引用。替换文本中的美元符号和反斜杠按原样保留。 */
+    fun replaceMentions(text: String, roleId: Long, replacement: String): String =
+        regex.replace(text) { match ->
+            if (payload(match).toLongOrNull() == roleId) replacement else match.value
+        }
+
+    /** 从角色编辑页返回时同步仍在编辑的文字，按每处引用的长度变化移动选区。 */
+    fun refreshMentions(draft: TextFieldValue, roles: Map<Long, RoleEntity>): TextFieldValue {
+        var start = draft.selection.start
+        var end = draft.selection.end
+        val text = regex.replace(draft.text) { match ->
+            val role = roles[payload(match).toLongOrNull()] ?: return@replace match.value
+            val updated = mention(role)
+            val delta = updated.length - match.value.length
+            if (draft.selection.start > match.range.last) start += delta
+            if (draft.selection.end > match.range.last) end += delta
+            updated
+        }
+        return if (text == draft.text) draft else TextFieldValue(text, TextRange(start, end))
+    }
 }

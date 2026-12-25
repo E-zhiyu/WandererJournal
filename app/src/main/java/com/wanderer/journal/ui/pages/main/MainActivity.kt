@@ -289,7 +289,9 @@ private fun MainContent(
 @Composable
 fun MainTabs(
     startIndex: Int,
-    onNavigate: (ScreenNavKey) -> Unit
+    onNavigate: (ScreenNavKey) -> Unit,
+    onOpenRoleList: () -> Unit,
+    onOpenRole: (Long) -> Unit,
 ) {
     val pagerState = rememberPagerState(
         initialPage = startIndex,
@@ -356,11 +358,13 @@ fun MainTabs(
             ) { page ->
                 when (MainDestination.entries[page]) {
                     MainDestination.DIARY -> DiaryScreen(
+                        onOpenRole = onOpenRole,
                         onSkipToRead = { onNavigate(it) },
                         onSkipToWrite = { onNavigate(it) }
                     )
 
                     MainDestination.HOME -> HomeScreen(
+                        onOpenRoleList = onOpenRoleList,
                         onSkipToRead = { onNavigate(it) },
                         onSkipToStatistics = { onNavigate(ScreenNavKey.Statistics) }
                     )
@@ -395,7 +399,9 @@ private fun MainPreview() {
     MaterialAppTheme {
         MainTabs(
             startIndex = 1,
-            onNavigate = {}
+            onNavigate = {},
+            onOpenRoleList = {},
+            onOpenRole = {},
         )
     }
 }

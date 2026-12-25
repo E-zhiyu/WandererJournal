@@ -10,7 +10,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
+import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
 import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.db.daos.escapeForLike
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
 import com.wanderer.journal.helpers.file.deleteFile
@@ -118,14 +120,14 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 按关系远近分组后的角色，用于角色选择对话框的分页 */
-    val roleGroups: StateFlow<List<Pair<String, List<RoleEntity>>>> = db.roleDao()
+    val roleGroups: StateFlow<Map<RoleRelationship, List<RoleEntity>>> = db.roleDao()
         .getAllRoleFlow()
-        .map { roles -> roles.toRoleGroups() }
+        .map { roles -> roles.groupByRelationship { it.relationship } }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList()
+            initialValue = emptyMap()
         )
 
     /** 角色选择对话框的搜索关键词 */
@@ -268,31 +270,6 @@ fun paragraphViewModel(): ParagraphViewModel {
 }
 
 /**
- * 按关系远近把角色分组。
- *
- * 查询已经按 `relationship` 降序排列，`groupBy` 会保留首次出现的顺序，
- * 因此分组结果与旧界面一致（关系最紧密的一组在最前）。
- *
- * @return 分组标题与组内角色名称的配对列表
- */
-private fun List<RoleEntity>.toRoleGroups(): List<Pair<String, List<RoleEntity>>> {
-    val relationships = RoleRelationship.entries.toTypedArray()
-    return groupBy { it.relationship }.map { [relationship, roles] ->
-        val title = relationships.getOrNull(relationship)?.title.orEmpty()
-        title to roles.map { it }
-    }
-}
-
-/**
- * 将搜索文本中的特殊字符用 `/` 进行转义
- *
- * @return 可直接拼进 `LIKE` 的关键词
- */
-private fun String.escapeForLike(): String = replace("/", "//")
-    .replace("%", "/%")
-    .replace("_", "/_")
-
-/**
  * 获取匹配搜索的段落的编号
  *
  * @param filter 段落过滤条件
@@ -336,10 +313,7 @@ private suspend fun getFilterMatchedParagraphIdsFlow(
 
             keywordList.forEachIndexed { index, keyword ->
                 // 转义处理，防止用户输入 % 或 _ 导致逻辑崩溃
-                val safeKeyword = keyword
-                    .replace("/", "//")
-                    .replace("%", "/%")
-                    .replace("_", "/_")
+                val safeKeyword = keyword.escapeForLike()
 
                 sql.append(" content LIKE ? ESCAPE '/'")
                 args.add("%$safeKeyword%")

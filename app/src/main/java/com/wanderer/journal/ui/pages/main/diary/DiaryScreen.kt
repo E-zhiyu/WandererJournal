@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.main.diary
 
-import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -72,7 +71,6 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.rememberFabVisible
 import com.wanderer.journal.ui.navigation.ScreenNavKey
-import com.wanderer.journal.ui.pages.role.RoleInputActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -101,6 +99,7 @@ private data class DiaryDeleteRequest(
 fun DiaryScreen(
     onSkipToWrite: (ScreenNavKey.Write) -> Unit,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onOpenRole: (Long) -> Unit,
     vm: DiaryViewModel = diaryViewModel(),
 ) {
     val context = LocalContext.current
@@ -221,6 +220,7 @@ fun DiaryScreen(
                 isLast = index == state.diaries.lastIndex,
                 highlighted = flashDiaryId == item.diary.diaryId,
                 onSkipToRead = onSkipToRead,
+                onOpenRole = onOpenRole,
                 onHighlightFinished = { flashDiaryId = null },
                 onChangeDate = {
                     val today = LocalDate.now()
@@ -317,12 +317,11 @@ fun DiaryListItem(
     isLast: Boolean,
     highlighted: Boolean,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onOpenRole: (Long) -> Unit,
     onHighlightFinished: () -> Unit,
     onChangeDate: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val context = LocalContext.current
-
     // 闪烁强度：0f = 正常，0.8f = 高亮峰值
     val flash = remember { Animatable(0f) }
     LaunchedEffect(highlighted, item.diary.diaryId) {
@@ -355,14 +354,9 @@ fun DiaryListItem(
 
     // 富文本渲染：角色引用显示为「@名字」，点击跳到角色详情
     val highlightColor = MaterialTheme.colorScheme.primary
-    val roleRules = remember(context, highlightColor) {
+    val roleRules = remember(onOpenRole, highlightColor) {
         RoleRichText.rules(highlightColor) { roleId ->
-            // TODO:角色输入界面重构后，修改此处的导航逻辑
-            context.startActivity(
-                Intent(context, RoleInputActivity::class.java).apply {
-                    putExtra(RoleRichText.key, roleId.toLong())
-                }
-            )
+            roleId.toLongOrNull()?.let(onOpenRole)
         }
     }
     val annotated = rememberRichText(
@@ -473,6 +467,7 @@ private fun DiaryScreenPreview() {
         DiaryScreen(
             onSkipToWrite = {},
             onSkipToRead = {},
+            onOpenRole = {},
         )
     }
 }

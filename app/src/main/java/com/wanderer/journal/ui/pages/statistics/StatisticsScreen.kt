@@ -888,7 +888,7 @@ private fun RoleStatisticsCard(
                             Text(
                                 stringResource(
                                     R.string.chip_count_format,
-                                    stringResource(item.relationship.titleRes()),
+                                    stringResource(item.relationship.titleRes),
                                     item.count,
                                 )
                             )
@@ -1226,17 +1226,6 @@ private fun pixelColorFor(
         diaryLength < lv3 -> colors.many
         else -> colors.numerous
     }
-}
-
-/**
- * 角色关系对应的标题文本资源。
- */
-private fun RoleRelationship.titleRes(): Int = when (this) {
-    RoleRelationship.POOR -> R.string.role_relationship_poor
-    RoleRelationship.NOT_GET_ALONG -> R.string.role_relationship_not_get_along
-    RoleRelationship.NORMAL -> R.string.role_relationship_normal
-    RoleRelationship.NOT_BAD -> R.string.role_relationship_not_bad
-    RoleRelationship.CLOSE -> R.string.role_relationship_close
 }
 
 /**

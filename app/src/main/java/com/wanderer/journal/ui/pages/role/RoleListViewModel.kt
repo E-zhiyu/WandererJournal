@@ -1,71 +1,110 @@
-package com.wanderer.journal.ui.pages.role;
+package com.wanderer.journal.ui.pages.role
 
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
+import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
+import com.wanderer.journal.data.save.db.entities.RoleEntity
+import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
+import com.wanderer.journal.data.save.db.services.RoleService
+import com.wanderer.journal.data.save.preference.SearchHistoryPreference
+import com.wanderer.journal.data.save.preference.SearchHistoryPreference.KEY_ROLE_INFO
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
-import com.wanderer.journal.data.save.db.DiaryDb;
-import com.wanderer.journal.data.save.db.entities.composite.ui.RoleUiModel;
-import com.wanderer.journal.data.save.db.services.RoleService;
+internal data class RoleListResult(
+    val keyword: String,
+    val groups: Map<RoleRelationship, List<RoleWithAliaUnionModel>>,
+)
 
-import java.util.List;
-import java.util.concurrent.TimeUnit;
+internal class RoleListViewModel(context: Context) : ViewModel() {
+    private val appContext = context.applicationContext
+    private val service = RoleService(appContext)
+    private val keyword = MutableStateFlow("")
+    private val historyLock = Mutex()
 
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.processors.BehaviorProcessor;
-import io.reactivex.rxjava3.schedulers.Schedulers;
+    var history by mutableStateOf<List<String>>(emptyList())
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+    var deleted by mutableStateOf(false)
+        private set
 
-public class RoleListViewModel extends ViewModel {
-    private final MutableLiveData<Void> filterUpdatedLiveData = new MutableLiveData<>();    //提醒宿主更新 UI 的 LiveData
-    private final BehaviorProcessor<String> searchKeywordProcessor =
-            BehaviorProcessor.createDefault("");    //搜索关键词处理器
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val result = keyword.flatMapLatest { query ->
+        if (query.isNotEmpty()) delay(150)
+        service.roles(query)
+            .map { roles -> RoleListResult(query, roles.groupByRelationship { it.role.relationship }) }
+            .catch {
+                error = it.stackTraceToString()
+                emit(RoleListResult(query, emptyMap()))
+            }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    public MutableLiveData<Void> getFilterUpdatedLiveData() {
-        return filterUpdatedLiveData;
+    init {
+        updateHistory { SearchHistoryPreference.getHistory(KEY_ROLE_INFO, appContext) }
     }
 
-    /**
-     * 获取角色数据
-     *
-     * @param db 数据库实例
-     * @return 角色数据列表，包含分隔符
-     */
-    public Flowable<List<RoleUiModel>> getRoleListFlowable(DiaryDb db) {
-        return searchKeywordProcessor
-                .debounce(50, TimeUnit.MILLISECONDS)
-                .switchMap(
-                        keyword -> RoleService.getAllRoleFlowable(db, keyword)
-                                .observeOn(AndroidSchedulers.mainThread())
-                                .subscribeOn(Schedulers.io())
-                );
+    fun search(text: String) {
+        keyword.value = text.trim()
     }
 
-    /**
-     * 执行搜索
-     *
-     * @param keyword 搜索关键词
-     */
-    public void executeSearch(String keyword) {
-        searchKeywordProcessor.onNext(keyword);
-        filterUpdatedLiveData.setValue(null);
+    fun rememberSearch(text: String) {
+        if (text.isBlank()) return
+        updateHistory { SearchHistoryPreference.addKeyword(text.trim(), KEY_ROLE_INFO, appContext) }
     }
 
-    /**
-     * 清空过滤条件
-     */
-    public void clearFilter() {
-        searchKeywordProcessor.onNext("");
-
-        filterUpdatedLiveData.setValue(null);
+    fun removeSearch(text: String) {
+        updateHistory { SearchHistoryPreference.removeKeyword(text, KEY_ROLE_INFO, appContext) }
     }
 
-    /**
-     * 判断是否没有过滤条件
-     *
-     * @return 是否没有过滤条件
-     */
-    public boolean isNoFilter() {
-        String searchText = searchKeywordProcessor.getValue();
-        return searchText == null || searchText.isEmpty();
+    fun clearHistory() {
+        updateHistory {
+            SearchHistoryPreference.clearHistory(KEY_ROLE_INFO, appContext)
+            emptyList()
+        }
     }
+
+    // 沿用原有搜索记录，串行读写以免快速点击时旧结果覆盖新记录。
+    private fun updateHistory(action: () -> List<String>) {
+        viewModelScope.launch {
+            historyLock.withLock {
+                history = withContext(Dispatchers.IO) { action() }
+            }
+        }
+    }
+
+    fun delete(role: RoleEntity) {
+        viewModelScope.launch {
+            try {
+                service.delete(role)
+                deleted = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.stackTraceToString()
+            }
+        }
+    }
+
+    fun onDeletedShown() { deleted = false }
+
+    fun dismissError() { error = null }
 }

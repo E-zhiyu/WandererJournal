@@ -44,6 +44,8 @@ import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
 import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
 import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
+import com.wanderer.journal.ui.pages.role.RoleInputScreen
+import com.wanderer.journal.ui.pages.role.RoleListScreen
 import com.wanderer.journal.ui.pages.statistics.StatisticsScreen
 
 /** 页面切换动画时长（毫秒），与原先 Navigation Compose 的过渡保持一致 */
@@ -163,14 +165,25 @@ private fun rememberScreenEntries(
         onNavigateShared,
         onNavigateBack,
     ) {
+        val openRole: (Long?) -> Unit = { roleId -> onNavigate(ScreenNavKey.RoleInput(roleId)) }
         entryProvider {
 
             // 主界面
             entry<ScreenNavKey.MainTabs> {
                 MainTabs(
                     startIndex = appSettings.firstScreen,
-                    onNavigate = onNavigate
+                    onNavigate = onNavigate,
+                    onOpenRoleList = { onNavigate(ScreenNavKey.RoleList) },
+                    onOpenRole = openRole,
                 )
+            }
+
+            entry<ScreenNavKey.RoleList> {
+                RoleListScreen(onNavigateBack = onNavigateBack, onOpenRole = openRole)
+            }
+
+            entry<ScreenNavKey.RoleInput> { route ->
+                RoleInputScreen(roleId = route.roleId, onNavigateBack = onNavigateBack)
             }
 
             // 权限设置
@@ -253,6 +266,7 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.Write> { route ->
                 ParagraphRoute(
                     onNavigateBack = onNavigateBack,
+                    onOpenRole = openRole,
                     // 带转场入栈：全屏大图从被点的那一格「长」出来，退场时缩回那一格
                     onSkipToFullScreenMedia = { media, transition ->
                         onNavigateShared(media, transition)
@@ -266,6 +280,7 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.Read> { route ->
                 ParagraphRoute(
                     onNavigateBack = onNavigateBack,
+                    onOpenRole = openRole,
                     onSkipToFullScreenMedia = { media, transition ->
                         onNavigateShared(media, transition)
                     },

@@ -10,10 +10,13 @@ import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.RoleAliaEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Single
+import com.wanderer.journal.helpers.text.rich.RoleRichText
 import kotlinx.coroutines.flow.Flow
-import java.util.Optional
+
+/** 与查询中的 ESCAPE '/' 配套，按字面值匹配搜索词。 */
+internal fun String.escapeForLike(): String = replace("/", "//")
+    .replace("%", "/%")
+    .replace("_", "/_")
 
 @Dao
 interface RoleDao {
@@ -29,23 +32,20 @@ interface RoleDao {
      * 获取符合搜索内容的角色数据并按照关系由近到远排序。
      *
      * @param safeKeyword 搜索关键词
-     * @param filterSearchKeyword 是否启用搜索过滤
      * @return 排序后的角色数据
      */
     @Transaction
     @Query(
         "SELECT * FROM roles " +
-                "WHERE :filterSearchKeyword = 0 " +
+                "WHERE :safeKeyword = '' " +
                 "OR name LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
+                "OR displayName LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
                 "OR identity LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
                 "OR impression LIKE '%' || :safeKeyword || '%' ESCAPE '/' " +
                 "OR EXISTS (SELECT 1 FROM roleAlias WHERE roleAlias.roleId = roles.roleId AND alia LIKE '%' || :safeKeyword || '%' ESCAPE '/') " +
-                "ORDER BY relationship DESC"
+                "ORDER BY relationship DESC, roleId ASC"
     )
-    fun getAllRoleWithSearchFlowable(
-        safeKeyword: String,
-        filterSearchKeyword: Int,
-    ): Flowable<List<RoleWithAliaUnionModel>>
+    fun getRolesWithAliases(safeKeyword: String): Flow<List<RoleWithAliaUnionModel>>
 
     /**
      * 通过角色名称、显示名称或别名搜索角色。
@@ -107,7 +107,7 @@ interface RoleDao {
      */
     @Transaction
     @Query("SELECT * FROM roles WHERE roleId = :id")
-    fun getRoleAndAliasSingleById(id: Long): Single<Optional<RoleWithAliaUnionModel>>
+    suspend fun getRoleWithAliases(id: Long): RoleWithAliaUnionModel?
 
     /**
      * 插入一条角色记录。
@@ -115,8 +115,8 @@ interface RoleDao {
      * @param role 新角色记录
      * @return 插入的角色记录的主键值
      */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertRole(role: RoleEntity): Long?
+    @Insert
+    fun insertRole(role: RoleEntity): Long
 
     /**
      * 插入角色别名记录。
@@ -172,7 +172,7 @@ interface RoleDao {
      * @return 同名角色的数量
      */
     @Query("SELECT COUNT(*) FROM roles WHERE name = :name AND roleId != :roleId")
-    fun getRoleCountWithSameNameSingle(name: String, roleId: Long): Single<Int>
+    suspend fun getRoleCountWithSameName(name: String, roleId: Long): Int
 
     /**
      * 更新角色事务。
@@ -181,14 +181,11 @@ interface RoleDao {
      * @param aliaList 角色别名列表
      */
     @Transaction
-    fun updateRoleAndAlia(role: RoleEntity?, aliaList: List<String>) {
-        if (role == null || role.roleId == 0L) return
+    fun updateRoleAndAlia(role: RoleEntity, aliaList: List<String>): Boolean {
         val roleId = role.roleId
 
         // 获取角色的旧数据
-        val oldRole = getRoleById(roleId) ?: return
-        val oldName = oldRole.name
-        val oldDisplayName = oldRole.displayName
+        val oldRole = getRoleById(roleId) ?: return false
 
         // 更新角色
         updateRole(role.copy(latestUseTime = oldRole.latestUseTime, useCount = oldRole.useCount))
@@ -201,11 +198,12 @@ interface RoleDao {
         insertRoleAlias(aliaEntityList)
 
         // 更新角色引用文本（引用文本变化时）
-        val oldRefName = oldDisplayName.takeIf { it.isNotEmpty() } ?: oldName
-        val newRefName = role.displayName.takeIf { it.isNotEmpty() } ?: role.name
+        val oldRefName = RoleRichText.refName(oldRole)
+        val newRefName = RoleRichText.refName(role)
         if (oldRefName != newRefName) {
             renameInParagraph(oldRefName, newRefName, roleId)
         }
+        return true
     }
 
     /**
@@ -215,10 +213,8 @@ interface RoleDao {
      * @param aliaList 该角色的别名列表
      */
     @Transaction
-    fun addRole(role: RoleEntity, aliaList: List<String>?) {
-        if (aliaList == null) return
-
-        val roleId = insertRole(role) ?: return
+    fun addRole(role: RoleEntity, aliaList: List<String>) {
+        val roleId = insertRole(role)
         val aliaEntityList = aliaList.map { alia -> RoleAliaEntity(roleId = roleId, alia = alia) }
         insertRoleAlias(aliaEntityList)
     }
@@ -249,9 +245,8 @@ interface RoleDao {
      * @param role 需要删除的角色
      */
     @Transaction
-    fun deleteRoleAndWash(role: RoleEntity?) {
-        if (role == null) return
-        washRoleRefInParagraph(role.roleId, role.name)
+    fun deleteRoleAndWash(role: RoleEntity) {
+        washRoleRefInParagraph(role.roleId, RoleRichText.refName(role))
         deleteRole(role)
     }
 }

@@ -81,6 +81,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -126,6 +127,7 @@ import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
@@ -167,6 +169,7 @@ private data class InputState(
  *
  * @param onNavigateBack 返回回调
  * @param onSkipToFullScreenMedia 打开全屏大图的回调（带上共享元素转场）
+ * @param onOpenRole 新建或编辑角色
  * @param enterDate 进入界面时对应的日记日期
  * @param initialMode 初始模式
  * @param viewModel 段落数据来源
@@ -174,6 +177,7 @@ private data class InputState(
 @Composable
 fun ParagraphRoute(
     onNavigateBack: () -> Unit,
+    onOpenRole: (Long?) -> Unit,
     onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     enterDate: LocalDate,
     initialMode: ParagraphMode,
@@ -186,9 +190,15 @@ fun ParagraphRoute(
     val roleGroups by viewModel.roleGroups.collectAsStateWithLifecycle()
     val roleSearchKeyword by viewModel.roleSearchKeyword.collectAsStateWithLifecycle()
     val roleSearchResult by viewModel.roleSearchResult.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
 
     ParagraphScreen(
         onNavigateBack = onNavigateBack,
+        onOpenRole = { roleId ->
+            // 导航后下层输入框仍在组合中，先释放焦点，避免输入被写进日记。
+            focus.clearFocus()
+            onOpenRole(roleId)
+        },
         onSkipToFullScreenMedia = onSkipToFullScreenMedia,
         enterDate = enterDate,
         initialMode = initialMode,
@@ -197,7 +207,9 @@ fun ParagraphRoute(
         isLoading = paragraphs == null,
         emotionTags = emotionTags,
         commonRoles = commonRoles,
-        roleGroups = roleGroups,
+        roleGroups = roleGroups.map { (relationship, roles) ->
+            stringResource(relationship.titleRes) to roles
+        },
         roleSearchKeyword = roleSearchKeyword,
         roleSearchResult = roleSearchResult,
         onRoleSearchKeywordChange = viewModel::searchRoles,
@@ -220,7 +232,7 @@ fun ParagraphRoute(
  * @param roleSearchKeyword 角色搜索关键词
  * @param roleSearchResult 角色搜索的命中结果
  * @param onAddEmotionTag 新建情绪标签回调
- * @param onAddRole 新建角色回调
+ * @param onOpenRole 传入角色编号时编辑角色，传入 null 时新建角色
  * @param onRoleSearchKeywordChange 角色搜索关键词变更回调
  */
 @SuppressLint("FrequentlyChangingValue")
@@ -239,7 +251,7 @@ fun ParagraphScreen(
     roleSearchKeyword: String = "",
     roleSearchResult: RoleSearchResult = RoleSearchResult(),
     onAddEmotionTag: () -> Unit = {},
-    onAddRole: () -> Unit = {},
+    onOpenRole: (Long?) -> Unit = {},
     onRoleSearchKeywordChange: (String) -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
     draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),
@@ -293,6 +305,15 @@ fun ParagraphScreen(
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = LocalDate.now()))) }
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
+
+    // 角色改名后，编辑中的段落或草稿也要使用新引用，避免下一次输入又写回旧名称。
+    LaunchedEffect(roleGroups) {
+        val draft = inputState.draft
+        if (RoleRichText.regex.containsMatchIn(draft.text)) {
+            val roles = roleGroups.flatMap { it.second }.associateBy { it.roleId }
+            inputState = inputState.copy(draft = RoleRichText.refreshMentions(draft, roles))
+        }
+    }
 
     // 进入界面时填充保存的草稿
     LaunchedEffect(Unit) {
@@ -834,6 +855,7 @@ fun ParagraphScreen(
                                     revealedParagraphIds += paragraphId
                                 },
                                 onDoAction = doParagraphAction,
+                                onOpenRole = onOpenRole,
                                 onOpenMedia = openMedia,
                             )
                         }
@@ -888,6 +910,7 @@ fun ParagraphScreen(
                                 revealedParagraphIds += paragraphId
                             },
                             onDoAction = doParagraphAction,
+                            onOpenRole = onOpenRole,
                             onOpenMedia = openMedia,
                         )
                     }
@@ -991,7 +1014,8 @@ fun ParagraphScreen(
     }
 
     // 角色对话框
-    if (showRoleSheet) {
+    // 新建角色时下层页面仍可能保留在组合中。暂时隐藏弹窗，返回后继续本次 @ 选择。
+    if (showRoleSheet && LocalIsTopNavScreen.current) {
         RoleSelectSheet(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
@@ -1030,7 +1054,7 @@ fun ParagraphScreen(
             },
             onAddRole = {
                 onRoleSearchKeywordChange("")
-                onAddRole()
+                onOpenRole(null)
             },
             onDismiss = {
                 mentionAtIndex = -1

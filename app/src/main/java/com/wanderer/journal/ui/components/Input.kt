@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +63,8 @@ import dev.chrisbanes.haze.blur.hazeBlur
  * @param visualTransformation 视觉变换（例如把角色引用折叠成「@名字」）
  * @param cursorBrush        光标画刷
  * @param enabled            是否可输入
+ * @param keyboardOptions    软键盘配置
+ * @param keyboardActions    软键盘操作回调
  */
 @Composable
 fun FilledTextField(
@@ -85,6 +89,8 @@ fun FilledTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     cursorBrush: Brush = SolidColor(MaterialTheme.colorScheme.primary),
     enabled: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -137,6 +143,8 @@ fun FilledTextField(
                     .fillMaxWidth()
                     .animateContentSize(),
                 enabled = enabled,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
                 textStyle = textStyle.copy(
                     color = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
                 ),

@@ -73,4 +73,11 @@ sealed interface ScreenNavKey : NavKey {
     // 数据统计
     @Serializable
     data object Statistics : ScreenNavKey
+
+    @Serializable
+    data object RoleList : ScreenNavKey
+
+    /** 不传编号时新建角色，传入编号时编辑已有角色。 */
+    @Serializable
+    data class RoleInput(val roleId: Long? = null) : ScreenNavKey
 }

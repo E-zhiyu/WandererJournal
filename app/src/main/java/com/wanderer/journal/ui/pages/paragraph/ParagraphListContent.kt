@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.paragraph
 
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -54,7 +53,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -75,12 +73,9 @@ import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
-import com.wanderer.journal.ui.components.rememberBlurStyle
+import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.navigation.SharedElementTransition
-import com.wanderer.journal.ui.pages.role.RoleInputActivity
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDate
 import kotlin.math.min
@@ -103,6 +98,7 @@ import kotlin.math.min
  * @param selectedIds 选中的段落的编号
  * @param onRevealContent 请求展开某个段落内容的回调
  * @param onDoAction 段落操作回调
+ * @param onOpenRole 点击角色引用时打开该角色
  * @param onOpenMedia 点开某段落缩略图的回调：序号、该段落的全部媒体、转场描述
  */
 @Composable
@@ -120,6 +116,7 @@ fun ParagraphLazyList(
     onFlashFinished: () -> Unit,
     onRevealContent: (Long) -> Unit = {},
     onDoAction: (ParagraphAction) -> Unit,
+    onOpenRole: (Long) -> Unit,
     onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
     // 缩略图的位置由各格子自己登记，点开时据此构造共享元素转场。
@@ -179,6 +176,7 @@ fun ParagraphLazyList(
                     mediaGeometry = mediaGeometry,
                     onRevealContent = { onRevealContent(model.paragraph.paragraphId) },
                     onDoAction = onDoAction,
+                    onOpenRole = onOpenRole,
                     onOpenMedia = onOpenMedia,
                 )
             }
@@ -200,40 +198,10 @@ fun ParagraphDateSeparator(
     date: LocalDate,
     hazeState: HazeState,
 ) {
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val blurStyle = rememberBlurStyle(
-        backgroundColor = surfaceColor,
-        blurRadius = 15.dp,
+    StickyHeaderPill(
+        text = date.format(CustomDateTimeFormatter.DateWithWeek),
+        hazeState = hazeState,
     )
-    val pillShape = RoundedCornerShape(Radius.Large)
-
-    val semiTransparentSurface =
-        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 15.dp, bottom = 15.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .clip(pillShape)
-                .hazeBlur(
-                    input = HazeInput.Sources(hazeState),
-                    style = blurStyle,
-                ),
-            shape = pillShape,
-            color = semiTransparentSurface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Text(
-                text = date.format(CustomDateTimeFormatter.DateWithWeek),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-            )
-        }
-    }
 }
 
 /**
@@ -250,6 +218,7 @@ fun ParagraphDateSeparator(
  * @param normalRadius 没有按下时的圆角大小
  * @param mediaGeometry 缩略图位置的登记表（供共享元素转场找落点）
  * @param onRevealContent 请求显示内容的回调
+ * @param onOpenRole 点击角色引用时打开该角色
  * @param onOpenMedia 点开缩略图的回调：序号、该段落的全部媒体、转场描述
  * @param modifier 布局修饰符
  */
@@ -268,9 +237,9 @@ fun ParagraphCard(
     mediaGeometry: ParagraphMediaGeometry,
     onRevealContent: () -> Unit,
     onDoAction: (ParagraphAction) -> Unit,
+    onOpenRole: (Long) -> Unit,
     onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
-    val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
     val searchHighlightColor = colorScheme.error
@@ -292,14 +261,9 @@ fun ParagraphCard(
     val animatedColor = lerp(baseColor, flashColor, flash.value)
 
     // 富文本渲染：角色引用显示为「@名字」，并保留其编号供后续点击跳转
-    val roleRules = remember(context, roleHighlightColor) {
+    val roleRules = remember(onOpenRole, roleHighlightColor) {
         RoleRichText.rules(roleHighlightColor) { roleId ->
-            // TODO:角色输入界面重构后，修改此处的导航逻辑
-            context.startActivity(
-                Intent(context, RoleInputActivity::class.java).apply {
-                    putExtra(RoleRichText.key, roleId.toLong())
-                }
-            )
+            roleId.toLongOrNull()?.let(onOpenRole)
         }
     }
 

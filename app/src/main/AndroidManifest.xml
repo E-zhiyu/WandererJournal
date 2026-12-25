@@ -58,16 +58,6 @@
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity" />
         <activity
-            android:name=".ui.pages.role.RoleListActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.pages.role.RoleInputActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.role.RoleListActivity"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".ui.pages.life_note.LifeNoteListActivity"
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity"
