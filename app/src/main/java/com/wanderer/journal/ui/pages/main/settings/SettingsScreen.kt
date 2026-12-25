@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.CHANGELOG
@@ -51,7 +50,6 @@ import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
-import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -107,13 +105,13 @@ fun SettingsScreen(
 
     // 更新日志对话框
     if (showChangelog) {
-        val changelog = rememberMarkdownState(CHANGELOG.replace("# ", "#### "))
-        MarkdownDialog(
+        MessageDialog(
             onDismiss = { showChangelog = false },
             onConfirm = null,
             cancelTitle = stringResource(R.string.close),
-            message = changelog,
-            title = stringResource(R.string.changelog)
+            title = stringResource(R.string.changelog),
+            message = CHANGELOG.replace("# ", "#### "),
+            markdown = true,
         )
     }
 
@@ -121,8 +119,7 @@ fun SettingsScreen(
     updateCheckResult?.let {
         when (it) {
             is UpdateCheckResult.DetectedNew -> {
-                val changelog = rememberMarkdownState(it.changelog.replace("# ", "#### "))
-                MarkdownDialog(
+                MessageDialog(
                     onDismiss = { updateCheckResult = null },
                     confirmTitle = stringResource(R.string.update),
                     onConfirm = {
@@ -137,7 +134,8 @@ fun SettingsScreen(
                         updateVm.setSkipVersionCode(it.info.versionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = changelog,
+                    message = it.changelog.replace("# ", "#### "),
+                    markdown = true,
                 )
             }
 

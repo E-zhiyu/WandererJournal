@@ -39,7 +39,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.SecuritySettings
@@ -61,7 +60,6 @@ import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.BlurNavigationBar
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
-import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
 import com.wanderer.journal.ui.navigation.PendingNavigation
@@ -209,8 +207,7 @@ private fun MainScreen(
     updateCheckResult?.let {
         when (it) {
             is UpdateCheckResult.DetectedNew -> {
-                val changelog = rememberMarkdownState(it.changelog.replace("# ", "#### "))
-                MarkdownDialog(
+                MessageDialog(
                     onDismiss = { updateCheckResult = null },
                     confirmTitle = stringResource(R.string.update),
                     onConfirm = {
@@ -225,7 +222,8 @@ private fun MainScreen(
                         updateViewModel.setSkipVersionCode(it.info.versionCode)
                     },
                     title = stringResource(R.string.find_new_version),
-                    message = changelog,
+                    message = it.changelog.replace("# ", "#### "),
+                    markdown = true,
                 )
             }
 

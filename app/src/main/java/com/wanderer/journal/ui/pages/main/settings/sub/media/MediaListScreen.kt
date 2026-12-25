@@ -73,7 +73,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
@@ -86,7 +85,6 @@ import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
@@ -203,15 +201,15 @@ fun MediaListScreen(
 
     // 压缩确认对话框
     compressTarget?.let {
-        val message = rememberMarkdownState(stringResource(R.string.compress_confirm_message))
-        MarkdownDialog(
+        MessageDialog(
             onDismiss = { compressTarget = null },
             onConfirm = {
                 compressTarget = null
                 startCompression(it)
             },
             title = stringResource(R.string.compress),
-            message = message,
+            message = stringResource(R.string.compress_confirm_message),
+            markdown = true,
         )
     }
 

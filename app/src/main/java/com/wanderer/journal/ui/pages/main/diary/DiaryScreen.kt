@@ -51,7 +51,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
@@ -68,7 +67,7 @@ import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.components.dialogs.MarkdownDialog
+import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.rememberFabVisible
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -258,12 +257,12 @@ fun DiaryScreen(
 
     // 删除日记对话框
     diaryDeleteRequest?.let {
-        val message = rememberMarkdownState(it.message)
-        MarkdownDialog(
+        MessageDialog(
             onDismiss = { diaryDeleteRequest = null },
             onConfirm = it.onConfirm,
             title = stringResource(R.string.delete_diary),
-            message = message,
+            message = it.message,
+            markdown = true,
         )
     }
 

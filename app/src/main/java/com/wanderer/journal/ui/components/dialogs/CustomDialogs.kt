@@ -33,8 +33,6 @@ import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.mikepenz.markdown.compose.LazyMarkdownSuccess
 import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.MarkdownState
-import com.mikepenz.markdown.model.rememberMarkdownState
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.helpers.PermissionRequest
@@ -52,6 +50,7 @@ import kotlinx.coroutines.launch
  * @param cancelTitle 取消按钮的文本
  * @param onCancel 取消按钮点击回调
  * @param title 对话框标题
+ * @param scrollable 是否由脚手架提供垂直滚动。内容自带滚动时传入 false。
  * @param content 对话框的内容
  */
 @Composable
@@ -62,20 +61,18 @@ fun DialogScaffold(
     cancelTitle: String = stringResource(R.string.cancel),
     onCancel: (() -> Unit)? = {},
     title: String,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val scrollState = rememberScrollState()
-
     AlertDialog(
         modifier = Modifier.padding(top = 40.dp, bottom = 40.dp),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(scrollState)
-            ) {
-                content()
-            }
+                modifier = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+                content = content,
+            )
         },
         confirmButton = {
             onConfirm?.let {
@@ -137,7 +134,7 @@ fun ExceptionDialog(
 }
 
 /**
- * 带有操作的文本提示对话框
+ * 支持纯文本和 Markdown 的消息对话框
  *
  * @param onDismiss 对话框消失回调，用于设置对话框状态
  * @param confirmTitle 确认按钮的文本
@@ -159,88 +156,27 @@ fun MessageDialog(
     message: String,
     markdown: Boolean = false,
 ) {
-    if (markdown) {
-        MarkdownDialog(
-            onDismiss = onDismiss,
-            confirmTitle = confirmTitle,
-            onConfirm = onConfirm,
-            cancelTitle = cancelTitle,
-            onCancel = onCancel,
-            title = title,
-            message = rememberMarkdownState(message),
-        )
-        return
-    }
-
     DialogScaffold(
         confirmTitle = confirmTitle,
         onConfirm = onConfirm,
         cancelTitle = cancelTitle,
         onCancel = onCancel,
         onDismiss = onDismiss,
-        title = title
+        title = title,
+        scrollable = !markdown,
     ) {
-        Text(message)
-    }
-}
-
-/**
- * 带有操作的 Markdown 文本提示对话框
- *
- * @param onDismiss 对话框消失回调，用于设置对话框状态
- * @param confirmTitle 确认按钮的文本
- * @param onConfirm 确认按钮点击回调，传递 null 则不包含确认按钮
- * @param cancelTitle 取消按钮的文本
- * @param onCancel 取消按钮点击回调
- * @param title 对话框标题
- * @param message 对话框显示的文本内容
- */
-@Composable
-fun MarkdownDialog(
-    onDismiss: () -> Unit,
-    confirmTitle: String = stringResource(R.string.confirm),
-    onConfirm: (() -> Unit)? = {},
-    cancelTitle: String = stringResource(R.string.cancel),
-    onCancel: (() -> Unit)? = {},
-    title: String,
-    message: MarkdownState,
-) {
-    AlertDialog(
-        modifier = Modifier.padding(top = 40.dp, bottom = 40.dp),
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        if (markdown) {
             Markdown(
-                markdownState = message,
-                success = { state, components, _ ->
-                    LazyMarkdownSuccess(
-                        state = state,
-                        components = components
-                    )
-                }
+                content = message,
+                modifier = Modifier,
+                success = { state, components, modifier ->
+                    LazyMarkdownSuccess(state, components, modifier)
+                },
             )
-        },
-        confirmButton = {
-            onConfirm?.let {
-                TextButton(onClick = {
-                    it()
-                    onDismiss()
-                }) {
-                    Text(confirmTitle)
-                }
-            }
-        },
-        dismissButton = {
-            onCancel?.let {
-                TextButton(onClick = {
-                    it()
-                    onDismiss()
-                }) {
-                    Text(cancelTitle)
-                }
-            }
+        } else {
+            Text(message)
         }
-    )
+    }
 }
 
 @Composable
@@ -259,9 +195,7 @@ fun PermissionExplanationDialog(
                 return
             }
 
-            val message =
-                rememberMarkdownState(permissionRequest.descriptionFun(permissionRequest.permissions))
-            MarkdownDialog(
+            MessageDialog(
                 onDismiss = onDismiss,
                 onConfirm = {
                     onDismiss()
@@ -276,7 +210,8 @@ fun PermissionExplanationDialog(
                 },
                 confirmTitle = stringResource(R.string.go_to_request),
                 title = stringResource(R.string.request_permission),
-                message = message
+                message = permissionRequest.descriptionFun(permissionRequest.permissions),
+                markdown = true,
             )
         }
 
@@ -291,15 +226,7 @@ fun PermissionExplanationDialog(
                 return
             }
 
-            val message = rememberMarkdownState(
-                permissionRequest.descriptionFun(
-                    listOf(
-                        fineLocation,
-                        coarseLocation
-                    )
-                )
-            )
-            MarkdownDialog(
+            MessageDialog(
                 onDismiss = onDismiss,
                 onConfirm = {
                     onDismiss()
@@ -314,14 +241,14 @@ fun PermissionExplanationDialog(
                 },
                 confirmTitle = stringResource(R.string.go_to_request),
                 title = stringResource(R.string.request_permission),
-                message = message
+                message = permissionRequest.descriptionFun(listOf(fineLocation, coarseLocation)),
+                markdown = true,
             )
         }
 
         // 自启动权限
         is PermissionRequest.AutoStart -> {
-            val message = rememberMarkdownState(permissionRequest.descriptionFun(emptyList()))
-            MarkdownDialog(
+            MessageDialog(
                 onDismiss = onDismiss,
                 onConfirm = {
                     onDismiss()
@@ -329,7 +256,8 @@ fun PermissionExplanationDialog(
                 },
                 confirmTitle = stringResource(R.string.go_to_request),
                 title = stringResource(R.string.request_permission),
-                message = message
+                message = permissionRequest.descriptionFun(emptyList()),
+                markdown = true,
             )
         }
     }
