@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.role
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,13 +55,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,6 +78,7 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
+import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -124,6 +125,9 @@ fun RoleListScreen(
         }
     }
 
+    // 是否显示功能说明对话框
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         modifier = if (searching) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -152,6 +156,13 @@ fun RoleListScreen(
                     }) {
                         Icon(Icons.Filled.Search, stringResource(R.string.role_search))
                     }
+                }
+
+                IconButton(onClick = { showHelp = true }) {
+                    Icon(
+                        painterResource(R.drawable.outline_help_24),
+                        stringResource(R.string.btn_of_explanation),
+                    )
                 }
             }
         },
@@ -227,18 +238,29 @@ fun RoleListScreen(
         }
     }
 
-    if (LocalIsTopNavScreen.current) {
-        pendingDelete?.let { role ->
-            MessageDialog(
-                title = stringResource(R.string.delete_role),
-                message = stringResource(R.string.role_delete_message, role.generateDisplayName()),
-                confirmTitle = stringResource(R.string.delete),
-                onDismiss = { pendingDelete = null },
-                onConfirm = { vm.delete(role) },
-            )
-        }
-        vm.error?.let { ExceptionDialog(onDismiss = vm::dismissError, message = it) }
+    // 功能说明对话框
+    if (showHelp) {
+        MessageDialog(
+            onDismiss = { showHelp = false },
+            title = stringResource(R.string.role_help_title),
+            message = stringResource(R.string.role_help_message),
+            markdown = true,
+            confirmTitle = stringResource(R.string.close),
+            onCancel = null,
+        )
     }
+
+    // 删除对话框
+    pendingDelete?.let { role ->
+        MessageDialog(
+            title = stringResource(R.string.delete_role),
+            message = stringResource(R.string.role_delete_message, role.generateDisplayName()),
+            confirmTitle = stringResource(R.string.delete),
+            onDismiss = { pendingDelete = null },
+            onConfirm = { vm.delete(role) },
+        )
+    }
+    vm.error?.let { ExceptionDialog(onDismiss = vm::dismissError, message = it) }
 }
 
 @Composable
@@ -321,7 +343,8 @@ private fun RoleCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    var menuPosition by remember { mutableStateOf<Offset?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    var menuPosition by remember { mutableStateOf(Offset.Zero) }
     val separator = stringResource(R.string.role_alias_separator)
     val aliases =
         remember(model, separator) { model.roleAliaList.joinToString(separator) { it.alia.trim() } }
@@ -329,17 +352,7 @@ private fun RoleCard(
     Box(modifier = modifier.padding(top = Interval.AdjacentPadding)) {
         PressableCard(
             modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {
-                    onClick {
-                        onEdit()
-                        true
-                    }
-                    onLongClick {
-                        menuPosition = Offset.Zero
-                        true
-                    }
-                },
+                .fillMaxWidth(),
             normalRadius = when {
                 first && last -> Radius.SingleArray
                 first -> Radius.TopArray
@@ -347,7 +360,10 @@ private fun RoleCard(
                 else -> Radius.MiddleArray
             },
             onClick = { onEdit() },
-            onLongClick = { menuPosition = it },
+            onLongClick = {
+                menuPosition = it
+                expanded = true
+            },
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -379,9 +395,9 @@ private fun RoleCard(
             }
         }
         TouchPositionDropdownMenu(
-            touchPosition = menuPosition ?: Offset.Zero,
-            expanded = menuPosition != null,
-            onDismissRequest = { menuPosition = null },
+            touchPosition = menuPosition,
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
                 text = {
@@ -390,12 +406,40 @@ private fun RoleCard(
                         color = MaterialTheme.colorScheme.error
                     )
                 },
-                leadingIcon = { Icon(painterResource(R.drawable.outline_delete_24), null) },
-                onClick = {
-                    menuPosition = null
-                    onDelete()
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.outline_delete_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 },
+                onClick = {
+                    onDelete()
+                    expanded = false
+                },
+                shape = MenuDefaults.standaloneItemShape
             )
         }
+    }
+}
+
+@Preview(
+    name = "Write Mode Light",
+    showBackground = true,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Write Mode Night",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun RoleListPreview() {
+    MaterialAppTheme {
+        RoleListScreen(
+            {},
+            {}
+        )
     }
 }
