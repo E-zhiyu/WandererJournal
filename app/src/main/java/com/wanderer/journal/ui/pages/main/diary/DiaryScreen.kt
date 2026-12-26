@@ -38,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,7 +113,7 @@ fun DiaryScreen(
     onOpenRole: (Long) -> Unit,
     vm: DiaryViewModel = diaryViewModel(),
 ) {
-    val context = LocalContext.current
+    val resource = LocalResources.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val events by vm.events.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -125,7 +125,7 @@ fun DiaryScreen(
     LaunchedEffect(events) {
         events?.let { evt ->
             when (evt) {
-                is DiaryUiEvent.Toast -> snackHostState.showSnackbar(context.getString(evt.message))
+                is DiaryUiEvent.Toast -> snackHostState.showSnackbar(resource.getString(evt.message))
                 is DiaryUiEvent.Error -> exceptionMessage = evt.throwable.message ?: ""
             }
             vm.consumeEvent()
