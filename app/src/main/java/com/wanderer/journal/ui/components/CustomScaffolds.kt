@@ -255,7 +255,7 @@ fun LazyLargeTopAppBarScaffold(
     listState: LazyListState = rememberLazyListState(),
     isEmpty: Boolean = false,
     useDefaultTopPadding: Boolean = true,
-    bottomContentPadding: Dp = 0.dp,
+    bottomContentPadding: Dp = Interval.ListEdgeContentPadding,
     emptyContent: @Composable BoxScope.() -> Unit = {},
     isLoading: Boolean = false,
     loadingContent: @Composable BoxScope.() -> Unit = {

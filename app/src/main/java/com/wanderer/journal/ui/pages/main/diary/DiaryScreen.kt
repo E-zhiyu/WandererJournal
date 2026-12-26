@@ -1,13 +1,8 @@
 package com.wanderer.journal.ui.pages.main.diary
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,7 +63,6 @@ import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.components.rememberFabVisible
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -129,9 +123,6 @@ fun DiaryScreen(
     // 需要闪烁的日记 id；null 表示没有
     var flashDiaryId by remember { mutableStateOf<Long?>(null) }
 
-    // FAB 可见性
-    val fabVisible by rememberFabVisible(listState)
-
     // 列表滚动状态
     val listScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
@@ -142,12 +133,7 @@ fun DiaryScreen(
 
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.diary),
-        snackHostState = {
-            SnackbarHost(
-                snackHostState,
-                modifier = Modifier.padding(bottom = if (fabVisible) 0.dp else extraBottom)
-            )
-        },
+        snackHostState = { SnackbarHost(snackHostState) },
         topbarScrollBehavior = listScrollBehavior,
         listState = listState,
         actions = {
@@ -183,24 +169,18 @@ fun DiaryScreen(
         },
         floatingActionButton = {
             Box(Modifier.padding(bottom = extraBottom)) {
-                AnimatedVisibility(
-                    visible = fabVisible,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut()
+                PressableFab(
+                    onClick = { onSkipToWrite(ScreenNavKey.Write()) }
                 ) {
-                    PressableFab(
-                        onClick = { onSkipToWrite(ScreenNavKey.Write()) }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.btn_add)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.btn_add)
+                    )
                 }
             }
         },
         isEmpty = state.isEmpty && !state.isLoading,
-        bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding,
+        bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding + 88.dp,
         emptyContent = {
             Text(
                 text = stringResource(R.string.no_diary),
