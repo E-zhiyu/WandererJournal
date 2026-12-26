@@ -207,7 +207,7 @@ fun ParagraphRoute(
         isLoading = paragraphs == null,
         emotionTags = emotionTags,
         commonRoles = commonRoles,
-        roleGroups = roleGroups.map { (relationship, roles) ->
+        roleGroups = roleGroups.map { [relationship, roles] ->
             stringResource(relationship.titleRes) to roles
         },
         roleSearchKeyword = roleSearchKeyword,
@@ -582,7 +582,7 @@ fun ParagraphScreen(
                     selectedIds.add(it.model.paragraph.paragraphId)
                     val contents =
                         paragraphs.filter { p -> selectedIds.contains(p.paragraph.paragraphId) }
-                            .map { it.paragraph.content }
+                            .map { model -> model.paragraph.content }
                     val text = contents.joinToString("\n")
                     ClipData.newPlainText("[Wanderer]Paragraph", text)
                 }
@@ -821,7 +821,8 @@ fun ParagraphScreen(
         }
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
             Column(
