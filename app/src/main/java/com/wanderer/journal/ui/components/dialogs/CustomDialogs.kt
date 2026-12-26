@@ -11,23 +11,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
@@ -35,6 +46,7 @@ import com.mikepenz.markdown.compose.LazyMarkdownSuccess
 import com.mikepenz.markdown.m3.Markdown
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.helpers.requestLocationPermission
@@ -177,6 +189,87 @@ fun MessageDialog(
             Text(message)
         }
     }
+}
+
+/**
+ * 文本输入对话框，支持自定义初始值、标题、占位文本以及错误提示的显示时机与内容
+ *
+ * @param title 对话框标题
+ * @param onDismiss 对话框消失回调，用于设置对话框状态
+ * @param onConfirm 输入校验通过并点击确认后的回调，传入当前输入内容
+ * @param initialValue 输入框的初始内容
+ * @param placeholder 输入框为空时显示的占位文本
+ * @param helpText 输入框底部的说明文本
+ * @param confirmTitle 确认按钮的文本
+ * @param cancelTitle 取消按钮的文本
+ * @param errorMessage 根据当前输入内容返回错误提示，返回 null 表示输入有效
+ * @param showError 决定何时显示错误提示，第一个参数为当前输入内容，第二个参数为是否已点击过确认
+ */
+@Composable
+fun EditTextDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+    label: String = "",
+    initialValue: String = "",
+    placeholder: String = "",
+    helpText: String = "",
+    confirmTitle: String = stringResource(R.string.confirm),
+    cancelTitle: String = stringResource(R.string.cancel),
+    errorMessage: @Composable (String) -> String? = { null },
+    showError: (value: String, submitted: Boolean) -> Boolean = { _, submitted -> submitted },
+) {
+    var value by rememberSaveable { mutableStateOf(initialValue) }
+    var submitted by rememberSaveable { mutableStateOf(false) }
+    val requester = remember { FocusRequester() }
+    val error = errorMessage(value)
+    val isError = error != null && showError(value, submitted)
+
+    fun submit() {
+        submitted = true
+        if (error == null) {
+            onConfirm(value)
+            onDismiss()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LaunchedEffect(Unit) { requester.requestFocus() }
+            OutlinedTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(requester),
+                label = if (label.isEmpty()) null else {
+                    { Text(label) }
+                },
+                value = value,
+                onValueChange = { value = it },
+                placeholder = if (placeholder.isNotEmpty()) {
+                    { Text(placeholder) }
+                } else {
+                    null
+                },
+                isError = isError,
+                supportingText = if (isError) {
+                    { Text(error) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                shape = Radius.Single,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = ::submit) { Text(confirmTitle) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(cancelTitle) }
+        },
+    )
 }
 
 @Composable

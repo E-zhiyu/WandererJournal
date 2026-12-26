@@ -14,14 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
@@ -64,6 +62,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.services.RoleService
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -197,13 +196,15 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
 
     if (!isTop) return
     if (addingAlias && form != null) {
-        AddAliasDialog(
-            form = form,
-            onDismiss = { addingAlias = false },
-            onAdd = {
-                vm.update(form.copy(aliases = form.aliases + it))
-                addingAlias = false
+        EditTextDialog(
+            title = stringResource(R.string.role_add_alias),
+            label = stringResource(R.string.role_alias),
+            helpText = stringResource(R.string.role_alias_hint),
+            errorMessage = { input -> form.aliasError(input)?.let { stringResource(it) } },
+            onConfirm = { alias ->
+                vm.update(form.copy(aliases = form.aliases + alias.trim()))
             },
+            onDismiss = { addingAlias = false },
         )
     }
     if (vm.duplicateCount > 0) {
@@ -341,44 +342,4 @@ private fun AliasEditor(aliases: List<String>, onAdd: () -> Unit, onRemove: (Str
             }
         }
     }
-}
-
-@Composable
-private fun AddAliasDialog(form: RoleForm, onDismiss: () -> Unit, onAdd: (String) -> Unit) {
-    var value by rememberSaveable { mutableStateOf("") }
-    var submitted by rememberSaveable { mutableStateOf(false) }
-    val error = form.aliasError(value)
-    val requester = remember { FocusRequester() }
-    fun submit() {
-        submitted = true
-        if (error == null) onAdd(value.trim())
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.role_add_alias)) },
-        text = {
-            LaunchedEffect(Unit) { requester.requestFocus() }
-            OutlinedTextField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(requester),
-                value = value,
-                onValueChange = { value = it },
-                label = { Text(stringResource(R.string.role_alias)) },
-                singleLine = true,
-                isError = submitted && error != null,
-                supportingText = { if (submitted && error != null) Text(stringResource(error)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                shape = Radius.Single,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = ::submit) { Text(stringResource(R.string.confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }
