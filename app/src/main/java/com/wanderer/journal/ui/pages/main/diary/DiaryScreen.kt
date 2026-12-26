@@ -68,18 +68,36 @@ import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-// 日期选择模式：跳转 or 改某篇日记的日期
+/**
+ * 日期选择模式：跳转 or 改某篇日记的日期
+ */
 sealed interface DatePickerMode {
-    data object Skip : DatePickerMode                               // 日记列表跳转到指定日期
-    data class DateChange(val diary: DiaryEntity) : DatePickerMode  // 修改这篇日记的日期
+    /**
+     * 日记列表跳转到指定日期
+     */
+    data object Skip : DatePickerMode
+
+    /**
+     * 修改这篇日记的日期
+     *
+     * @property diary 需要修改日期的日记实体
+     */
+    data class DateChange(val diary: DiaryEntity) : DatePickerMode
 }
 
-// 日期选择对话框显示请求
+/**
+ * 日期选择对话框显示请求
+ *
+ * @property mode 日期选择的请求种类
+ * @property initDate 日期选择对话框的初始日期
+ * @property dateFilter 判断日期是否可以选择的函数
+ * @property yearRange 可选年份的范围
+ */
 private data class DatePickerRequest(
-    val mode: DatePickerMode,                               // 日期选择的请求种类
-    val initDate: LocalDate?,                               // 日期选择对话框的初始日期
-    val dateFilter: ((Long) -> Boolean)? = null,            // 判断日期是否可以选择的函数
-    val yearRange: IntRange = DatePickerDefaults.YearRange  // 可选年份的范围
+    val mode: DatePickerMode,
+    val initDate: LocalDate?,
+    val dateFilter: ((Long) -> Boolean)? = null,
+    val yearRange: IntRange = DatePickerDefaults.YearRange
 )
 
 // 日记删除请求
