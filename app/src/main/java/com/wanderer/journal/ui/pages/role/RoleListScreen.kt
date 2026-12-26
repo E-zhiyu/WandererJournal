@@ -1,14 +1,10 @@
 package com.wanderer.journal.ui.pages.role
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,13 +17,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -172,20 +165,6 @@ fun RoleListScreen(
         },
         snackHostState = { SnackbarHost(snackHost) },
     ) {
-        if (showHistory) {
-            item(key = "history") {
-                SearchHistory(
-                    history = vm.history,
-                    onSelect = {
-                        changeQuery(TextFieldValue(it, TextRange(it.length)))
-                        vm.rememberSearch(it)
-                        focus.clearFocus()
-                    },
-                    onRemove = vm::removeSearch,
-                    onClear = vm::clearHistory,
-                )
-            }
-        }
         groups.forEach { [relationship, roles] ->
             stickyHeader(key = relationship.name) {
                 StickyHeaderPill(stringResource(relationship.titleRes), headerHazeState)
@@ -259,47 +238,6 @@ private fun RoleSearchField(
             }
         },
     )
-}
-
-@Composable
-private fun SearchHistory(
-    history: List<String>,
-    onSelect: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onClear: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(R.string.search_history),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onClear) { Text(stringResource(R.string.clear_search_history)) }
-    }
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        history.forEach { keyword ->
-            InputChip(
-                selected = false,
-                onClick = { onSelect(keyword) },
-                label = { Text(keyword, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                trailingIcon = {
-                    IconButton(onClick = { onRemove(keyword) }, modifier = Modifier.size(24.dp)) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(
-                                R.string.role_remove_history,
-                                keyword
-                            ),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                },
-            )
-        }
-    }
 }
 
 @Composable
@@ -392,13 +330,13 @@ private fun RoleCard(
 }
 
 @Preview(
-    name = "Write Mode Light",
+    name = "List Light",
     showBackground = true,
     showSystemUi = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Preview(
-    name = "Write Mode Night",
+    name = "List Night",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )

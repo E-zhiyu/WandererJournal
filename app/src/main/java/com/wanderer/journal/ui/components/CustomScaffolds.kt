@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,8 +11,10 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,7 +40,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import dev.chrisbanes.haze.HazeInput
@@ -234,7 +239,7 @@ fun BlurLargeTopAppBar(
  * @param isLoading 是否正在加载列表
  * @param loadingContent 加载时的内容，默认为居中的圆形进度条
  * @param searchField 非空时用单行搜索框替代可折叠标题
- * @param hasStickyHeaders 将顶栏高度留在列表外，使粘性头部停在顶栏下方
+ * @param hasStickyHeaders 让粘性头部停在顶栏下方，其他列表项仍可滚入顶栏背后
  * @param content 列表内容
  */
 @Composable
@@ -276,19 +281,19 @@ fun LazyLargeTopAppBarScaffold(
         floatingActionButton = floatingActionButton,
         snackbarHost = snackHostState
     ) { innerPadding ->
-        // 吸顶位置由列表的可视区域决定。普通列表则保留在顶栏后方滚动的效果。
+        val extraTopPadding = if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
+        // 列表需要覆盖顶栏背后的区域，只有加载和空状态在顶栏下方居中。
         val contentModifier = if (hasStickyHeaders) {
             val direction = LocalLayoutDirection.current
             Modifier
                 .padding(
                     start = innerPadding.calculateStartPadding(direction),
                     end = innerPadding.calculateEndPadding(direction),
-                    top = innerPadding.calculateTopPadding(),
+                    top = if (isLoading || isEmpty) innerPadding.calculateTopPadding() else 0.dp,
                 )
                 .consumeWindowInsets(innerPadding)
-                .hazeSource(hazeState)
         } else {
-            Modifier.hazeSource(hazeState)
+            Modifier
         }
         val scrollModifier = if (searchField == null) {
             Modifier.nestedScroll(topbarScrollBehavior.nestedScrollConnection)
@@ -299,6 +304,7 @@ fun LazyLargeTopAppBarScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .hazeSource(hazeState)
                 .then(contentModifier)
                 .then(scrollModifier)
         ) {
@@ -313,12 +319,63 @@ fun LazyLargeTopAppBarScaffold(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     contentPadding = PaddingValues(
                         bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
-                        top = (if (hasStickyHeaders) 0.dp else innerPadding.calculateTopPadding()) +
-                                if (useDefaultTopPadding) Interval.DefaultPadding else 0.dp
+                        top = innerPadding.calculateTopPadding() + extraTopPadding,
                     ),
-                    content = content,
-                )
+                ) {
+                    if (hasStickyHeaders) {
+                        TopBarListScope(this, listState, extraTopPadding).content()
+                    } else {
+                        content()
+                    }
+                }
             }
         }
     }
+}
+
+/** 保留 LazyColumn 对粘性头部的复用和推挤行为，只调整头部的摆放位置。 */
+private class TopBarListScope(
+    private val list: LazyListScope,
+    private val state: LazyListState,
+    private val extraTopPadding: Dp,
+) : LazyListScope by list {
+    private data class HeaderType(val contentType: Any?)
+
+    override fun stickyHeader(
+        key: Any?,
+        contentType: Any?,
+        content: @Composable LazyItemScope.(Int) -> Unit,
+    ) {
+        list.stickyHeader(key, HeaderType(contentType)) { index ->
+            val itemScope = this
+            Box(modifier = this@TopBarListScope.headerModifier(index)) {
+                itemScope.content(index)
+            }
+        }
+    }
+
+    // 列表项坐标以 contentPadding 之后的位置为零点，滚动时只需重新摆放。
+    @SuppressLint("ModifierFactoryExtensionFunction")
+    private fun headerModifier(index: Int) = Modifier
+        .zIndex(1f)
+        .offset {
+            val items = state.layoutInfo.visibleItemsInfo
+            val header = items.firstOrNull { it.index == index } ?: return@offset IntOffset.Zero
+            val top = -extraTopPadding.roundToPx()
+            if (header.offset >= top) return@offset IntOffset.Zero
+
+            val next = items.firstOrNull { it.index > index && it.contentType is HeaderType }
+            IntOffset(0, stickyHeaderTranslationY(header.offset, header.size, top, next?.offset))
+        }
+}
+
+/** 在 LazyColumn 已计算的位置上补足偏移，下一组接近时给它留出空间。 */
+internal fun stickyHeaderTranslationY(
+    offset: Int,
+    height: Int,
+    pinOffset: Int,
+    nextHeaderOffset: Int?,
+): Int {
+    val target = nextHeaderOffset?.let { minOf(pinOffset, it - height) } ?: pinOffset
+    return (target - offset).coerceAtLeast(0)
 }
