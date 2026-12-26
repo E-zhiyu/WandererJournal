@@ -168,11 +168,11 @@ interface RoleDao {
      * 获取同名角色数量。
      *
      * @param name 角色名称
-     * @param roleId 角色编号，用于排除自身
+     * @param excludedId 角色编号，用于排除自身
      * @return 同名角色的数量
      */
-    @Query("SELECT COUNT(*) FROM roles WHERE name = :name AND roleId != :roleId")
-    suspend fun getRoleCountWithSameName(name: String, roleId: Long): Int
+    @Query("SELECT COUNT(*) FROM roles WHERE name = :name AND roleId != :excludedId")
+    suspend fun getRoleCountWithSameName(name: String, excludedId: Long): Int
 
     /**
      * 更新角色事务。
