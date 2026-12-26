@@ -72,11 +72,13 @@ import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
-import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.StickyHeaderPill
+import com.wanderer.journal.ui.components.TopBarListScope
+import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import java.time.LocalDate
 import kotlin.math.min
 
@@ -87,10 +89,10 @@ import kotlin.math.min
  * 写日记模式需要为贴在键盘上方的输入框留出空间。
  *
  * @param entries 列表内容（按日记分组）
- * @param hazeState 与顶栏、日期头部共用的 Haze 状态
+ * @param hazeState 顶栏和底部输入栏共用的列表模糊源
  * @param modifier 布局修饰符
  * @param listState 列表滚动状态
- * @param contentPadding 列表内容的内边距
+ * @param contentPadding 顶部预留顶栏高度，底部避让输入栏或跳转面板
  * @param revealedParagraphIds 已展开内容的「不显示内容」段落编号
  * @param highlightKeywords 需要在段落内容中高亮的关键词（搜索时传入）
  * @param flashParagraphId 需要闪烁的段落编号
@@ -122,19 +124,21 @@ fun ParagraphLazyList(
     // 缩略图的位置由各格子自己登记，点开时据此构造共享元素转场。
     // 放在列表这一层：格子被回收时只丢这一格，段落重新组合后仍能找到别的格子当基准。
     val mediaGeometry = rememberParagraphMediaGeometry(spacing = Interval.AdjacentPadding)
+    // 顶栏和输入栏模糊整张列表，日期胶囊只模糊自身下方的段落卡片。
+    val headerHazeState = rememberHazeState()
 
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().hazeSource(hazeState),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.Top
     ) {
+        val headers = TopBarListScope(this, listState)
         entries.forEach { group ->
-            // 粘性日期头部：滚动时停留在列表顶部
-            stickyHeader(key = group.key) {
+            headers.stickyHeader(key = group.key) {
                 ParagraphDateSeparator(
                     date = group.diary.diaryDate,
-                    hazeState = hazeState,
+                    hazeState = headerHazeState,
                 )
             }
 
@@ -156,7 +160,7 @@ fun ParagraphLazyList(
                     }
 
                 ParagraphCard(
-                    modifier = Modifier.hazeSource(hazeState),
+                    modifier = Modifier.hazeSource(headerHazeState),
                     model = model,
                     contentVisible = model.paragraph.privacyType != ParagraphPrivacyType.HIDE_CONTENT.ordinal ||
                             revealedParagraphIds.contains(model.paragraph.paragraphId),

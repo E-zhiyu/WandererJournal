@@ -820,10 +820,12 @@ fun ParagraphScreen(
             }
         }
     ) { innerPadding ->
+        val topBarHeight = innerPadding.calculateTopPadding()
+        // 仅占位内容在顶栏下方居中。列表从屏幕顶部开始布局，让卡片滚入顶栏背后。
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(top = if (isLoading || entries.isEmpty()) topBarHeight else 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -843,6 +845,7 @@ fun ParagraphScreen(
                                 hazeState = paragraphHazeState,
                                 listState = listState,
                                 contentPadding = PaddingValues(
+                                    top = topBarHeight,
                                     // 筛选时右下角会显示跳转面板，底部需要额外避让
                                     bottom = navigationBarsDp + Interval.ListEdgeContentPadding + if (filter.hasFilter) 176.dp else 0.dp
                                 ),
@@ -900,6 +903,7 @@ fun ParagraphScreen(
                             hazeState = paragraphHazeState,
                             listState = listState,
                             contentPadding = PaddingValues(
+                                top = topBarHeight,
                                 bottom = inputBarHeightDp + Interval.ListEdgeContentPadding
                             ),
                             flashParagraphId = flashParagraphId,

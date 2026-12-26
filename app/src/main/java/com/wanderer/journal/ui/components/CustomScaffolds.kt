@@ -333,11 +333,14 @@ fun LazyLargeTopAppBarScaffold(
     }
 }
 
-/** 保留 LazyColumn 对粘性头部的复用和推挤行为，只调整头部的摆放位置。 */
-private class TopBarListScope(
+/**
+ * 列表通过 contentPadding 预留顶栏高度时，让粘性头部停在顶栏下方。
+ * [extraTopPadding] 是顶部内边距中除顶栏高度以外的间距。
+ */
+internal class TopBarListScope(
     private val list: LazyListScope,
     private val state: LazyListState,
-    private val extraTopPadding: Dp,
+    private val extraTopPadding: Dp = 0.dp,
 ) : LazyListScope by list {
     private data class HeaderType(val contentType: Any?)
 
