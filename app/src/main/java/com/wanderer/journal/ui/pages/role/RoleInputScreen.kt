@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -64,6 +63,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.services.RoleService
+import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -74,7 +74,8 @@ import dev.chrisbanes.haze.rememberHazeState
 @Composable
 fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    val vm = viewModel { RoleInputViewModel(roleId, RoleService(context), createSavedStateHandle()) }
+    val vm =
+        viewModel { RoleInputViewModel(roleId, RoleService(context), createSavedStateHandle()) }
     val form = vm.form
     val focus = LocalFocusManager.current
     val isTop = LocalIsTopNavScreen.current
@@ -95,13 +96,15 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
     }
 
     Scaffold(
-        modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier
+            .imePadding()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            RoleTopBar(
-                title = if (roleId == null) R.string.add_role else R.string.modify_role,
+            BlurLargeTopAppBar(
+                title = stringResource(if (roleId == null) R.string.add_role else R.string.modify_role),
                 hazeState = hazeState,
                 scrollBehavior = scrollBehavior,
-                onBack = onNavigateBack,
+                onNavigateBack = onNavigateBack,
             ) {
                 IconButton(
                     enabled = form != null && !vm.saving && !vm.saved,
@@ -138,7 +141,10 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         .hazeSource(hazeState)
                         .verticalScroll(rememberScrollState())
                         .padding(padding)
-                        .padding(horizontal = Interval.SidePadding, vertical = Interval.DefaultPadding),
+                        .padding(
+                            horizontal = Interval.SidePadding,
+                            vertical = Interval.DefaultPadding
+                        ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RoleTextField(
@@ -243,10 +249,12 @@ private fun RoleTextField(
     var touched by rememberSaveable { mutableStateOf(false) }
     val showError = error != null && (submitted || touched)
     OutlinedTextField(
-        modifier = modifier.fillMaxWidth().onFocusChanged {
-            if (focused && !it.isFocused) touched = true
-            focused = it.isFocused
-        },
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged {
+                if (focused && !it.isFocused) touched = true
+                focused = it.isFocused
+            },
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
@@ -259,7 +267,6 @@ private fun RoleTextField(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RelationshipField(
     relationship: RoleRelationship,
@@ -268,7 +275,9 @@ private fun RelationshipField(
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             value = stringResource(relationship.titleRes),
             onValueChange = {},
             readOnly = true,
@@ -351,7 +360,9 @@ private fun AddAliasDialog(form: RoleForm, onDismiss: () -> Unit, onAdd: (String
         text = {
             LaunchedEffect(Unit) { requester.requestFocus() }
             OutlinedTextField(
-                modifier = Modifier.fillMaxWidth().focusRequester(requester),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(requester),
                 value = value,
                 onValueChange = { value = it },
                 label = { Text(stringResource(R.string.role_alias)) },

@@ -5,17 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,19 +18,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -60,7 +49,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,6 +58,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
 import com.wanderer.journal.ui.components.FilledTextField
+import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.StickyHeaderPill
@@ -92,8 +81,7 @@ fun RoleListScreen(
     val result by vm.result.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val hazeState = rememberHazeState()
+    val headerHazeState = rememberHazeState()
     val snackHost = remember { SnackbarHostState() }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
@@ -128,42 +116,53 @@ fun RoleListScreen(
     // 是否显示功能说明对话框
     var showHelp by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        modifier = if (searching) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            RoleTopBar(
-                title = R.string.role,
-                hazeState = hazeState,
-                scrollBehavior = scrollBehavior,
-                onBack = if (searching) ::closeSearch else onNavigateBack,
-                searchField = if (searching) {
-                    {
-                        RoleSearchField(
-                            query = query,
-                            onChange = ::changeQuery,
-                            onSubmit = {
-                                vm.rememberSearch(query.text)
-                                focus.clearFocus()
-                            },
-                        )
-                    }
-                } else null,
-            ) {
-                if (!searching) {
-                    IconButton(onClick = {
-                        searching = true
-                        if (vm.history.isNotEmpty()) listState.requestScrollToItem(0)
-                    }) {
-                        Icon(Icons.Filled.Search, stringResource(R.string.role_search))
-                    }
-                }
+    val groups = result?.groups.orEmpty()
+    val keyword = query.text.trim()
+    val showHistory = searching && keyword.isEmpty() && vm.history.isNotEmpty()
 
-                IconButton(onClick = { showHelp = true }) {
-                    Icon(
-                        painterResource(R.drawable.outline_help_24),
-                        stringResource(R.string.btn_of_explanation),
-                    )
+    LazyLargeTopAppBarScaffold(
+        title = stringResource(R.string.role),
+        onNavigateBack = if (searching) ::closeSearch else onNavigateBack,
+        listState = listState,
+        hasStickyHeaders = true,
+        useDefaultTopPadding = false,
+        bottomContentPadding = 88.dp,
+        isLoading = result == null,
+        isEmpty = groups.isEmpty() && !showHistory && result?.keyword == keyword,
+        emptyContent = {
+            Text(
+                text = stringResource(
+                    if (keyword.isEmpty()) R.string.no_role else R.string.role_search_no_result
+                ),
+                modifier = Modifier.align(Alignment.Center),
+            )
+        },
+        searchField = if (searching) {
+            {
+                RoleSearchField(
+                    query = query,
+                    onChange = ::changeQuery,
+                    onSubmit = {
+                        vm.rememberSearch(query.text)
+                        focus.clearFocus()
+                    },
+                )
+            }
+        } else null,
+        actions = {
+            if (!searching) {
+                IconButton(onClick = {
+                    searching = true
+                    if (vm.history.isNotEmpty()) listState.requestScrollToItem(0)
+                }) {
+                    Icon(Icons.Filled.Search, stringResource(R.string.role_search))
                 }
+            }
+            IconButton(onClick = { showHelp = true }) {
+                Icon(
+                    painterResource(R.drawable.outline_help_24),
+                    stringResource(R.string.btn_of_explanation),
+                )
             }
         },
         floatingActionButton = {
@@ -171,69 +170,35 @@ fun RoleListScreen(
                 Icon(Icons.Filled.Add, stringResource(R.string.add_role))
             }
         },
-        snackbarHost = { SnackbarHost(snackHost) },
-    ) { padding ->
-        // 将顶栏高度留在列表外，确保 stickyHeader 始终停在顶栏正下方。
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = padding.calculateStartPadding(LayoutDirection.Ltr),
-                    end = padding.calculateEndPadding(LayoutDirection.Ltr),
-                    top = padding.calculateTopPadding()
+        snackHostState = { SnackbarHost(snackHost) },
+    ) {
+        if (showHistory) {
+            item(key = "history") {
+                SearchHistory(
+                    history = vm.history,
+                    onSelect = {
+                        changeQuery(TextFieldValue(it, TextRange(it.length)))
+                        vm.rememberSearch(it)
+                        focus.clearFocus()
+                    },
+                    onRemove = vm::removeSearch,
+                    onClear = vm::clearHistory,
                 )
-                .consumeWindowInsets(padding)
-                .imePadding(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val data = result
-            val showHistory = searching && query.text.isBlank() && vm.history.isNotEmpty()
-            if (data == null) {
-                CircularProgressIndicator()
-            } else if (data.groups.isEmpty() && !showHistory) {
-                if (data.keyword == query.text.trim()) {
-                    Text(stringResource(if (data.keyword.isEmpty()) R.string.no_role else R.string.role_search_no_result))
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = Interval.SidePadding),
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = 88.dp),
-                ) {
-                    if (showHistory) {
-                        item(key = "history") {
-                            SearchHistory(
-                                history = vm.history,
-                                onSelect = {
-                                    changeQuery(TextFieldValue(it, TextRange(it.length)))
-                                    vm.rememberSearch(it)
-                                    focus.clearFocus()
-                                },
-                                onRemove = vm::removeSearch,
-                                onClear = vm::clearHistory,
-                            )
-                        }
-                    }
-                    data.groups.forEach { [relationship, roles] ->
-                        stickyHeader(key = relationship.name) {
-                            StickyHeaderPill(stringResource(relationship.titleRes), hazeState)
-                        }
-                        itemsIndexed(
-                            roles,
-                            key = { _, model -> model.role.roleId }) { index, model ->
-                            RoleCard(
-                                model = model,
-                                first = index == 0,
-                                last = index == roles.lastIndex,
-                                modifier = Modifier.hazeSource(hazeState),
-                                onEdit = { openRole(model.role.roleId) },
-                                onDelete = { pendingDelete = model.role },
-                            )
-                        }
-                    }
-                }
+            }
+        }
+        groups.forEach { [relationship, roles] ->
+            stickyHeader(key = relationship.name) {
+                StickyHeaderPill(stringResource(relationship.titleRes), headerHazeState)
+            }
+            itemsIndexed(roles, key = { _, model -> model.role.roleId }) { index, model ->
+                RoleCard(
+                    model = model,
+                    first = index == 0,
+                    last = index == roles.lastIndex,
+                    modifier = Modifier.hazeSource(headerHazeState),
+                    onEdit = { openRole(model.role.roleId) },
+                    onDelete = { pendingDelete = model.role },
+                )
             }
         }
     }
@@ -311,7 +276,10 @@ private fun SearchHistory(
         )
         TextButton(onClick = onClear) { Text(stringResource(R.string.clear_search_history)) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         history.forEach { keyword ->
             InputChip(
                 selected = false,
