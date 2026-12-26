@@ -148,7 +148,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                 ) {
                     RoleTextField(
                         value = form.name,
-                        onChange = { vm.update(form.copy(name = it)) },
+                        onChange = { vm.updateForm(form.copy(name = it)) },
                         label = R.string.name,
                         hint = R.string.role_name_helper,
                         error = form.nameError,
@@ -157,7 +157,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                     )
                     RoleTextField(
                         value = form.displayName,
-                        onChange = { vm.update(form.copy(displayName = it)) },
+                        onChange = { vm.updateForm(form.copy(displayName = it)) },
                         label = R.string.display_name,
                         hint = R.string.role_display_name_helper,
                         error = form.displayNameError,
@@ -166,20 +166,20 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                     )
                     RoleTextField(
                         value = form.identity,
-                        onChange = { vm.update(form.copy(identity = it)) },
+                        onChange = { vm.updateForm(form.copy(identity = it)) },
                         label = R.string.identity,
                         hint = R.string.role_identity_helper,
                     )
                     RoleTextField(
                         value = form.impression,
-                        onChange = { vm.update(form.copy(impression = it)) },
+                        onChange = { vm.updateForm(form.copy(impression = it)) },
                         label = R.string.impression,
                         hint = R.string.role_impression_helper,
                         singleLine = false,
                     )
                     RelationshipField(
                         relationship = form.relationship,
-                        onSelect = { vm.update(form.copy(relationship = it)) },
+                        onSelect = { vm.updateForm(form.copy(relationship = it)) },
                     )
                     AliasEditor(
                         aliases = form.aliases,
@@ -187,7 +187,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                             focus.clearFocus()
                             addingAlias = true
                         },
-                        onRemove = { vm.update(form.copy(aliases = form.aliases - it)) },
+                        onRemove = { vm.updateForm(form.copy(aliases = form.aliases - it)) },
                     )
                 }
             }
@@ -202,7 +202,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
             helpText = stringResource(R.string.role_alias_hint),
             errorMessage = { input -> form.aliasError(input)?.let { stringResource(it) } },
             onConfirm = { alias ->
-                vm.update(form.copy(aliases = form.aliases + alias.trim()))
+                vm.updateForm(form.copy(aliases = form.aliases + alias.trim()))
             },
             onDismiss = { addingAlias = false },
         )

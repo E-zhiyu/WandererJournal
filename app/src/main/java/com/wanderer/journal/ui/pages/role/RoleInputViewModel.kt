@@ -90,12 +90,12 @@ internal class RoleInputViewModel(
     init {
         if (form == null) {
             if (roleId == null) {
-                update(RoleForm())
+                updateForm(RoleForm())
             } else {
                 viewModelScope.launch {
                     try {
                         val model = service.load(roleId)
-                        if (model == null) missing = true else update(RoleForm(model))
+                        if (model == null) missing = true else updateForm(RoleForm(model))
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -106,7 +106,12 @@ internal class RoleInputViewModel(
         }
     }
 
-    fun update(value: RoleForm) {
+    /**
+     * 更新表单数据
+     *
+     * @param value 新表单数据
+     */
+    fun updateForm(value: RoleForm) {
         if (saving || saved) return
         form = value
         savedState["form"] = value
