@@ -32,6 +32,8 @@ import com.wanderer.journal.ui.navigation.back.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.back.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
+import com.wanderer.journal.ui.pages.life_note.LifeNoteInputScreen
+import com.wanderer.journal.ui.pages.life_note.LifeNoteListScreen
 import com.wanderer.journal.ui.pages.main.MainTabs
 import com.wanderer.journal.ui.pages.main.settings.sub.AboutScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.DataManageScreen
@@ -178,10 +180,25 @@ private fun rememberScreenEntries(
                 )
             }
 
+            // 人生笔记列表
+            entry<ScreenNavKey.LifeNoteList> {
+                LifeNoteListScreen(
+                    onNavigateBack = onNavigateBack,
+                    onOpenLifeNote = { onNavigate(ScreenNavKey.LifeNoteInput(it)) }
+                )
+            }
+
+            // 人生笔记输入
+            entry<ScreenNavKey.LifeNoteInput> { route ->
+                LifeNoteInputScreen(lifeNoteId = route.lifeNoteId, onNavigateBack = onNavigateBack)
+            }
+
+            // 角色列表
             entry<ScreenNavKey.RoleList> {
                 RoleListScreen(onNavigateBack = onNavigateBack, onOpenRole = openRole)
             }
 
+            // 角色输入
             entry<ScreenNavKey.RoleInput> { route ->
                 RoleInputScreen(roleId = route.roleId, onNavigateBack = onNavigateBack)
             }
