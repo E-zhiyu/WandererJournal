@@ -35,8 +35,6 @@ internal class RoleListViewModel(context: Context) : ViewModel() {
     private val service = RoleService(appContext)
     private val keyword = MutableStateFlow("")
 
-    var history by mutableStateOf<List<String>>(emptyList())
-        private set
     var error by mutableStateOf<String?>(null)
         private set
     var deleted by mutableStateOf(false)

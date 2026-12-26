@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.main.home
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -8,6 +9,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.db.services.DiaryService
+import com.wanderer.journal.data.save.db.services.ParagraphService
+import com.wanderer.journal.data.save.db.services.RoleService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,18 +36,21 @@ data class HomeUiState(
     val errorMessage: String? = null,
 )
 
-class HomeViewModel(
-    db: DiaryDb
-) : ViewModel() {
+class HomeViewModel(context: Context) : ViewModel() {
+    private val db = DiaryDb.getInstance(context)
+    private val diaryService = DiaryService(context, db)
+    private val paragraphService = ParagraphService(context, db)
+    private val roleService = RoleService(context)
+
     // 唯一可变的状态源：只放"业务数据 + 提示文本 + 错误"
     private val _tips = MutableStateFlow("")
 
-    // 6 个 DAO 的 Flow，直接 combine
-    private val startDateFlow = db.diaryDao().getEarliestDiaryDateFlow()
-    private val diaryCountFlow = db.diaryDao().getDiaryCountFlow()
-    private val paragraphCountFlow = db.paragraphDao().getParagraphCountFlow()
+    // 首页日期与各项计数随数据库变化自动更新
+    private val startDateFlow = diaryService.earliestDate()
+    private val diaryCountFlow = diaryService.count()
+    private val paragraphCountFlow = paragraphService.count()
     private val emotionCountFlow = db.emotionTagDao().getEmotionTagCountFlow()
-    private val roleCountFlow = db.roleDao().getRoleCountFlow()
+    private val roleCountFlow = roleService.count()
     private val lifeNoteCountFlow = db.lifeNoteDao().getLifeNoteCountFlow()
 
     private data class Counts(
@@ -118,10 +125,10 @@ class HomeViewModel(
 
 @Composable
 fun homeViewModel(): HomeViewModel {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     return viewModel(
         factory = viewModelFactory {
-            initializer { HomeViewModel(DiaryDb.getInstance(context)) }
+            initializer { HomeViewModel(context) }
         }
     )
 }

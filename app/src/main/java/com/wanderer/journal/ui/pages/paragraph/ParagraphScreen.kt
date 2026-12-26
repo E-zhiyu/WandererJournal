@@ -96,6 +96,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
+import com.wanderer.journal.auxiliary.classes.ParagraphFilter
+import com.wanderer.journal.auxiliary.classes.ParagraphLocationMode
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
@@ -122,6 +125,7 @@ import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.BlurTopBar
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
+import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
@@ -790,8 +794,7 @@ fun ParagraphScreen(
                                     paragraphId = inputState.modifyingTargetId,
                                     content = content,
                                     attachment = inputState.attachment,
-                                    context = context
-                                )
+                                ) ?: return@launch
                                 // 等列表刷新后滚动到该段落并高亮
                                 pendingScrollParagraphId = id
 
@@ -974,6 +977,10 @@ fun ParagraphScreen(
         )
     }
 
+    paragraphViewModel.error?.let {
+        ExceptionDialog(onDismiss = paragraphViewModel::dismissError, message = it)
+    }
+
     // 段落删除对话框
     if (showDeleteDialog) {
         MessageDialog(
@@ -981,12 +988,13 @@ fun ParagraphScreen(
             title = stringResource(R.string.delete_paragraph),
             message = stringResource(R.string.delete_paragraph_dialog_message),
             onConfirm = {
-                paragraphViewModel.deleteParagraph(
-                    ids = selectedIds.toSet(),  // 复制一份，防止被后续的 clear 清空
-                    context = context
-                )
-                selectedIds.clear()
-                snackMessage = deleteMessage
+                val ids = selectedIds.toSet()
+                scope.launch {
+                    if (paragraphViewModel.deleteParagraph(ids)) {
+                        selectedIds.removeAll(ids)
+                        snackMessage = deleteMessage
+                    }
+                }
             }
         )
     }

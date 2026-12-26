@@ -1,8 +1,5 @@
 package com.wanderer.journal.data.save.db.daos
 
-import android.content.ContentResolver
-import android.content.Context
-import androidx.core.net.toUri
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -12,20 +9,14 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
-import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
-import com.wanderer.journal.helpers.file.copyFile
-import com.wanderer.journal.helpers.file.deleteFile
-import com.wanderer.journal.ui.pages.paragraph.ParagraphAttachment
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 @Dao
 interface ParagraphDao {
@@ -68,40 +59,21 @@ interface ParagraphDao {
         WHERE d.diaryDate >= :start AND d.diaryDate < :end
         """
     )
-    fun getParagraphCountByDateRange(start: LocalDate, end: LocalDate): Int
+    suspend fun getParagraphCountByDateRange(start: LocalDate, end: LocalDate): Int
 
     /**
      * 使用 RawQuery 动态计算匹配搜索的段落位置。
      *
      * @param query 支持响应式更新的 SupportSQLiteQuery
-     * @return 包含所有匹配位置的列表，支持 Flowable 响应式
+     * @return 按段落显示顺序排列的匹配编号，关联数据发生变化时自动更新
      */
-    @RawQuery(observedEntities = [ParagraphEntity::class, DiaryEntity::class])
-    fun getSearchMatchedParagraphIdsRawFlow(query: SupportSQLiteQuery): Flow<List<Long>>
-
-    /**
-     * 获取某段时间的平均日记长度。
-     *
-     * @param start 起始时间（包含）
-     * @param end 结束时间（不包含）
-     * @return 该时间段内的平均日记长度
-     */
-    @Query(
-        """
-        SELECT COALESCE(AVG(length), 0) FROM (
-        SELECT TOTAL(LENGTH(p.content)) AS length
-        FROM paragraphs AS p
-        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
-        WHERE d.diaryDate + COALESCE(p.createTime, 0) >= :start
-          AND d.diaryDate + COALESCE(p.createTime, 0) < :end
-        GROUP BY p.parentDiaryId
-        )
-        """
+    @RawQuery(
+        observedEntities = [
+            ParagraphEntity::class, DiaryEntity::class, EmotionParagraphRefEntity::class,
+            MediaEntity::class, LocationEntity::class,
+        ]
     )
-    fun getAverageDiaryLengthFlow(
-        start: LocalDateTime,
-        end: LocalDateTime,
-    ): Flow<Int>
+    fun getSearchMatchedParagraphIdsRawFlow(query: SupportSQLiteQuery): Flow<List<Long>>
 
     /**
      * 插入一条日记段落。
@@ -109,157 +81,8 @@ interface ParagraphDao {
      * @param paragraph 日记段落实例
      * @return 插入的日记段落自动分配的编号
      */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert
     fun insertParagraph(paragraph: ParagraphEntity): Long
-
-    /**
-     * 添加段落
-     *
-     * @param content 段落文本内容
-     * @param attachment 段落附属数据
-     * @param context 上下文
-     */
-    @Transaction
-    suspend fun addParagraph(
-        content: String,
-        attachment: ParagraphAttachment,
-        context: Context,
-        diaryDao: DiaryDao,
-        mediaDao: MediaDao,
-        emotionTagDao: EmotionTagDao
-    ): Long {
-        // 获取日记编号
-        val diaryId = diaryDao.getDiaryIdByDate(attachment.date)
-            ?: diaryDao.insertDiary(DiaryEntity(diaryDate = attachment.date))
-
-        // 写入段落内容
-        val paragraphEntity = ParagraphEntity(
-            parentDiaryId = diaryId,
-            content = content.trim(),
-            createTime = attachment.time ?: LocalTime.now(),
-            privacyType = attachment.privacyType
-        )
-        val paragraphId = insertParagraph(paragraphEntity)
-
-        // 写入情绪标签数据
-        val emotionRefList = attachment.emotions.map { (key, value) ->
-            EmotionParagraphRefEntity(paragraphId, key, value)
-        }
-        emotionTagDao.insertEmotionTagRef(emotionRefList)
-
-        // 添加位置信息
-        attachment.location?.let {
-            insertLocation(
-                LocationEntity(
-                    paragraphId = paragraphId,
-                    latitude = it.second.latitude,
-                    longitude = it.second.longitude,
-                    altitude = if (it.second.hasAltitude()) it.second.altitude else null,
-                    isFineLocation = it.first,
-                    provider = it.second.provider
-                )
-            )
-        }
-
-        // 复制文件到私有目录
-        val copiedUris = attachment.mediaUris
-            .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
-            .mapNotNull { copyFile(context, it, DirectoryPaths.MEDIA.getDir(context))?.toUri() }
-
-        // 添加媒体与段落的映射
-        val mediaList = copiedUris.map {
-            MediaEntity(fileUri = it, parentParagraphId = paragraphId)
-        }
-        mediaDao.insertMedia(mediaList)
-
-        return paragraphId
-    }
-
-    /**
-     * 修改段落
-     *
-     * @param paragraphId 修改的段落编号
-     * @param content 段落文本内容
-     * @param attachment 段落附属数据
-     * @param context 上下文
-     */
-    @Transaction
-    suspend fun modifyParagraph(
-        paragraphId: Long,
-        content: String,
-        attachment: ParagraphAttachment,
-        context: Context,
-        diaryDao: DiaryDao,
-        mediaDao: MediaDao,
-        emotionTagDao: EmotionTagDao
-    ) {
-        // 获取日记编号
-        val diaryId = diaryDao.getDiaryIdByDate(attachment.date)
-            ?: diaryDao.insertDiary(DiaryEntity(diaryDate = attachment.date))
-
-        // 写入段落数据
-        val paragraphEntity = ParagraphEntity(
-            paragraphId = paragraphId,
-            parentDiaryId = diaryId,
-            content = content.trim(),
-            createTime = attachment.time ?: LocalTime.now(),
-            privacyType = attachment.privacyType
-        )
-        updateParagraph(paragraphEntity)
-
-        // 写入情绪标签
-        emotionTagDao.deleteEmotionTagRefByParagraphId(paragraphId)
-        val emotionRefList = attachment.emotions.map { (key, value) ->
-            EmotionParagraphRefEntity(paragraphId, key, value)
-        }
-        emotionTagDao.insertEmotionTagRef(emotionRefList)
-
-        // 写入位置信息
-        deleteLocationByParagraphId(paragraphId)
-        attachment.location?.let {
-            insertLocation(
-                LocationEntity(
-                    paragraphId = paragraphId,
-                    latitude = it.second.latitude,
-                    longitude = it.second.longitude,
-                    altitude = if (it.second.hasAltitude()) it.second.altitude else null,
-                    isFineLocation = it.first,
-                    provider = it.second.provider
-                )
-            )
-        }
-
-        // 获取已有的媒体，计算出需要删除的媒体 Uri
-        val existedMediaUris = getMediaByParagraphId(paragraphId)
-        val deleteMedias = existedMediaUris
-            .filter { !attachment.mediaUris.contains(it.fileUri) }
-
-        // 将 content 类型的 Uri 复制到私有目录
-        val copiedUris = attachment.mediaUris
-            .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
-            .mapNotNull { copyFile(context, it, DirectoryPaths.MEDIA.getDir(context))?.toUri() }
-
-        // 写入媒体信息
-        mediaDao.deleteMediaById(deleteMedias.map { it.mediaId })
-        val newMediaList = copiedUris.map {
-            MediaEntity(fileUri = it, parentParagraphId = paragraphId)
-        }
-        mediaDao.insertMedia(newMediaList)
-
-        // 删除未关联的媒体文件
-        for ([_, fileUri] in deleteMedias) {
-            deleteFile(fileUri, context)
-        }
-    }
-
-    /**
-     * 获取指定日记的日期。
-     *
-     * @param diaryId 日记 ID
-     * @return 该日记的日期；日记不存在时返回 null
-     */
-    @Query("SELECT diaryDate FROM diaries WHERE diaryId = :diaryId")
-    fun getDiaryDateByDiaryId(diaryId: Long): LocalDate?
 
     /**
      * 获取指定段落所属日记的日期。
@@ -285,12 +108,12 @@ interface ParagraphDao {
     fun insertLocation(location: LocationEntity)
 
     /**
-     * 单线程更新段落。
+     * 更新段落，返回受影响的行数。
      *
      * @param paragraph 更新后的段落实体
      */
     @Update
-    fun updateParagraph(paragraph: ParagraphEntity)
+    fun updateParagraph(paragraph: ParagraphEntity): Int
 
     /**
      * 通过段落编号获取媒体文件数据。

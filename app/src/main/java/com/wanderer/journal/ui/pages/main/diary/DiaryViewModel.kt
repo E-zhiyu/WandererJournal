@@ -1,18 +1,23 @@
 package com.wanderer.journal.ui.pages.main.diary
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
-import com.wanderer.journal.helpers.file.deleteFile
-import kotlinx.coroutines.Dispatchers
+import com.wanderer.journal.data.save.db.services.DiaryDateChange
+import com.wanderer.journal.data.save.db.services.DiaryService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +29,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 sealed interface DiaryUiEvent {
-    data class Toast(val message: String) : DiaryUiEvent
+    data class Toast(@StringRes val message: Int) : DiaryUiEvent
     data class Error(val throwable: Throwable) : DiaryUiEvent
 }
 
@@ -36,12 +41,10 @@ data class DiaryUiState(
 
 class DiaryViewModel(context: Context) : ViewModel() {
 
-    private val db = DiaryDb.getInstance(context)
+    private val service = DiaryService(context)
 
     // 1) 日记列表：DB → Flow，自动刷新
-    private val diariesFlow = db.diaryDao().getAllDiariesFlow()
-
-    val uiState: StateFlow<DiaryUiState> = diariesFlow
+    val uiState: StateFlow<DiaryUiState> = service.diaries()
         .map { list -> DiaryUiState(list, list.isEmpty(), isLoading = false) }
         .catch { emit(DiaryUiState(isLoading = false)) }
         .stateIn(
@@ -58,86 +61,63 @@ class DiaryViewModel(context: Context) : ViewModel() {
         _events.value = null
     }
 
-    /**
-     * 删除日记
-     * @param diary 需要删除的日记
-     */
-    fun deleteDiary(diary: DiaryEntity, context: Context) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val db = DiaryDb.getInstance(context)
-                val diaryDao = db.diaryDao()
-                val mediaDao = db.mediaDao()
+    internal var dateConflict by mutableStateOf<DiaryDateChange.Conflict?>(null)
+        private set
 
-                // 删除媒体文件
-                val mediaUriList = mediaDao.getMediaUriByDiaryId(diary.diaryId)
-                for (uri in mediaUriList) {
-                    deleteFile(uri, context)
-                }
+    fun deleteDiary(diary: DiaryEntity) = launchWrite {
+        service.delete(diary)
+        _events.value = DiaryUiEvent.Toast(R.string.diary_deleted)
+    }
 
-                // 删除数据库中的记录
-                diaryDao.deleteDiary(diary)
-                _events.value = DiaryUiEvent.Toast("日记删除成功")
-            } catch (e: Exception) {
-                _events.value = DiaryUiEvent.Error(e)
-            }
+    fun updateDiaryDate(diary: DiaryEntity, targetDate: LocalDate) = launchWrite {
+        when (val result = service.changeDate(diary, targetDate)) {
+            DiaryDateChange.Changed -> _events.value = DiaryUiEvent.Toast(R.string.diary_date_changed)
+            DiaryDateChange.Unchanged -> Unit
+            DiaryDateChange.Stale -> _events.value = DiaryUiEvent.Toast(R.string.diary_date_stale)
+            is DiaryDateChange.Conflict -> dateConflict = result
         }
     }
 
-    /**
-     * 更新日记日期
-     * @param diary 需要更新日期的日记
-     * @param targetDate 更新后的日期
-     */
-    fun updateDiaryDate(diary: DiaryEntity, targetDate: LocalDate) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                db.diaryDao().modifyDiaryDate(diary.diaryId, targetDate)
-                _events.value = DiaryUiEvent.Toast("日期更新完毕")
-            } catch (e: Exception) {
-                _events.value = DiaryUiEvent.Error(e)
-            }
+    fun dismissDateConflict() {
+        dateConflict = null
+    }
+
+    fun confirmDateMerge() {
+        val conflict = dateConflict ?: return
+        dateConflict = null
+        launchWrite {
+            val message = if (service.merge(conflict)) R.string.diary_merged else R.string.diary_date_stale
+            _events.value = DiaryUiEvent.Toast(message)
         }
     }
 
-    /**
-     * 目标日期在列表中的位置
-     * @param targetDate 目标日期
-     * @param onResult 查询成功的回调，包含查询到的下标、总个数和目标日记的编号
-     */
-    fun findScrollTargetPosition(targetDate: LocalDate, onResult: (Int, Int, Long) -> Unit) {
+    private fun launchWrite(action: suspend () -> Unit) {
         viewModelScope.launch {
-            diariesFlow.collect { modelList ->
-                var position = 0
-                for (model in modelList) {
-                    if (!model.diary.diaryDate.isAfter(targetDate)) {
-                        break
-                    }
-                    position++
-                }
-
-                val message: String
-                if (position >= modelList.size) {
-                    message = "已跳转至最早的日期"
-                } else if (position == 0) {
-                    message = "已跳转至最晚的日期"
-                } else {
-                    val exact = modelList.getOrNull(position)?.diary?.diaryDate
-                    message = if (exact != null && !exact.isEqual(targetDate)) {
-                        "当天无日记，已跳转至相邻日期"
-                    } else {
-                        "已跳转至目标日期"
-                    }
-                }
-
-                _events.value = DiaryUiEvent.Toast(message)
-                onResult(
-                    position.coerceIn(0, modelList.lastIndex),
-                    modelList.size,
-                    modelList[position].diary.diaryId
-                )
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.value = DiaryUiEvent.Error(e)
             }
         }
+    }
+
+    /** 在界面当前显示的列表中定位，避免每次跳转都新增一个长期订阅。 */
+    fun findScrollTargetPosition(targetDate: LocalDate, onResult: (Int, Int, Long) -> Unit) {
+        val diaries = uiState.value.diaries
+        if (diaries.isEmpty()) return
+        val index = diaries.indexOfFirst { !it.diary.diaryDate.isAfter(targetDate) }
+        val position = if (index < 0) diaries.lastIndex else index
+        val target = diaries[position].diary
+        val message = when {
+            index < 0 -> R.string.diary_jump_earliest
+            index == 0 -> R.string.diary_jump_latest
+            target.diaryDate != targetDate -> R.string.diary_jump_nearest
+            else -> R.string.diary_jump_target
+        }
+        _events.value = DiaryUiEvent.Toast(message)
+        onResult(position, diaries.size, target.diaryId)
     }
 }
 

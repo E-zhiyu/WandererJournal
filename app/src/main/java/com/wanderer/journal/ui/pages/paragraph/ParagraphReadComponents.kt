@@ -71,6 +71,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.FilledTextField

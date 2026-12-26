@@ -2,37 +2,39 @@ package com.wanderer.journal.ui.pages.paragraph
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.sqlite.db.SimpleSQLiteQuery
+import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
+import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
-import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.data.save.db.daos.escapeForLike
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
-import com.wanderer.journal.helpers.file.deleteFile
+import com.wanderer.journal.data.save.db.services.ParagraphService
+import com.wanderer.journal.data.save.db.services.RoleService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -64,10 +66,10 @@ data class RoleSearchResult(
  * 把数据库中的段落（含情绪标签、媒体、位置）、情绪标签表、角色表映射为界面模型，
  * 并通过 [StateFlow] 暴露给 Compose。数据表发生变化时 Room 会重新发射，
  * 因此新增、修改、删除段落之后列表会自动刷新。
- *
- * @param db 数据库实例
  */
-class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
+class ParagraphViewModel(context: Context) : ViewModel() {
+    private val service = ParagraphService(context)
+    private val roleService = RoleService(context)
     private val _paragraphFilter = MutableStateFlow(ParagraphFilter())   // 段落过滤器
     val filter = _paragraphFilter.asStateFlow()
 
@@ -78,7 +80,9 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val paragraphs: StateFlow<List<ParagraphUnionModel>?> = _paragraphFilter
-        .flatMapLatest { db.paragraphDao().getAllParagraphFlow(it.showHiddenParagraph) }
+        .map { it.showHiddenParagraph }
+        .distinctUntilChanged()
+        .flatMapLatest { service.paragraphs(it) }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -91,7 +95,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val filterMatchedParagraphIds: StateFlow<List<Long>> = _paragraphFilter
-        .flatMapLatest { getFilterMatchedParagraphIdsFlow(it, db) }
+        .flatMapLatest { service.matchedIds(it) }
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -100,7 +104,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 全量情绪标签，供筛选对话框与段落附属数据对话框使用 */
-    val emotionTags: StateFlow<List<ParagraphEmotion>> = db.emotionTagDao().getEmotionTagFlow()
+    val emotionTags: StateFlow<List<ParagraphEmotion>> = service.emotionTags()
         .map { tags -> tags.map { ParagraphEmotion(emotionId = it.emotionId, name = it.name) } }
         .flowOn(Dispatchers.Default)
         .stateIn(
@@ -110,8 +114,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 常用角色（按最近使用时间排序），用于角色选择对话框的顶部快捷区 */
-    val commonRoles: StateFlow<List<RoleEntity>> = db.roleDao()
-        .getCommonRoleFlow(COMMON_ROLE_COUNT)
+    val commonRoles: StateFlow<List<RoleEntity>> = roleService.commonRoles(COMMON_ROLE_COUNT)
         .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
@@ -120,8 +123,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         )
 
     /** 按关系远近分组后的角色，用于角色选择对话框的分页 */
-    val roleGroups: StateFlow<Map<RoleRelationship, List<RoleEntity>>> = db.roleDao()
-        .getAllRoleFlow()
+    val roleGroups: StateFlow<Map<RoleRelationship, List<RoleEntity>>> = roleService.allRoles()
         .map { roles -> roles.groupByRelationship { it.relationship } }
         .flowOn(Dispatchers.Default)
         .stateIn(
@@ -151,7 +153,7 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
                     emit(RoleSearchResult())
                 } else {
                     emitAll(
-                        db.roleDao().searchRoleByName(safeKeyword.escapeForLike())
+                        roleService.searchByName(safeKeyword)
                             .map { roles -> RoleSearchResult(keyword = safeKeyword, roles = roles) }
                     )
                 }
@@ -184,73 +186,35 @@ class ParagraphViewModel(private val db: DiaryDb) : ViewModel() {
         _roleSearchKeyword.value = keyword
     }
 
-    /**
-     * 删除段落
-     *
-     * @param ids 需要删除的段落的显示模型
-     * @param context 上下文
-     */
-    fun deleteParagraph(ids: Set<Long>, context: Context) {
-        viewModelScope.launch(Dispatchers.IO) {
-            // 获取所有需要删除的媒体 Uri
-            val mediaUris = db.mediaDao().getMediaUriByParagraphId(ids)
+    var error by mutableStateOf<String?>(null)
+        private set
 
-            // 删除数据库记录
-            db.paragraphDao().deleteParagraphById(ids)
-
-            // 删除媒体文件
-            for (fileUri in mediaUris) {
-                deleteFile(uri = fileUri, context = context)
-            }
-        }
+    fun dismissError() {
+        error = null
     }
 
-    /**
-     * 发送段落
-     *
-     * @param paragraphId 要修改的段落的编号，为 `null` 时添加段落，否则修改其所指的段落
-     * @param content 段落文本内容
-     * @param attachment 段落附属数据
-     * @param context 上下文
-     */
+    suspend fun deleteParagraph(ids: Set<Long>): Boolean =
+        write { service.delete(ids) } != null
+
+    /** 新增或修改成功后返回段落编号，失败时保留界面上的草稿。 */
     suspend fun sendParagraph(
         paragraphId: Long?,
         content: String,
         attachment: ParagraphAttachment,
-        context: Context
-    ): Long = withContext(Dispatchers.IO) {
-        if (paragraphId != null) {
-            db.paragraphDao().modifyParagraph(
-                paragraphId = paragraphId,
-                content = content,
-                attachment = attachment,
-                context = context,
-                diaryDao = db.diaryDao(),
-                mediaDao = db.mediaDao(),
-                emotionTagDao = db.emotionTagDao()
-            )
-            paragraphId
-        } else {
-            db.paragraphDao().addParagraph(
-                content = content,
-                attachment = attachment,
-                context = context,
-                diaryDao = db.diaryDao(),
-                mediaDao = db.mediaDao(),
-                emotionTagDao = db.emotionTagDao()
-            )
-        }
+    ): Long? = write { service.save(paragraphId, content, attachment) }
+
+    private suspend fun <T : Any> write(action: suspend () -> T): T? = try {
+        action()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        error = e.stackTraceToString()
+        null
     }
 
-    /**
-     * 角色使用后的回调，用于添加角色使用次数并设置最近使用时间
-     *
-     * @param id 使用的角色的编号
-     */
+    /** 插入角色引用时更新使用次数和最近使用时间。 */
     fun onRoleUsed(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.roleDao().updateRoleUseData(id)
-        }
+        viewModelScope.launch { write { roleService.markUsed(id) } }
     }
 }
 
@@ -263,98 +227,8 @@ fun paragraphViewModel(): ParagraphViewModel {
     return viewModel(
         factory = viewModelFactory {
             initializer {
-                ParagraphViewModel(DiaryDb.getInstance(context))
+                ParagraphViewModel(context)
             }
         }
     )
-}
-
-/**
- * 获取匹配搜索的段落的编号
- *
- * @param filter 段落过滤条件
- * @param db     数据库实例
- * @return 包含所有匹配搜索的段落编号列表的 [Flow]
- */
-private suspend fun getFilterMatchedParagraphIdsFlow(
-    filter: ParagraphFilter,
-    db: DiaryDb,
-): Flow<List<Long>> = withContext(Dispatchers.IO) {
-    if (!filter.hasFilter) return@withContext emptyFlow()
-
-    val paragraphDao = db.paragraphDao()
-    val sql = StringBuilder("SELECT p.paragraphId FROM paragraphs p WHERE 1=1 ")
-
-    if (!filter.showHiddenParagraph) {
-        sql.append(" AND p.privacyType != 2 ")
-    }
-
-    /**
-     * 获取搜索参数
-     *
-     * @param keywordList      搜索关键词列表
-     * @param emotionWhiteList 情绪标签白名单（k：标签编号；v：要求的等级范围，闭区间 `first..last`）
-     * @param sql              SQL 语句构建器
-     * @param isAndMode        多词搜索模式是否为“与”模式
-     * @return 匹配 SQL 中参数通配符的参数列表
-     */
-    fun getSearchArgs(
-        keywordList: List<String>,
-        emotionWhiteList: Map<Long, IntRange>?,
-        sql: StringBuilder,
-        isAndMode: Boolean,
-    ): List<Any> {
-        val args = mutableListOf<Any>()
-
-        // 动态拼接多词内容过滤 (LIKE 方案)
-        if (keywordList.isNotEmpty()) {
-            sql.append(" AND (")
-            val joiner = if (isAndMode) " AND " else " OR "
-
-            keywordList.forEachIndexed { index, keyword ->
-                // 转义处理，防止用户输入 % 或 _ 导致逻辑崩溃
-                val safeKeyword = keyword.escapeForLike()
-
-                sql.append(" content LIKE ? ESCAPE '/'")
-                args.add("%$safeKeyword%")
-
-                if (index < keywordList.size - 1) {
-                    sql.append(joiner)
-                }
-            }
-
-            sql.append(")")
-        }
-
-        // 动态拼接情绪标签过滤：等级落在闭区间 [下限, 上限] 内才算命中
-        val useEmotionFilter = !emotionWhiteList.isNullOrEmpty()
-        if (useEmotionFilter) {
-            sql.append(" AND EXISTS (SELECT 1 FROM emotionParagraphCrossRef ref WHERE ref.paragraphId = p.paragraphId AND (")
-            emotionWhiteList.entries.forEachIndexed { index, entry ->
-                sql.append("(ref.emotionId = ? AND ref.degree BETWEEN ? AND ?)")
-                args.add(entry.key)                  // emotionId
-                args.add(entry.value.first)          // 等级下限
-                args.add(entry.value.last)           // 等级上限
-                if (index < emotionWhiteList.size - 1) sql.append(" OR ")
-            }
-            sql.append("))")
-        }
-
-        return args
-    }
-
-    val args = getSearchArgs(filter.keywords, filter.emotionWhiteList, sql, filter.andMode)
-
-    // 媒体
-    if (filter.mediaRequired) {
-        sql.append(" AND p.paragraphId IN (SELECT parentParagraphId FROM medias)")
-    }
-
-    // 位置
-    if (filter.locationRequired) {
-        sql.append(" AND p.paragraphId IN (SELECT paragraphId FROM locations)")
-    }
-
-    val rawQuery = SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
-    return@withContext paragraphDao.getSearchMatchedParagraphIdsRawFlow(rawQuery)
 }

@@ -166,20 +166,32 @@ suspend fun copyFile(
         fileName = "copied_media_${System.currentTimeMillis()}.jpg"
     }
 
-    val targetFile = File(targetDir, fileName)
-
-    context.contentResolver.openInputStream(uri)?.use { inputStream ->
-        FileOutputStream(targetFile).use { outputStream ->
-            val buf = buffer ?: ByteArray(1024 * 32)
-            var bytesRead: Int
-            while (inputStream.read(buf).also { bytesRead = it } != -1) {
-                outputStream.write(buf, 0, bytesRead)
-            }
-            outputStream.flush()
+    // 同名媒体也要独立保存，不能覆盖其他段落的文件。
+    val input = context.contentResolver.openInputStream(uri) ?: return@withContext null
+    input.use { inputStream ->
+        val requested = File(targetDir, File(fileName).name)
+        val targetFile = if (requested.createNewFile()) {
+            requested
+        } else {
+            val suffix = requested.extension.takeIf { it.isNotEmpty() }?.let { ".$it" }.orEmpty()
+            File.createTempFile("media_", suffix, targetDir)
         }
-    } ?: return@withContext null
 
-    targetFile
+        try {
+            FileOutputStream(targetFile).use { outputStream ->
+                val buf = buffer ?: ByteArray(1024 * 32)
+                while (true) {
+                    val read = inputStream.read(buf)
+                    if (read < 0) break
+                    outputStream.write(buf, 0, read)
+                }
+            }
+            targetFile
+        } catch (e: Exception) {
+            targetFile.delete()
+            throw e
+        }
+    }
 }
 
 // ==================== 读取 ====================

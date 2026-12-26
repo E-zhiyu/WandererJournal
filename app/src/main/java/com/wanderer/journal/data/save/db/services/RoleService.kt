@@ -12,7 +12,17 @@ import kotlinx.coroutines.withContext
 /** 角色与别名、段落引用由 Room 事务更新，未发送的草稿保存在 DataStore。 */
 internal class RoleService(context: Context) {
     private val dao = DiaryDb.getInstance(context).roleDao()
-    private val drafts = context.diaryDraftStore
+    private val drafts = context.applicationContext.diaryDraftStore
+
+    fun count() = dao.getRoleCountFlow()
+
+    fun allRoles() = dao.getAllRoleFlow()
+
+    fun commonRoles(limit: Int) = dao.getCommonRoleFlow(limit)
+
+    fun searchByName(keyword: String) = dao.searchRoleByName(keyword.trim().escapeForLike())
+
+    suspend fun markUsed(id: Long) = withContext(Dispatchers.IO) { dao.updateRoleUseData(id) }
 
     fun roles(keyword: String) = dao.getRolesWithAliases(keyword.trim().escapeForLike())
 

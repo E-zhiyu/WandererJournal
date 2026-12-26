@@ -113,7 +113,7 @@ fun DiaryScreen(
     LaunchedEffect(events) {
         events?.let { evt ->
             when (evt) {
-                is DiaryUiEvent.Toast -> snackHostState.showSnackbar(evt.message)
+                is DiaryUiEvent.Toast -> snackHostState.showSnackbar(context.getString(evt.message))
                 is DiaryUiEvent.Error -> exceptionMessage = evt.throwable.message ?: ""
             }
             vm.consumeEvent()
@@ -239,7 +239,7 @@ fun DiaryScreen(
                     diaryDeleteRequest = DiaryDeleteRequest(
                         message = message,
                         onConfirm = {
-                            vm.deleteDiary(item.diary, context)
+                            vm.deleteDiary(item.diary)
                         }
                     )
                 }
@@ -263,6 +263,20 @@ fun DiaryScreen(
             title = stringResource(R.string.delete_diary),
             message = it.message,
             markdown = true,
+        )
+    }
+
+    vm.dateConflict?.let { conflict ->
+        MessageDialog(
+            title = stringResource(R.string.diary_date_conflict),
+            message = stringResource(
+                R.string.diary_merge_message,
+                CustomDateTimeFormatter.LocalDate.format(conflict.source.diaryDate),
+                CustomDateTimeFormatter.LocalDate.format(conflict.target.diaryDate),
+            ),
+            confirmTitle = stringResource(R.string.diary_confirm_merge),
+            onConfirm = vm::confirmDateMerge,
+            onDismiss = vm::dismissDateConflict,
         )
     }
 

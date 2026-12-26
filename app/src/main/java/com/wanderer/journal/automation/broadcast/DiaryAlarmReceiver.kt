@@ -14,7 +14,7 @@ import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.enums.intent.NotificationID
 import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
-import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.AlarmHelper
@@ -76,11 +76,9 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
      *
      * @param context 上下文
      */
-    private fun checkTodayDiary(context: Context) {
+    private suspend fun checkTodayDiary(context: Context) {
         try {
-            val now = LocalDate.now()
-            val count = DiaryDb.getInstance(context).paragraphDao()
-                .getParagraphCountByDateRange(now, now.plusDays(1))
+            val count = ParagraphService(context).countOn(LocalDate.now())
             if (count == 0) {
                 Log.d(TAG, "当天没有日记，正在发送通知……")
                 sendNotification(context)

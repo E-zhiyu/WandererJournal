@@ -3,15 +3,14 @@ package com.wanderer.journal.data.save.db.daos
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Dao
 interface DiaryDao {
@@ -70,12 +69,36 @@ interface DiaryDao {
     fun getAllDiaryLengthFlow(): Flow<List<DiaryLengthUnionModel>>
 
     /**
+     * 获取某段时间的平均日记长度。
+     *
+     * @param start 起始时间（包含）
+     * @param end 结束时间（不包含）
+     * @return 该时间段内的平均日记长度
+     */
+    @Query(
+        """
+        SELECT COALESCE(AVG(length), 0) FROM (
+        SELECT TOTAL(LENGTH(p.content)) AS length
+        FROM paragraphs AS p
+        INNER JOIN diaries AS d ON p.parentDiaryId = d.diaryId
+        WHERE d.diaryDate + COALESCE(p.createTime, 0) >= :start
+          AND d.diaryDate + COALESCE(p.createTime, 0) < :end
+        GROUP BY p.parentDiaryId
+        )
+        """
+    )
+    fun getAverageDiaryLengthFlow(
+        start: LocalDateTime,
+        end: LocalDateTime,
+    ): Flow<Int>
+
+    /**
      * 插入一条日记。
      *
      * @param diary 新日记内容
      * @return 日记编号
      */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert
     fun insertDiary(diary: DiaryEntity): Long
 
     /**
@@ -87,32 +110,9 @@ interface DiaryDao {
     @Query("SELECT diaryId FROM diaries WHERE diaryDate == :date")
     fun getDiaryIdByDate(date: LocalDate): Long?
 
-    /**
-     * 通过日期删除日记。
-     *
-     * @param date 待删除日记的日期
-     */
-    @Query("DELETE FROM diaries WHERE diaryDate == :date")
-    fun deleteDiaryByDate(date: LocalDate)
-
-    /**
-     * 更新日记日期。
-     *
-     * 段落只保存时刻，日期完全由所属日记决定，因此这里只需要更新日记的日期，
-     * 段落无需同步修改。
-     *
-     * @param diaryId 原始日记的日记编号
-     * @param targetDate 需要更改到的日期
-     */
-    @Transaction
-    fun modifyDiaryDate(diaryId: Long, targetDate: LocalDate) {
-        // 先删除目标日期的日记
-        deleteDiaryByDate(targetDate)
-
-        // 实例化新的日记并写入
-        val newDiary = DiaryEntity(diaryId = diaryId, diaryDate = targetDate)
-        updateDiary(newDiary)
-    }
+    /** 合并日记时只调整段落的归属，保留原有编号及其关联数据。 */
+    @Query("UPDATE paragraphs SET parentDiaryId = :targetId WHERE parentDiaryId = :sourceId")
+    fun moveParagraphs(sourceId: Long, targetId: Long)
 
     /**
      * 删除日记。

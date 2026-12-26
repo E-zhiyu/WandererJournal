@@ -43,6 +43,17 @@
     <string name="click_skip_to_repository">点击跳转至项目仓库</string>
     <string name="emotion_tag">情绪标签</string>
     <string name="modify_date">修改日期</string>
+    <string name="diary_date_conflict">目标日期已有日记</string>
+    <string name="diary_merge_message">%2$s 已有日记。要将 %1$s 的全部段落合并到 %2$s 吗？\n\n两篇日记的段落和附件都会保留，合并后 %1$s 将不再单独显示。</string>
+    <string name="diary_confirm_merge">确认合并</string>
+    <string name="diary_merged">日记已合并</string>
+    <string name="diary_date_stale">日记已被删除或改期，请重新选择</string>
+    <string name="diary_date_changed">日期更新完毕</string>
+    <string name="diary_deleted">日记删除成功</string>
+    <string name="diary_jump_earliest">已跳转至最早的日期</string>
+    <string name="diary_jump_latest">已跳转至最晚的日期</string>
+    <string name="diary_jump_nearest">当天无日记，已跳转至相邻日期</string>
+    <string name="diary_jump_target">已跳转至目标日期</string>
     <string name="name">名称</string>
     <string name="description">描述</string>
     <string name="no_emotion_tag">无情绪标签</string>

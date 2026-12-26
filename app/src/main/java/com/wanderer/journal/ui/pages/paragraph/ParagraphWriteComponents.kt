@@ -102,6 +102,8 @@ import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
+import com.wanderer.journal.auxiliary.classes.ParagraphLocationMode
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths

@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.statistics
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -15,6 +16,9 @@ import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
+import com.wanderer.journal.data.save.db.services.DiaryService
+import com.wanderer.journal.data.save.db.services.ParagraphService
+import com.wanderer.journal.data.save.db.services.RoleService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,17 +163,16 @@ private data class DiaryOverview(
 /**
  * 数据统计界面的 ViewModel。
  *
- * 数据统计界面所需的全部数据库读取操作（包括原先在
- * [com.wanderer.journal.data.save.db.services] 中定义的记忆像素数据组装逻辑）
- * 都集中在这里，以 Kotlin Flow 响应式地从 Room 读取数据，
- * 表数据变化时会自动重新计算界面状态。
+ * 组合日记、段落、角色和情绪标签的数据流，数据变化时重新计算界面状态。
  *
  * 为了缩短进入界面时的主线程阻塞时间，日记日期与长度只查询一次，
  * 连续天数、最大/平均长度与记忆像素都在后台由同一份查询结果计算得出。
- *
- * @param db 数据库实例
  */
-class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
+class StatisticsViewModel(context: Context) : ViewModel() {
+    private val db = DiaryDb.getInstance(context)
+    private val diaryService = DiaryService(context, db)
+    private val paragraphService = ParagraphService(context, db)
+    private val roleService = RoleService(context)
 
     private val _errorMessage = MutableStateFlow<String?>(null)
 
@@ -196,7 +199,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
      * 避免在进入界面时并发执行多条重复扫描日记与段落表的查询。
      */
     private val diaryOverviewFlow: Flow<DiaryOverview> =
-        db.diaryDao().getAllDiaryLengthFlow()
+        diaryService.lengths()
             .map { diaryList ->
                 val existedDates = diaryList
                     .asSequence()
@@ -225,7 +228,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
     private val pixelAverageLengthFlow: Flow<Int> = run {
         val now: LocalDateTime = LocalDateTime.now()
         val lastYear: LocalDateTime = now.minusYears(1)
-        db.paragraphDao().getAverageDiaryLengthFlow(lastYear, now)
+        diaryService.averageLength(lastYear, now)
             .flowOn(Dispatchers.IO)
             .catchError(0)
     }
@@ -246,7 +249,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
 
     /** 角色统计数据，没有任何角色时为 null（隐藏卡片） */
     private val roleStatisticsFlow: Flow<RoleStatistics?> =
-        db.roleDao().getAllRoleFlow()
+        roleService.allRoles()
             .map { roles -> buildRoleStatistics(roles) }
             .flowOn(Dispatchers.Default)
             .catchError(null)
@@ -255,7 +258,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
     private val emotionStatisticsFlow: Flow<EmotionStatistics?> =
         combine(
             db.emotionTagDao().getUsedEmotionTagFlow(),
-            db.emotionTagDao().getParagraphEmotionTagStatisticsFlow(),
+            paragraphService.emotionStatistics(),
         ) { usedTags, paragraphStatistics ->
             buildEmotionStatistics(usedTags, paragraphStatistics)
         }
@@ -264,7 +267,7 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
 
     /** 段落统计数据 */
     private val paragraphStatisticsFlow: Flow<ParagraphStatistics?> =
-        db.paragraphDao().getParagraphStatisticsFlow()
+        paragraphService.statistics()
             .flowOn(Dispatchers.IO)
             .catchError(null)
 
@@ -445,10 +448,10 @@ class StatisticsViewModel(private val db: DiaryDb) : ViewModel() {
  */
 @Composable
 fun statisticsViewModel(): StatisticsViewModel {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     return viewModel(
         factory = viewModelFactory {
-            initializer { StatisticsViewModel(DiaryDb.getInstance(context)) }
+            initializer { StatisticsViewModel(context) }
         }
     )
 }

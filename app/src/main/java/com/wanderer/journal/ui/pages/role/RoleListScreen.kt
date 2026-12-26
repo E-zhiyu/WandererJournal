@@ -93,7 +93,6 @@ fun RoleListScreen(
 
     fun openRole(id: Long?) {
         focus.clearFocus()
-        if (id != null) vm.rememberSearch(query.text)
         onOpenRole(id)
     }
 
@@ -111,7 +110,6 @@ fun RoleListScreen(
 
     val groups = result?.groups.orEmpty()
     val keyword = query.text.trim()
-    val showHistory = searching && keyword.isEmpty() && vm.history.isNotEmpty()
 
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.role),
@@ -121,7 +119,7 @@ fun RoleListScreen(
         useDefaultTopPadding = false,
         bottomContentPadding = 88.dp,
         isLoading = result == null,
-        isEmpty = groups.isEmpty() && !showHistory && result?.keyword == keyword,
+        isEmpty = groups.isEmpty() && result?.keyword == keyword,
         emptyContent = {
             Text(
                 text = stringResource(
@@ -135,19 +133,13 @@ fun RoleListScreen(
                 RoleSearchField(
                     query = query,
                     onChange = ::changeQuery,
-                    onSubmit = {
-                        vm.rememberSearch(query.text)
-                        focus.clearFocus()
-                    },
+                    onSubmit = { focus.clearFocus() },
                 )
             }
         } else null,
         actions = {
             if (!searching) {
-                IconButton(onClick = {
-                    searching = true
-                    if (vm.history.isNotEmpty()) listState.requestScrollToItem(0)
-                }) {
+                IconButton(onClick = { searching = true }) {
                     Icon(Icons.Filled.Search, stringResource(R.string.role_search))
                 }
             }

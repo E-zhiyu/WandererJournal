@@ -40,9 +40,8 @@ interface MediaDao {
      * @return 该日记下所有段落的媒体文件的 [Uri]
      */
     @Query(
-        "SELECT fileUri FROM medias WHERE parentParagraphId IN (" +
-                "   SELECT parentParagraphId FROM paragraphs WHERE parentDiaryId = :id" +
-                ")"
+        "SELECT DISTINCT m.fileUri FROM medias m " +
+                "JOIN paragraphs p ON p.paragraphId = m.parentParagraphId WHERE p.parentDiaryId = :id"
     )
     fun getMediaUriByDiaryId(id: Long): List<Uri>
 
@@ -54,6 +53,10 @@ interface MediaDao {
      */
     @Query("SELECT fileUri FROM medias WHERE parentParagraphId IN (:ids)")
     fun getMediaUriByParagraphId(ids: Set<Long>): List<Uri>
+
+    /** 查找删除关联记录后仍被其他段落使用的文件。 */
+    @Query("SELECT DISTINCT fileUri FROM medias WHERE fileUri IN (:uris)")
+    fun getReferencedUris(uris: List<Uri>): List<Uri>
 
     /**
      * 获取数据库中所有媒体文件
