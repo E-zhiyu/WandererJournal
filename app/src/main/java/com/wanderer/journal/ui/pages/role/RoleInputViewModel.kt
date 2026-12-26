@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 import java.io.Serializable
 import java.time.LocalDateTime
 
+/**
+ * 角色信息表单
+ */
 internal data class RoleForm(
     val name: String = "",
     val displayName: String = "",
@@ -132,7 +135,11 @@ internal class RoleInputViewModel(
         }
     }
 
-    fun dismissDuplicate() { duplicateCount = 0 }
+    fun dismissDuplicate() {
+        duplicateCount = 0
+    }
 
-    fun dismissError() { error = null }
+    fun dismissError() {
+        error = null
+    }
 }
