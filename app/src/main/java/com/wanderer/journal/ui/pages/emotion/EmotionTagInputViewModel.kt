@@ -30,7 +30,6 @@ internal data class EmotionTagForm(
     val nameError: Int?
         get() = when {
             name.isBlank() -> R.string.emotion_tag_name_required
-            name.trim().length > 10 -> R.string.emotion_tag_name_too_long
             else -> null
         }
 

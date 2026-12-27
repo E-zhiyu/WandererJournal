@@ -148,7 +148,7 @@ fun EmotionTagListScreen(
                     onOpen = { openTag(model.emotionTag.emotionId) },
                     onDelete = { pendingDelete = model },
                     modifier = Modifier.hazeSource(headerHazeState),
-                    deleteLabel = R.string.delete_emotion_tag,
+                    deleteLabel = R.string.delete,
                 ) {
                     EmotionTagCardContent(model)
                 }
@@ -203,7 +203,7 @@ private fun EmotionTagCardContent(model: UsedEmotionTagUnionModel) {
             Text(
                 text = tag.description.ifBlank { stringResource(R.string.emotion_tag_no_description) },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.outline,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

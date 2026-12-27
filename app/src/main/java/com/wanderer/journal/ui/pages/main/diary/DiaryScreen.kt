@@ -447,7 +447,7 @@ fun DiaryListItem(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = stringResource(R.string.delete_diary),
+                        text = stringResource(R.string.delete),
                         color = MaterialTheme.colorScheme.error
                     )
                 },
