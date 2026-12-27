@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.life_note
+package com.wanderer.journal.ui.pages.life
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

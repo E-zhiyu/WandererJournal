@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.life_note
+package com.wanderer.journal.ui.pages.life
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
