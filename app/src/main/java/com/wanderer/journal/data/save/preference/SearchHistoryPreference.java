@@ -14,7 +14,6 @@ import java.util.List;
 
 public class SearchHistoryPreference {
     private static final String PREF_NAME = "SearchHistoryPreference";
-    public static final String KEY_LIFE_NOTE = "life_note";             //人生笔记
 
     /**
      * 读取搜索历史

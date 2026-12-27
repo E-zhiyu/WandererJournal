@@ -176,6 +176,7 @@ private fun rememberScreenEntries(
                     startIndex = appSettings.firstScreen,
                     onNavigate = onNavigate,
                     onOpenRoleList = { onNavigate(ScreenNavKey.RoleList) },
+                    onOpenLifeNoteList = { onNavigate(ScreenNavKey.LifeNoteList) },
                     onOpenRole = openRole,
                 )
             }

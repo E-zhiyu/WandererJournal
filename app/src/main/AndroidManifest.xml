@@ -58,16 +58,6 @@
             android:exported="false"
             android:parentActivityName=".ui.pages.main.MainActivity" />
         <activity
-            android:name=".ui.pages.life_note.LifeNoteListActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.pages.life_note.LifeNoteInputActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.life_note.LifeNoteListActivity"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".ui.pages.main.MainActivity"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"

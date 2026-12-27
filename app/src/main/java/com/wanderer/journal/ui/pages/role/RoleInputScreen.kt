@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.role
 
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -46,12 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
@@ -62,6 +58,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.services.RoleService
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.FormTextField
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -146,7 +143,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    RoleTextField(
+                    FormTextField(
                         value = form.name,
                         onChange = { vm.updateForm(form.copy(name = it)) },
                         label = R.string.name,
@@ -155,7 +152,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         submitted = submitted,
                         modifier = Modifier.focusRequester(nameFocus),
                     )
-                    RoleTextField(
+                    FormTextField(
                         value = form.displayName,
                         onChange = { vm.updateForm(form.copy(displayName = it)) },
                         label = R.string.display_name,
@@ -164,13 +161,13 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         submitted = submitted,
                         modifier = Modifier.focusRequester(displayNameFocus),
                     )
-                    RoleTextField(
+                    FormTextField(
                         value = form.identity,
                         onChange = { vm.updateForm(form.copy(identity = it)) },
                         label = R.string.identity,
                         hint = R.string.role_identity_helper,
                     )
-                    RoleTextField(
+                    FormTextField(
                         value = form.impression,
                         onChange = { vm.updateForm(form.copy(impression = it)) },
                         label = R.string.impression,
@@ -233,39 +230,6 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
             },
         )
     }
-}
-
-@Composable
-private fun RoleTextField(
-    value: String,
-    onChange: (String) -> Unit,
-    @StringRes label: Int,
-    @StringRes hint: Int,
-    modifier: Modifier = Modifier,
-    @StringRes error: Int? = null,
-    submitted: Boolean = false,
-    singleLine: Boolean = true,
-) {
-    var focused by remember { mutableStateOf(false) }
-    var touched by rememberSaveable { mutableStateOf(false) }
-    val showError = error != null && (submitted || touched)
-    OutlinedTextField(
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged {
-                if (focused && !it.isFocused) touched = true
-                focused = it.isFocused
-            },
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringResource(label)) },
-        supportingText = { Text(stringResource(if (showError) error else hint)) },
-        isError = showError,
-        singleLine = singleLine,
-        maxLines = if (singleLine) 1 else 5,
-        keyboardOptions = if (singleLine) KeyboardOptions(imeAction = ImeAction.Next) else KeyboardOptions.Default,
-        shape = Radius.Single,
-    )
 }
 
 @Composable

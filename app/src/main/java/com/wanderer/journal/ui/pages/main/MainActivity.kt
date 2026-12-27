@@ -289,6 +289,7 @@ fun MainTabs(
     startIndex: Int,
     onNavigate: (ScreenNavKey) -> Unit,
     onOpenRoleList: () -> Unit,
+    onOpenLifeNoteList: () -> Unit,
     onOpenRole: (Long) -> Unit,
 ) {
     val pagerState = rememberPagerState(
@@ -363,6 +364,7 @@ fun MainTabs(
 
                     MainDestination.HOME -> HomeScreen(
                         onOpenRoleList = onOpenRoleList,
+                        onOpenLifeNoteList = onOpenLifeNoteList,
                         onSkipToRead = { onNavigate(it) },
                         onSkipToStatistics = { onNavigate(ScreenNavKey.Statistics) }
                     )
@@ -399,6 +401,7 @@ private fun MainPreview() {
             startIndex = 1,
             onNavigate = {},
             onOpenRoleList = {},
+            onOpenLifeNoteList = {},
             onOpenRole = {},
         )
     }

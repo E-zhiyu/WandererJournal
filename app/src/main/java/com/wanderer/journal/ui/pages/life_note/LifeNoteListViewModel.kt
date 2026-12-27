@@ -1,71 +1,56 @@
-package com.wanderer.journal.ui.pages.life_note;
+package com.wanderer.journal.ui.pages.life_note
 
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
+import com.wanderer.journal.data.save.db.services.LifeNoteService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-import com.wanderer.journal.data.save.db.DiaryDb;
-import com.wanderer.journal.data.save.db.entities.LifeNoteEntity;
-import com.wanderer.journal.data.save.db.services.LifeNoteService;
+internal class LifeNoteListViewModel(private val service: LifeNoteService) : ViewModel() {
+    // 只保留当前页面正在输入的内容。退出搜索时置空，不读写搜索历史。
+    var query by mutableStateOf<TextFieldValue?>(null)
+    var error by mutableStateOf<String?>(null)
+        private set
+    var deleted by mutableStateOf(false)
+        private set
 
-import java.util.List;
-import java.util.concurrent.TimeUnit;
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val notes = snapshotFlow { query?.text.orEmpty().trim() }
+        .flatMapLatest { keyword ->
+            if (keyword.isNotEmpty()) delay(150)
+            service.notes(keyword).catch {
+                error = it.stackTraceToString()
+                emit(emptyList())
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.processors.BehaviorProcessor;
-import io.reactivex.rxjava3.schedulers.Schedulers;
-
-public class LifeNoteListViewModel extends ViewModel {
-    private final MutableLiveData<Void> filterUpdatedLiveData = new MutableLiveData<>();    //提醒宿主更新 UI 的 LiveData
-    private final BehaviorProcessor<String> searchKeywordProcessor =
-            BehaviorProcessor.createDefault("");    //搜索关键词处理器
-
-    public MutableLiveData<Void> getFilterUpdatedLiveData() {
-        return filterUpdatedLiveData;
+    fun delete(note: LifeNoteEntity) {
+        viewModelScope.launch {
+            try {
+                service.delete(note)
+                deleted = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.stackTraceToString()
+            }
+        }
     }
 
-    /**
-     * 获取人生笔记数据，并支持搜索防抖
-     *
-     * @param db 数据库实例
-     * @return 人生笔记数据列表，支持响应式更新
-     */
-    public Flowable<List<LifeNoteEntity>> getLifeNoteListFlowable(DiaryDb db) {
-        return searchKeywordProcessor
-                .debounce(50, TimeUnit.MILLISECONDS)
-                .switchMap(
-                        keyword -> LifeNoteService.getAllLifeNoteFlowable(db, keyword)
-                                .observeOn(AndroidSchedulers.mainThread())
-                                .subscribeOn(Schedulers.io())
-                );
-    }
+    fun onDeletedShown() { deleted = false }
 
-    /**
-     * 执行搜索
-     *
-     * @param keyword 搜索关键词
-     */
-    public void executeSearch(String keyword) {
-        searchKeywordProcessor.onNext(keyword);
-        filterUpdatedLiveData.setValue(null);
-    }
-
-    /**
-     * 清空过滤条件
-     */
-    public void clearFilter() {
-        searchKeywordProcessor.onNext("");
-
-        filterUpdatedLiveData.setValue(null);
-    }
-
-    /**
-     * 判断是否没有过滤条件
-     *
-     * @return 是否没有过滤条件
-     */
-    public boolean isNoFilter() {
-        String searchText = searchKeywordProcessor.getValue();
-        return searchText == null || searchText.isEmpty();
-    }
+    fun dismissError() { error = null }
 }

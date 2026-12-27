@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,14 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,15 +43,14 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
-import com.wanderer.journal.ui.components.FilledTextField
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.StickyHeaderPill
+import com.wanderer.journal.ui.components.TopBarSearchField
 import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.hazeSource
@@ -130,7 +122,8 @@ fun RoleListScreen(
         },
         searchField = if (searching) {
             {
-                RoleSearchField(
+                TopBarSearchField(
+                    placeholder = stringResource(R.string.role_search_hint),
                     query = query,
                     onChange = ::changeQuery,
                     onSubmit = { focus.clearFocus() },
@@ -197,39 +190,6 @@ fun RoleListScreen(
         )
     }
     vm.error?.let { ExceptionDialog(onDismiss = vm::dismissError, message = it) }
-}
-
-@Composable
-private fun RoleSearchField(
-    query: TextFieldValue,
-    onChange: (TextFieldValue) -> Unit,
-    onSubmit: () -> Unit,
-) {
-    val requester = remember { FocusRequester() }
-    val isTop = LocalIsTopNavScreen.current
-    LaunchedEffect(Unit) { if (isTop) requester.requestFocus() }
-    FilledTextField(
-        value = query,
-        onValueChange = onChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(requester),
-        shape = CircleShape,
-        placeholder = stringResource(R.string.role_search_hint),
-        verticalPadding = 8.dp,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-        trailingIcon = {
-            if (query.text.isNotEmpty()) {
-                IconButton(onClick = {
-                    onChange(TextFieldValue())
-                    requester.requestFocus()
-                }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.clear))
-                }
-            }
-        },
-    )
 }
 
 @Composable

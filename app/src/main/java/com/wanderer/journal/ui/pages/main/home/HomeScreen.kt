@@ -49,7 +49,6 @@ import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.pages.emotion.EmotionTagListActivity
-import com.wanderer.journal.ui.pages.life_note.LifeNoteListActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
@@ -57,6 +56,7 @@ fun HomeScreen(
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
     onSkipToStatistics: () -> Unit,
     onOpenRoleList: () -> Unit,
+    onOpenLifeNoteList: () -> Unit,
     vm: HomeViewModel = homeViewModel(),
 ) {
     val context = LocalContext.current
@@ -237,10 +237,7 @@ fun HomeScreen(
                     value = state.lifeNoteCount,
                     title = stringResource(R.string.life_note),
                     normalRadius = arrayOf(Radius.Small, Radius.Small, Radius.Small, Radius.Large),
-                    onClick = {
-                        val intent = Intent(context, LifeNoteListActivity::class.java)
-                        context.startActivity(intent)
-                    },
+                    onClick = onOpenLifeNoteList,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -309,6 +306,7 @@ private fun HomeScreenPreview() {
             onSkipToRead = {},
             onSkipToStatistics = {},
             onOpenRoleList = {},
+            onOpenLifeNoteList = {},
         )
     }
 }
