@@ -82,7 +82,7 @@ internal fun LifeNoteCard(
                     Text(
                         text = elaboration.ifBlank { stringResource(R.string.life_note_no_elaboration) },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.outline,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
