@@ -31,6 +31,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+// TODO:迁移情绪标签相关界面
 public class EmotionTagInputActivity extends AppCompatActivity {
     private ActivityEmotionTagInputBinding binding;         //绑定的XML布局
     private final CompositeDisposable disposable = new CompositeDisposable();   //任务订阅列表
