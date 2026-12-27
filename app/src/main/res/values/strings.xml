@@ -196,7 +196,6 @@
     <string name="delete_life_note">删除人生笔记</string>
     <string name="life_note_delete_message">确定删除“%1$s”及其所有历史版本吗？删除后无法恢复。</string>
     <string name="life_note_deleted">已删除人生笔记</string>
-    <string name="life_note_history_detail">历史版本详情</string>
     <string name="delete_life_note_history">删除历史记录</string>
     <string name="life_note_history_delete_message">确定删除这一历史版本吗？删除后无法恢复，当前笔记的内容会保留。</string>
     <string name="life_note_history_deleted">已删除历史记录</string>

@@ -5,10 +5,11 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.wanderer.journal.data.backup.LocalDateTimeMillisSerializer
-import com.wanderer.journal.data.save.db.TypeConverter
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Locale
 
 /**
@@ -21,7 +22,7 @@ import java.util.Locale
  * @property impression 印象描述
  * @property relationship 关系程度
  * @property useCount 使用次数
- * @property latestUseTime 最后使用的时间
+ * @property latestUseTime 最后使用的时间，UTC 时间戳 0 表示尚未使用
  */
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -38,7 +39,7 @@ import java.util.Locale
         Index(value = ["latestUseTime"]),
     ],
 )
-data class RoleEntity (
+data class RoleEntity(
     @PrimaryKey(autoGenerate = true)
     val roleId: Long = 0,
     val name: String,
@@ -52,7 +53,7 @@ data class RoleEntity (
     val useCount: Int = 0,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
     @ColumnInfo(defaultValue = "0")
-    val latestUseTime: LocalDateTime? = TypeConverter.toLocalDateTime(0L),
+    val latestUseTime: LocalDateTime = LocalDateTime.ofInstant(Instant.EPOCH, ZoneOffset.UTC),
 ) {
     /**
      * 生成用于界面展示的角色名称。

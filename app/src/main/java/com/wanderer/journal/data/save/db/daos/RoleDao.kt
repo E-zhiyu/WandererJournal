@@ -12,6 +12,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDateTime
 
 /** 与查询中的 ESCAPE '/' 配套，按字面值匹配搜索词。 */
 internal fun String.escapeForLike(): String = replace("/", "//")
@@ -89,15 +90,16 @@ interface RoleDao {
      * 将角色使用次数加一，并且将上一次使用时间调为现在。
      *
      * @param roleId 需要更新的角色 ID
-     * @return 是否完成
+     * @param latestUseTime 本次使用时间，由 Room 按毫秒写入
      */
     @Query(
-        "UPDATE roles SET " +
-                "useCount = useCount + 1, " +
-                "latestUseTime = CAST(unixepoch('subsec') AS INTEGER) " +
-                "WHERE roleId = :roleId"
+        """
+        UPDATE roles
+        SET useCount = useCount + 1, latestUseTime = :latestUseTime
+        WHERE roleId = :roleId
+        """
     )
-    fun updateRoleUseData(roleId: Long)
+    fun updateRoleUseData(roleId: Long, latestUseTime: LocalDateTime)
 
     /**
      * 通过角色 ID 获取角色数据。

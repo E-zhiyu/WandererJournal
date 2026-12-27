@@ -8,6 +8,7 @@ import com.wanderer.journal.data.save.store.diaryDraftStore
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 
 /** 角色与别名、段落引用由 Room 事务更新，未发送的草稿保存在 DataStore。 */
 internal class RoleService(context: Context) {
@@ -22,7 +23,9 @@ internal class RoleService(context: Context) {
 
     fun searchByName(keyword: String) = dao.searchRoleByName(keyword.trim().escapeForLike())
 
-    suspend fun markUsed(id: Long) = withContext(Dispatchers.IO) { dao.updateRoleUseData(id) }
+    suspend fun markUsed(id: Long) = withContext(Dispatchers.IO) {
+        dao.updateRoleUseData(id, LocalDateTime.now())
+    }
 
     fun roles(keyword: String) = dao.getRolesWithAliases(keyword.trim().escapeForLike())
 

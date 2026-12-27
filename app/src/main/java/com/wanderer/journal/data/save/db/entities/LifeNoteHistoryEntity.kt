@@ -43,5 +43,5 @@ data class LifeNoteHistoryEntity(
     val insight: String,
     val elaboration: String,
     @Serializable(with = LocalDateTimeMillisSerializer::class)
-    val updateDateTime: LocalDateTime?,
+    val updateDateTime: LocalDateTime,
 )

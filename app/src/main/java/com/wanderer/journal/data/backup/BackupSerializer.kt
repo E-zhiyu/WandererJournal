@@ -62,31 +62,16 @@ object LocalDateMillisSerializer : KSerializer<LocalDate> {
  *
  * 实现 [LocalDateTime] 与 [Long] 毫秒级时间戳的互相转换
  */
-object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime?> {
+object LocalDateTimeMillisSerializer : KSerializer<LocalDateTime> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.LONG)
 
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun serialize(encoder: Encoder, value: LocalDateTime?) {
-        if (value == null) {
-            encoder.encodeNull()
-        } else {
-            val millis = value
-                .toInstant(ZoneOffset.UTC)
-                .toEpochMilli()
-            encoder.encodeLong(millis)
-        }
+    override fun serialize(encoder: Encoder, value: LocalDateTime) {
+        encoder.encodeLong(value.toInstant(ZoneOffset.UTC).toEpochMilli())
     }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun deserialize(decoder: Decoder): LocalDateTime? {
-        return if (decoder.decodeNotNullMark()) {
-            val millis = decoder.decodeLong()
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneOffset.UTC)
-        } else {
-            decoder.decodeNull()
-        }
-    }
+    override fun deserialize(decoder: Decoder): LocalDateTime =
+        LocalDateTime.ofInstant(Instant.ofEpochMilli(decoder.decodeLong()), ZoneOffset.UTC)
 }
 
 /**
