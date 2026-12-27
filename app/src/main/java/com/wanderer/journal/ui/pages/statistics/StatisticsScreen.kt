@@ -966,7 +966,7 @@ private fun EmotionStatisticsCard(
                             Text(
                                 stringResource(
                                     R.string.chip_count_format,
-                                    stringResource(item.type.titleRes()),
+                                    stringResource(item.type.titleRes),
                                     item.count,
                                 )
                             )
@@ -1226,15 +1226,6 @@ private fun pixelColorFor(
         diaryLength < lv3 -> colors.many
         else -> colors.numerous
     }
-}
-
-/**
- * 情绪类型对应的标题文本资源。
- */
-private fun EmotionType.titleRes(): Int = when (this) {
-    EmotionType.POSITIVE -> R.string.emotion_type_positive
-    EmotionType.NEUTRAL -> R.string.emotion_type_neutral
-    EmotionType.NEGATIVE -> R.string.emotion_type_negative
 }
 
 /**

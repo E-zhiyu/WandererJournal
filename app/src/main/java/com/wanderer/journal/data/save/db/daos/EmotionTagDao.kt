@@ -10,90 +10,59 @@ import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStat
 import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.EmotionTagEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
-import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Single
-import java.util.Optional
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EmotionTagDao {
-    /**
-     * 插入新情绪标签。
-     *
-     * @param emotionTag 新情绪标签实例
-     * @return 是否完成
-     */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertEmotionTagCompletable(emotionTag: EmotionTagEntity): Completable
+    @Insert
+    suspend fun insertEmotionTag(emotionTag: EmotionTagEntity): Long
 
-    /**
-     * 根据段落编号删除段落与情绪标签的映射关系。
-     *
-     * @param paragraphId 段落编号
-     */
-    @Query("DELETE FROM emotionParagraphCrossRef WHERE paragraphId = :paragraphId")
-    fun deleteEmotionTagRefByParagraphId(paragraphId: Long)
-
-    /**
-     * 插入段落与情绪标签的映射关系。
-     *
-     * @param refList 待插入的映射关系
-     */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertEmotionTagRef(refList: List<EmotionParagraphRefEntity>)
-
-    /**
-     * 修改情绪标签。
-     *
-     * @param emotionTag 修改后的情绪标签
-     * @return 是否完成
-     */
     @Update
-    fun updateEmotionTagCompletable(emotionTag: EmotionTagEntity): Completable
+    suspend fun updateEmotionTag(emotionTag: EmotionTagEntity): Int
 
-    /**
-     * 获取情绪标签数量，支持响应式更新。
-     *
-     * @return 情绪标签的数量
-     */
+    @Delete
+    suspend fun deleteEmotionTag(emotionTag: EmotionTagEntity)
+
+    @Query("SELECT * FROM emotionTags WHERE emotionId = :id")
+    suspend fun getEmotionTagById(id: Long): EmotionTagEntity?
+
     @Query("SELECT COUNT(*) FROM emotionTags")
     fun getEmotionTagCountFlow(): Flow<Int>
 
-    /**
-     * 获取所有情绪标签，并在数据库内容发生变化时自动重新发射。
-     *
-     * @return 所有情绪标签组成的列表
-     */
-    @Query("SELECT * FROM emotionTags ORDER BY type")
+    @Query("SELECT * FROM emotionTags ORDER BY type, emotionId")
     fun getEmotionTagFlow(): Flow<List<EmotionTagEntity>>
 
-    /**
-     * 获取所有情绪标签并带有使用次数。
-     *
-     * @return 所有情绪标签组成的列表
-     */
+    /** 匹配名称或备注，使用次数按引用该标签的段落数统计。 */
     @Query(
-        "SELECT e.*, " +
-            "(SELECT COUNT(*) FROM emotionParagraphCrossRef ref WHERE e.emotionId = ref.emotionId) AS useCount " +
-            "FROM emotionTags e " +
-            "ORDER BY type"
+        """
+        SELECT e.*,
+               (SELECT COUNT(*) FROM emotionParagraphCrossRef ref WHERE ref.emotionId = e.emotionId) AS useCount
+        FROM emotionTags e
+        WHERE :safeKeyword = ''
+           OR e.name LIKE '%' || :safeKeyword || '%' ESCAPE '/'
+           OR e.description LIKE '%' || :safeKeyword || '%' ESCAPE '/'
+        ORDER BY e.type, e.emotionId
+        """
     )
-    fun getEmotionTagUseCountModelFlowable(): Flowable<List<UsedEmotionTagUnionModel>>
+    fun getTagsWithUseCount(safeKeyword: String): Flow<List<UsedEmotionTagUnionModel>>
 
-    /**
-     * 获取使用过的情绪标签及其使用次数。
-     *
-     * @return 包含情绪标签和使用次数的复合实体列表
-     */
+    /** 统计页只需要实际使用过的标签。 */
     @Query(
-        "SELECT e.*, " +
-            "(SELECT COUNT(*) FROM emotionParagraphCrossRef ref WHERE e.emotionId = ref.emotionId) AS useCount " +
-            "FROM emotionTags e " +
-            "WHERE useCount > 0 " +
-            "ORDER BY useCount DESC"
+        """
+        SELECT e.*, COUNT(*) AS useCount
+        FROM emotionTags e
+        JOIN emotionParagraphCrossRef ref ON ref.emotionId = e.emotionId
+        GROUP BY e.emotionId
+        ORDER BY useCount DESC, e.emotionId
+        """
     )
     fun getUsedEmotionTagFlow(): Flow<List<UsedEmotionTagUnionModel>>
+
+    @Query("DELETE FROM emotionParagraphCrossRef WHERE paragraphId = :paragraphId")
+    suspend fun deleteEmotionTagRefByParagraphId(paragraphId: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEmotionTagRef(refList: List<EmotionParagraphRefEntity>)
 
     /**
      * 获取一个段落与情绪标签映射表的统计数据。
@@ -121,22 +90,4 @@ interface EmotionTagDao {
             "FROM perParagraph;"
     )
     fun getParagraphEmotionTagStatisticsFlow(): Flow<ParagraphEmotionTagStatistics>
-
-    /**
-     * 通过 ID 获取情绪标签。
-     *
-     * @param id 需要获取的情绪标签的 ID
-     * @return 情绪标签数据实体
-     */
-    @Query("SELECT * FROM emotionTags WHERE emotionId = :id")
-    fun getEmotionTagOptionalSingleById(id: Long): Single<Optional<EmotionTagEntity>>
-
-    /**
-     * 删除单个情绪标签。
-     *
-     * @param emotionTag 需要被删除的情绪标签
-     * @return 是否完成
-     */
-    @Delete
-    fun deleteEmotionTagCompletable(emotionTag: EmotionTagEntity): Completable
 }

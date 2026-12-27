@@ -12,6 +12,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -208,4 +216,46 @@ internal fun FormTextField(
         keyboardOptions = if (singleLine) KeyboardOptions(imeAction = ImeAction.Next) else KeyboardOptions.Default,
         shape = Radius.Single,
     )
+}
+
+/** 只读下拉选择框，选中项显示勾选图标。 */
+@Composable
+internal fun <T> FormDropdownField(
+    value: T,
+    options: List<T>,
+    titleRes: (T) -> Int,
+    @StringRes label: Int,
+    @StringRes hint: Int,
+    enabled: Boolean = true,
+    onSelect: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it && enabled }) {
+        OutlinedTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled),
+            value = stringResource(titleRes(value)),
+            onValueChange = {},
+            enabled = enabled,
+            readOnly = true,
+            singleLine = true,
+            label = { Text(stringResource(label)) },
+            supportingText = { Text(stringResource(hint)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            shape = Radius.Single,
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(titleRes(item))) },
+                    trailingIcon = { if (value == item) Icon(Icons.Filled.Check, null) },
+                    onClick = {
+                        onSelect(item)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
 }

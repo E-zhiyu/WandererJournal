@@ -17,6 +17,7 @@ import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.db.services.RoleService
 import kotlinx.coroutines.CancellationException
@@ -104,7 +105,7 @@ class ParagraphViewModel(context: Context) : ViewModel() {
         )
 
     /** 全量情绪标签，供筛选对话框与段落附属数据对话框使用 */
-    val emotionTags: StateFlow<List<ParagraphEmotion>> = service.emotionTags()
+    val emotionTags: StateFlow<List<ParagraphEmotion>> = EmotionTagService(context).allTags()
         .map { tags -> tags.map { ParagraphEmotion(emotionId = it.emotionId, name = it.name) } }
         .flowOn(Dispatchers.Default)
         .stateIn(

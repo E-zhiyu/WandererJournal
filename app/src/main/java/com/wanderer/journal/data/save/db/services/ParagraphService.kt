@@ -12,7 +12,6 @@ import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.daos.escapeForLike
-import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
@@ -33,7 +32,7 @@ internal class ParagraphService(
     private val diaries = DiaryService(appContext, db)
     private val dao = db.paragraphDao()
     private val mediaDao = db.mediaDao()
-    private val emotionDao = db.emotionTagDao()
+    private val emotionTags = EmotionTagService(db)
 
     fun paragraphs(showHidden: Boolean) = dao.getAllParagraphFlow(showHidden)
 
@@ -42,10 +41,6 @@ internal class ParagraphService(
     suspend fun countOn(date: LocalDate) = dao.getParagraphCountByDateRange(date, date.plusDays(1))
 
     fun statistics() = dao.getParagraphStatisticsFlow()
-
-    fun emotionTags() = emotionDao.getEmotionTagFlow()
-
-    fun emotionStatistics() = emotionDao.getParagraphEmotionTagStatisticsFlow()
 
     fun matchedIds(filter: ParagraphFilter): Flow<List<Long>> =
         if (filter.hasFilter) dao.getSearchMatchedParagraphIdsRawFlow(filter.toSearchQuery())
@@ -86,7 +81,6 @@ internal class ParagraphService(
                     dao.insertParagraph(paragraph)
                 } else {
                     check(dao.updateParagraph(paragraph) == 1) { "要修改的段落已不存在" }
-                    emotionDao.deleteEmotionTagRefByParagraphId(paragraphId)
                     dao.deleteLocationByParagraphId(paragraphId)
                     val obsolete = dao.getMediaByParagraphId(paragraphId)
                         .filterNot { it.fileUri in attachment.mediaUris }
@@ -97,9 +91,7 @@ internal class ParagraphService(
                     paragraphId
                 }
 
-                emotionDao.insertEmotionTagRef(attachment.emotions.map { [emotionId, degree] ->
-                    EmotionParagraphRefEntity(id, emotionId, degree)
-                })
+                emotionTags.saveParagraphTags(id, attachment.emotions, isNew = paragraphId == null)
                 attachment.location?.let { [fine, location] ->
                     dao.insertLocation(
                         LocationEntity(

@@ -1,58 +1,46 @@
-package com.wanderer.journal.data.save.db.services;
+package com.wanderer.journal.data.save.db.services
 
-import androidx.annotation.NonNull;
+import android.content.Context
+import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.db.daos.escapeForLike
+import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
+import com.wanderer.journal.data.save.db.entities.EmotionTagEntity
 
-import com.wanderer.journal.auxiliary.enums.types.EmotionType;
-import com.wanderer.journal.data.save.db.DiaryDb;
-import com.wanderer.journal.data.save.db.daos.EmotionTagDao;
-import com.wanderer.journal.data.save.db.entities.composite.ui.EmotionListUiModel;
-import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel;
+/** 情绪标签、段落引用和使用统计的读写入口。 */
+internal class EmotionTagService(db: DiaryDb) {
+    constructor(context: Context) : this(DiaryDb.getInstance(context))
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+    private val dao = db.emotionTagDao()
 
-import io.reactivex.rxjava3.core.Flowable;
+    fun count() = dao.getEmotionTagCountFlow()
 
-public class EmotionTagService {
+    fun allTags() = dao.getEmotionTagFlow()
 
-    /**
-     * 获取带有分隔符的情绪标签
-     *
-     * @param db 数据库实例
-     * @return 带哟分隔符的情绪标签 Flowable 流
-     */
-    public static Flowable<List<EmotionListUiModel>> getAllEmotionTagWithSeparator(@NonNull DiaryDb db) {
-        EmotionTagDao dao = db.emotionTagDao();
-        EmotionType[] types = EmotionType.values();
-        return dao.getEmotionTagUseCountModelFlowable()
-                .map(emotionTagEntityList -> {
-                    List<EmotionListUiModel> resultList = new ArrayList<>();
-                    //判空
-                    if (emotionTagEntityList.isEmpty()) return resultList;
+    fun tags(keyword: String) = dao.getTagsWithUseCount(keyword.trim().escapeForLike())
 
-                    //分组
-                    Map<Integer, List<UsedEmotionTagUnionModel>> groupedMap = emotionTagEntityList.stream()
-                            .collect(Collectors.groupingBy(
-                                    model -> model.getEmotionTag().getType(),
-                                    LinkedHashMap::new,
-                                    Collectors.toList()
-                            ));
+    fun usedTags() = dao.getUsedEmotionTagFlow()
 
-                    //循环添加分隔符和 Item 项
-                    for (Map.Entry<Integer, List<UsedEmotionTagUnionModel>> entry : groupedMap.entrySet()) {
-                        String separatorText = types[entry.getKey()].getTitle();
-                        resultList.add(new EmotionListUiModel.Separator(separatorText));
+    fun paragraphStatistics() = dao.getParagraphEmotionTagStatisticsFlow()
 
-                        List<EmotionListUiModel.Item> itemList = entry.getValue().stream()
-                                .map(EmotionListUiModel.Item::new)
-                                .collect(Collectors.toList());
-                        resultList.addAll(itemList);
-                    }
+    suspend fun load(id: Long) = dao.getEmotionTagById(id)
 
-                    return resultList;
-                });
+    /** 编辑时只更新原记录，标签已被删除时返回 false。 */
+    suspend fun save(tag: EmotionTagEntity): Boolean {
+        require(tag.name.isNotBlank())
+        if (tag.emotionId != 0L) return dao.updateEmotionTag(tag) == 1
+        dao.insertEmotionTag(tag)
+        return true
+    }
+
+    suspend fun delete(tag: EmotionTagEntity) = dao.deleteEmotionTag(tag)
+
+    /** 在段落保存事务中更新关联，新增段落无需清除旧关联。 */
+    suspend fun saveParagraphTags(paragraphId: Long, emotions: Map<Long, Int>, isNew: Boolean) {
+        if (!isNew) dao.deleteEmotionTagRefByParagraphId(paragraphId)
+        if (emotions.isNotEmpty()) {
+            dao.insertEmotionTagRef(emotions.map { [emotionId, degree] ->
+                EmotionParagraphRefEntity(paragraphId, emotionId, degree)
+            })
+        }
     }
 }

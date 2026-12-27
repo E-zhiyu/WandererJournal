@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.services.DiaryService
+import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.LifeNoteService
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.db.services.RoleService
@@ -50,7 +51,7 @@ class HomeViewModel(context: Context) : ViewModel() {
     private val startDateFlow = diaryService.earliestDate()
     private val diaryCountFlow = diaryService.count()
     private val paragraphCountFlow = paragraphService.count()
-    private val emotionCountFlow = db.emotionTagDao().getEmotionTagCountFlow()
+    private val emotionCountFlow = EmotionTagService(db).count()
     private val roleCountFlow = roleService.count()
     private val lifeNoteCountFlow = LifeNoteService(context).count()
 

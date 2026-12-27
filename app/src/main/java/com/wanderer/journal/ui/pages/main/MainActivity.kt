@@ -290,6 +290,7 @@ private fun MainContent(
 fun MainTabs(
     startIndex: Int,
     onNavigate: (ScreenNavKey) -> Unit,
+    onOpenEmotionTagList: () -> Unit,
     onOpenRoleList: () -> Unit,
     onOpenLifeNoteList: () -> Unit,
     onOpenRole: (Long) -> Unit,
@@ -365,6 +366,7 @@ fun MainTabs(
                     )
 
                     MainDestination.HOME -> HomeScreen(
+                        onOpenEmotionTagList = onOpenEmotionTagList,
                         onOpenRoleList = onOpenRoleList,
                         onOpenLifeNoteList = onOpenLifeNoteList,
                         onSkipToRead = { onNavigate(it) },
@@ -402,6 +404,7 @@ private fun MainPreview() {
         MainTabs(
             startIndex = 1,
             onNavigate = {},
+            onOpenEmotionTagList = {},
             onOpenRoleList = {},
             onOpenLifeNoteList = {},
             onOpenRole = {},

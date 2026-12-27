@@ -177,6 +177,7 @@ private fun rememberScreenEntries(
                 MainTabs(
                     startIndex = appSettings.firstScreen,
                     onNavigate = onNavigate,
+                    onOpenEmotionTagList = { onNavigate(ScreenNavKey.EmotionTagList) },
                     onOpenRoleList = { onNavigate(ScreenNavKey.RoleList) },
                     onOpenLifeNoteList = { onNavigate(ScreenNavKey.LifeNoteList) },
                     onOpenRole = openRole,

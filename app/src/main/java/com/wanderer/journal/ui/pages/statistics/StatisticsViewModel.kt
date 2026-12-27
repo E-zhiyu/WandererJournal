@@ -17,6 +17,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
 import com.wanderer.journal.data.save.db.services.DiaryService
+import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.db.services.RoleService
 import kotlinx.coroutines.Dispatchers
@@ -171,6 +172,7 @@ private data class DiaryOverview(
 class StatisticsViewModel(context: Context) : ViewModel() {
     private val db = DiaryDb.getInstance(context)
     private val diaryService = DiaryService(context, db)
+    private val emotionTagService = EmotionTagService(db)
     private val paragraphService = ParagraphService(context, db)
     private val roleService = RoleService(context)
 
@@ -257,8 +259,8 @@ class StatisticsViewModel(context: Context) : ViewModel() {
     /** 情绪标签统计数据，没有任何已使用标签时为 null（隐藏卡片） */
     private val emotionStatisticsFlow: Flow<EmotionStatistics?> =
         combine(
-            db.emotionTagDao().getUsedEmotionTagFlow(),
-            paragraphService.emotionStatistics(),
+            emotionTagService.usedTags(),
+            emotionTagService.paragraphStatistics(),
         ) { usedTags, paragraphStatistics ->
             buildEmotionStatistics(usedTags, paragraphStatistics)
         }
@@ -417,8 +419,6 @@ class StatisticsViewModel(context: Context) : ViewModel() {
     ): EmotionStatistics? {
         if (usedTags.isEmpty()) return null
 
-        val types = EmotionType.entries
-
         // 常用情绪标签：按使用次数降序取前 5 个
         val commonTags = usedTags
             .sortedByDescending { it.useCount }
@@ -427,10 +427,10 @@ class StatisticsViewModel(context: Context) : ViewModel() {
 
         // 按情绪类型汇总标签使用次数（保持标签列表中的出现顺序）
         val typeCounts = usedTags
-            .groupBy { it.emotionTag.type }
+            .groupBy { EmotionType.fromOrdinal(it.emotionTag.type) }
             .map { [type, modelList] ->
                 EmotionTypeCount(
-                    type = types.getOrElse(type) { EmotionType.NEUTRAL },
+                    type = type,
                     count = modelList.sumOf { it.useCount },
                 )
             }

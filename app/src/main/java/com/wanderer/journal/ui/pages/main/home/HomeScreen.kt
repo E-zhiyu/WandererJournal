@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.pages.main.home
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.animation.animateContentSize
@@ -32,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -48,18 +46,17 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
-import com.wanderer.journal.ui.pages.emotion.EmotionTagListActivity
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 @Composable
 fun HomeScreen(
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
     onSkipToStatistics: () -> Unit,
+    onOpenEmotionTagList: () -> Unit,
     onOpenRoleList: () -> Unit,
     onOpenLifeNoteList: () -> Unit,
     vm: HomeViewModel = homeViewModel(),
 ) {
-    val context = LocalContext.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val resource = LocalResources.current
 
@@ -220,10 +217,7 @@ fun HomeScreen(
                     value = state.emotionTagCount,
                     title = stringResource(R.string.emotion_tag),
                     normalRadius = arrayOf(Radius.Small, Radius.Small, Radius.Large, Radius.Small),
-                    onClick = {
-                        val intent = Intent(context, EmotionTagListActivity::class.java)
-                        context.startActivity(intent)
-                    },
+                    onClick = onOpenEmotionTagList,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
@@ -305,6 +299,7 @@ private fun HomeScreenPreview() {
         HomeScreen(
             onSkipToRead = {},
             onSkipToStatistics = {},
+            onOpenEmotionTagList = {},
             onOpenRoleList = {},
             onOpenLifeNoteList = {},
         )

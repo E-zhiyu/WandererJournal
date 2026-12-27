@@ -49,15 +49,6 @@
         android:theme="@style/Theme.WandererJournal.Static"
         tools:targetApi="33">
         <activity
-            android:name=".ui.pages.emotion.EmotionTagInputActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.emotion.EmotionTagListActivity"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.pages.emotion.EmotionTagListActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.pages.main.MainActivity" />
-        <activity
             android:name=".ui.pages.main.MainActivity"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"

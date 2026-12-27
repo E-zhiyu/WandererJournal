@@ -19,16 +19,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,10 +48,10 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.services.RoleService
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.FormDropdownField
 import com.wanderer.journal.ui.components.FormTextField
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -174,8 +168,12 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         hint = R.string.role_impression_helper,
                         singleLine = false,
                     )
-                    RelationshipField(
-                        relationship = form.relationship,
+                    FormDropdownField(
+                        value = form.relationship,
+                        options = RoleRelationship.entries.asReversed(),
+                        titleRes = { it.titleRes },
+                        label = R.string.role_relationship,
+                        hint = R.string.role_relationship_helper,
                         onSelect = { vm.updateForm(form.copy(relationship = it)) },
                     )
                     AliasEditor(
@@ -229,41 +227,6 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                 if (form == null) onNavigateBack()
             },
         )
-    }
-}
-
-@Composable
-private fun RelationshipField(
-    relationship: RoleRelationship,
-    onSelect: (RoleRelationship) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            value = stringResource(relationship.titleRes),
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text(stringResource(R.string.role_relationship)) },
-            supportingText = { Text(stringResource(R.string.role_relationship_helper)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            shape = Radius.Single,
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            RoleRelationship.entries.asReversed().forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(item.titleRes)) },
-                    trailingIcon = { if (relationship == item) Icon(Icons.Filled.Check, null) },
-                    onClick = {
-                        onSelect(item)
-                        expanded = false
-                    },
-                )
-            }
-        }
     }
 }
 
