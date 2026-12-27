@@ -3,7 +3,7 @@ package com.wanderer.journal.ui.pages
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
-import com.wanderer.journal.ui.navigation.back.NavBackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable
@@ -43,6 +43,7 @@ import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +76,7 @@ fun AuthScreen(
     securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = LocalActivity.current as? FragmentActivity
     val snackHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 

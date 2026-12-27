@@ -1,7 +1,7 @@
 package com.wanderer.journal.ui.pages.main.settings
 
 import android.content.res.Configuration
-import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +34,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.FirstScreen
 import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
+import com.wanderer.journal.data.save.store.AppSettingSerializer
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
@@ -44,7 +45,6 @@ import com.wanderer.journal.helpers.AboutHelper
 import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.DownloadResult
 import com.wanderer.journal.helpers.UpdateCheckResult
-import com.wanderer.journal.helpers.appearance.ThemeHelper
 import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.installLatestApk
@@ -52,6 +52,7 @@ import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import com.wanderer.journal.ui.theme.supportsDynamicColor
 import kotlinx.coroutines.launch
 
 @Composable
@@ -187,7 +188,7 @@ private fun SettingsContent(
     securityVm: SecurityViewModel,
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = LocalActivity.current as? FragmentActivity
 
     // 下拉框当前选中的文字描述
     val themeModes = ThemeMode.entries
@@ -195,7 +196,9 @@ private fun SettingsContent(
     val opportunities = AuthOpportunity.entries
 
     // 各项设置状态
-    val appSettings by appVm.appSettings.collectAsStateWithLifecycle()
+    val appSettings = appVm.appSettings.collectAsStateWithLifecycle().value
+        ?: AppSettingSerializer.defaultValue
+    val selectedTheme = ThemeMode.fromOrdinal(appSettings.themeMode)
     val updateSettings by updateVm.update.collectAsStateWithLifecycle()
     val securitySettings by securityVm.securitySettings.collectAsStateWithLifecycle()
 
@@ -228,20 +231,17 @@ private fun SettingsContent(
                 subtitle = stringResource(R.string.theme_mode_subtitle),
                 icon = painterResource(id = R.drawable.outline_dark_mode_24),
                 normalRadius = Radius.TopArray,
-                currentValueText = themeModes[appSettings.themeMode].title,
+                currentValueText = stringResource(selectedTheme.titleRes),
                 onExpandedChange = { themeModeExpanded = it },
                 expanded = themeModeExpanded,
             ) {
                 themeModes.forEach { themeMode ->
                     SelectableDropdownMenuItem(
-                        selected = appSettings.themeMode == themeMode.ordinal,
-                        text = { Text(themeMode.title) },
+                        selected = selectedTheme == themeMode,
+                        text = { Text(stringResource(themeMode.titleRes)) },
                         onClick = {
                             themeModeExpanded = false
-                            // 设置项在截图完成后才写入，保证遮罩截到的是切换前的界面
-                            ThemeHelper.switchNightModeWithAnimation(activity, themeMode.ordinal) {
-                                appVm.setThemeMode(themeMode.ordinal)
-                            }
+                            appVm.setThemeMode(themeMode)
                         },
                         shapes = MenuDefaults.itemShape(
                             themeMode.ordinal,
@@ -252,8 +252,8 @@ private fun SettingsContent(
             }
         }
 
-        // 动态配色 (仅 Android 12L+ 支持)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
+        // 动态配色从 Android 12 开始可用
+        if (supportsDynamicColor) {
             item {
                 Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
                 SettingSwitchItem(
@@ -262,12 +262,7 @@ private fun SettingsContent(
                     icon = painterResource(id = R.drawable.outline_colorize_24),
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.dynamicColor,
-                    onCheckedChange = { checked ->
-                        // 设置项在截图完成后才写入，保证遮罩截到的是切换前的界面
-                        ThemeHelper.switchDynamicColorWithAnimation(activity, checked) {
-                            appVm.setDynamicColor(checked)
-                        }
-                    }
+                    onCheckedChange = { appVm.setDynamicColor(it) }
                 )
             }
         }

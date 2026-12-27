@@ -25,7 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.scene.SceneStrategy
@@ -88,16 +89,17 @@ fun <T : Any> PredictiveBackHost(
     onPop: () -> Unit,
     content: @Composable (sceneStrategy: SceneStrategy<T>, popWithoutAnimation: Boolean) -> Unit,
 ) {
-    val view = LocalView.current
+    val context = LocalContext.current
+    val windowInfo = LocalWindowInfo.current
     val dispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val scope = rememberCoroutineScope()
 
     /**
      * 是否手势导航；三键导航下没有可靠的手势方向，飞出方向一律走 [FALLBACK_EDGE]。
      */
-    var gestureNav by remember(view) { mutableStateOf(view.context.usesGestureNavigation()) }
+    var gestureNav by remember(context) { mutableStateOf(context.usesGestureNavigation()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        gestureNav = view.context.usesGestureNavigation()
+        gestureNav = context.usesGestureNavigation()
     }
 
     val hasPreviousScreen = screenCount > 1
@@ -244,7 +246,7 @@ fun <T : Any> PredictiveBackHost(
 
     // 注意：以下回调必须在 content() 之后注册，才能晚于 NavDisplay 的返回回调
     if (dispatcherOwner != null) {
-        val callback = remember(dispatcherOwner, view, gestureNav) {
+        val callback = remember(dispatcherOwner, windowInfo, gestureNav) {
             object : OnBackPressedCallback(false) {
 
                 override fun handleOnBackStarted(backEvent: BackEventCompat) {
@@ -345,7 +347,7 @@ fun <T : Any> PredictiveBackHost(
                         }
                     // touchY 只在真实手势里有意义：返回键 / 三键导航给的是 0，
                     // 直接拿来当锚点会让界面朝屏幕最上方收缩，这里跳过、保留原值
-                    val height = view.height
+                    val height = windowInfo.containerSize.height
                     if (height > 0 && backEvent.touchY > 0f) {
                         state.pivotYFraction = (backEvent.touchY / height).coerceIn(0f, 1f)
                     }

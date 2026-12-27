@@ -17,6 +17,9 @@
     <string name="modify_time">修改时间</string>
     <string name="write_diary">写日记</string>
     <string name="theme_mode">主题模式</string>
+    <string name="theme_mode_light">浅色模式</string>
+    <string name="theme_mode_dark">深色模式</string>
+    <string name="theme_mode_follow_system">跟随系统</string>
     <string name="dynamic_color">动态配色</string>
     <string name="diary_count">日记数量</string>
     <string name="paragraph_count">段落数量</string>

@@ -83,7 +83,8 @@ protobuf {
 }
 
 dependencies {
-    implementation(libs.androidx.appcompat)         // Compat 方法相关
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.fragment)          // BiometricPrompt 的 FragmentActivity 宿主
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.foundation.layout)
     implementation(libs.activity.ktx)

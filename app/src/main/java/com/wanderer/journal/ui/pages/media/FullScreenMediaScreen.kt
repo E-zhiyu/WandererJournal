@@ -1,8 +1,8 @@
 package com.wanderer.journal.ui.pages.media
 
-import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
+import com.wanderer.journal.data.save.store.AppSettingSerializer
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
 import com.wanderer.journal.helpers.file.detectMimeType
@@ -88,7 +89,9 @@ fun FullScreenMediaScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val activity = context as? Activity
+    val activity = LocalActivity.current
+    val appSettings = vm.appSettings.collectAsStateWithLifecycle().value
+        ?: AppSettingSerializer.defaultValue
 
     // 控件显隐 + 淡入淡出
     var controlsVisible by remember { mutableStateOf(true) }
@@ -125,9 +128,6 @@ fun FullScreenMediaScreen(
     var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
     var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
 
-    // 设置项
-    val appSettings by vm.appSettings.collectAsStateWithLifecycle()
-
     // 界面加载时判断一次 HDR
     LifecycleEventEffect(Lifecycle.Event.ON_CREATE) {
         val pos = pagerState.currentPage
@@ -152,8 +152,23 @@ fun FullScreenMediaScreen(
         }
     }
 
+    // 全屏预览只临时调整系统栏行为，退出时保留应用的边到边布局。
+    DisposableEffect(activity) {
+        val window = activity?.window ?: return@DisposableEffect onDispose {}
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        val previousBehavior = controller.systemBarsBehavior
+        val previousColorMode = window.colorMode
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        onDispose {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = previousBehavior
+            window.colorMode = previousColorMode
+        }
+    }
+
     // 应用 HDR 色彩模式
-    LaunchedEffect(isHdr, appSettings.showHdr) {
+    LaunchedEffect(activity, isHdr, appSettings.showHdr) {
         val colorMode = if (isHdr && appSettings.showHdr)
             ActivityInfo.COLOR_MODE_HDR
         else
@@ -162,31 +177,13 @@ fun FullScreenMediaScreen(
     }
 
     // 系统栏显隐跟随 controlsVisible
-    LaunchedEffect(controlsVisible) {
+    LaunchedEffect(activity, controlsVisible) {
         val window = activity?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (controlsVisible) {
             controller.show(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-
-    // 进入页面时配置一次系统栏行为
-    DisposableEffect(Unit) {
-        val window = activity?.window
-        if (window != null) {
-            val controller = WindowCompat.getInsetsController(window, window.decorView)
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-        }
-        onDispose {
-            if (window != null) {
-                WindowCompat.getInsetsController(window, window.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
-                WindowCompat.setDecorFitsSystemWindows(window, true)
-            }
         }
     }
 

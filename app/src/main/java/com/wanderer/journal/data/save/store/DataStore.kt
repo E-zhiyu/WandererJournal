@@ -48,7 +48,7 @@ val Context.diaryDraftStore: DataStore<DiaryDraft> by dataStore(
 val Context.appSettingStore: DataStore<AppSettings> by dataStore(
     fileName = "app_setting.pb",
     serializer = AppSettingSerializer,
-    corruptionHandler = ReplaceFileCorruptionHandler { AppSettings.getDefaultInstance() },
+    corruptionHandler = ReplaceFileCorruptionHandler { AppSettingSerializer.defaultValue },
     produceMigrations = { context ->
         listOf(
             SharedPreferencesMigration(
@@ -57,19 +57,15 @@ val Context.appSettingStore: DataStore<AppSettings> by dataStore(
             ) { prefs, current ->
                 val builder = current.toBuilder()
 
-                // 主题模式
-                if (current.themeMode == 0) {
-                    builder.setThemeMode(
-                        prefs.getInt(
-                            "theme_mode",
-                            ThemeMode.FOLLOW_SYSTEM.ordinal
-                        )
-                    )
+                // 新文件的默认值是跟随系统、开启动态配色。浅色和关闭动态配色都是有效选择。
+                val defaults = AppSettingSerializer.defaultValue
+                if (current.themeMode == defaults.themeMode && prefs.contains("theme_mode")) {
+                    val savedMode = prefs.getInt("theme_mode", defaults.themeMode)
+                    builder.setThemeMode(ThemeMode.fromOrdinal(savedMode).ordinal)
                 }
 
-                // 动态色彩
-                if (!current.dynamicColor) {
-                    builder.setDynamicColor(prefs.getBoolean("dynamic_color", true))
+                if (current.dynamicColor == defaults.dynamicColor && prefs.contains("dynamic_color")) {
+                    builder.setDynamicColor(prefs.getBoolean("dynamic_color", defaults.dynamicColor))
                 }
 
                 // 开屏界面

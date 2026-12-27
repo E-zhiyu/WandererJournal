@@ -55,14 +55,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as CanvasSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
@@ -371,7 +370,7 @@ private fun StatisticsList(
 
             // 记忆像素与图例
             item(key = "memory_pixel") {
-                val pixelColors = rememberPixelColors()
+                val pixelColors = memoryPixelColors()
                 Column(modifier = Modifier.padding(top = 15.dp)) {
                     MemoryPixelSection(
                         pixels = uiState.memoryPixels,
@@ -1174,35 +1173,14 @@ private fun SubTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * 根据当前主题的深浅色解析记忆像素颜色资源。
- *
- * 应用内可能强制切换深浅色，与系统 uiMode 不一致，
- * 因此按当前 Material 主题的表面色亮度判断深浅色后重新解析资源。
- */
 @Composable
-private fun rememberPixelColors(): PixelColors {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    return remember(context, configuration, darkTheme) {
-        val config = Configuration(configuration).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-                    if (darkTheme) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-        }
-        val resources = context.createConfigurationContext(config).resources
-        val theme = context.theme
-
-        PixelColors(
-            empty = Color(resources.getColor(R.color.contribution_empty, theme)),
-            few = Color(resources.getColor(R.color.contribution_level_1, theme)),
-            moderate = Color(resources.getColor(R.color.contribution_level_2, theme)),
-            many = Color(resources.getColor(R.color.contribution_level_3, theme)),
-            numerous = Color(resources.getColor(R.color.contribution_level_4, theme)),
-        )
-    }
-}
+private fun memoryPixelColors(): PixelColors = PixelColors(
+    empty = colorResource(R.color.contribution_empty),
+    few = colorResource(R.color.contribution_level_1),
+    moderate = colorResource(R.color.contribution_level_2),
+    many = colorResource(R.color.contribution_level_3),
+    numerous = colorResource(R.color.contribution_level_4),
+)
 
 /**
  * 根据日记长度与平均长度计算像素颜色。

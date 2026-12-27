@@ -10,6 +10,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -39,12 +40,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.SecuritySettings
 import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
+import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.UpdateViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsAppSettingsViewModel
@@ -90,8 +92,15 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            MaterialAppTheme {
-                MainScreen()
+            val settings = dsAppSettingsViewModel().appSettings.collectAsStateWithLifecycle().value
+                ?: return@setContent
+            // 导航的起始页只在启动时确定，主题则持续跟随设置。
+            val initialSettings = remember { settings }
+            MaterialAppTheme(
+                themeMode = ThemeMode.fromOrdinal(settings.themeMode),
+                dynamicColor = settings.dynamicColor
+            ) {
+                MainScreen(initialSettings)
             }
         }
     }
@@ -125,9 +134,8 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun MainScreen(
-    onSettingsLoaded: (AppSettings) -> Unit = {},
+    initialSettings: AppSettings,
     updateViewModel: UpdateViewModel = dsUpdateViewModel(),
-    appSettingsViewModel: AppSettingsViewModel = dsAppSettingsViewModel(),
     securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
@@ -166,11 +174,8 @@ private fun MainScreen(
 
     // 设置项
     var securitySettings by remember { mutableStateOf<SecuritySettings?>(null) }
-    var appSettings by remember { mutableStateOf<AppSettings?>(null) }
     LaunchedEffect(Unit) {
-        appSettings = appSettingsViewModel.loadSettingsOnce()
         securitySettings = securityViewModel.loadSettingsOnce()
-        onSettingsLoaded(appSettings!!)
     }
 
     // ---- 开屏动画进度 ----
@@ -180,8 +185,8 @@ private fun MainScreen(
     var splashVisible by remember { mutableStateOf(true) }
 
     // 开屏遮罩
-    LaunchedEffect(appSettings) {
-        if (appSettings == null) return@LaunchedEffect
+    LaunchedEffect(securitySettings) {
+        if (securitySettings == null) return@LaunchedEffect
         // 扩张 + 淡出并行
         launch {
             animatable.animateTo(
@@ -198,7 +203,7 @@ private fun MainScreen(
 
     // 主屏幕内容
     MainContent(
-        appSettings = appSettings,
+        appSettings = initialSettings,
         securitySettings = securitySettings,
         splashVisible = splashVisible,
         iconAlpha = iconAlpha,
@@ -261,15 +266,15 @@ private fun MainScreen(
 
 @Composable
 private fun MainContent(
-    appSettings: AppSettings?,
+    appSettings: AppSettings,
     securitySettings: SecuritySettings?,
     splashVisible: Boolean,
     iconAlpha: Animatable<Float, AnimationVector1D>,
     animatable: Animatable<Float, AnimationVector1D>
 ) {
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         // 真实界面（此时 settings 已就绪）
-        if (appSettings != null && securitySettings != null) {
+        if (securitySettings != null) {
             AppNavHost(appSettings = appSettings, securitySettings = securitySettings)
         }
 
@@ -278,7 +283,7 @@ private fun MainContent(
             ExpandingMask(
                 progress = animatable.value,
                 iconAlpha = iconAlpha.value,
-                maskColor = MaterialTheme.colorScheme.background, // 与系统闪屏背景一致
+                maskColor = MaterialTheme.colorScheme.surface,
                 iconSize = 120.dp,
                 iconCornerRadius = Radius.XLarge,
             )

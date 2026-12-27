@@ -1,9 +1,9 @@
 [versions]
 androidxRoomKtx = "2.8.5"
-compose-material = "1.5.0-rc01"
-activity-compose = "1.13.0"
+compose-material = "1.5.0"
+activity-compose = "1.13.1"
 androidxDatastoreDatastorePreferences2 = "1.3.0"
-composeBomVersion = "2026.09.00"
+composeBomVersion = "2026.12.00"
 constraintlayoutCompose = "1.1.2"
 githubMarkdownRenderer = "1.0.0"
 hazeVersion = "2.2.0"
@@ -22,8 +22,8 @@ meSaketTelephotoZoomableImageCoil2 = "0.19.0"
 protobufJavalite = "4.36.2"
 roomRuntime = "2.8.5"
 roomCompiler = "2.8.5"
-activityKtx = "1.13.0"
-biometric = "1.4.0-alpha07"
+activityKtx = "1.13.1"
+biometric = "1.4.0"
 workRuntime = "2.12.0"
 devicecompat = "2.6"
 xxpermissions = "28.3"
@@ -31,9 +31,10 @@ navigation3 = "1.2.2"
 lifecycleViewmodelNavigation3 = "2.11.1"
 coil = "3.6.3"
 material-icons = "1.7.8"
-foundationLayout = "1.12.1"
+foundationLayout = "1.13.1"
 exifinterface = "1.4.2"
-appcompat = "1.8.0"
+coreKtx = "1.20.0"
+fragment = "1.9.2"
 
 [libraries]
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
@@ -76,7 +77,8 @@ xxpermissions = { module = "com.github.getActivity:XXPermissions", version.ref =
 zibin-luban = { module = "top.zibin:luban", version.ref = "lubanVersion" }
 androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
-androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

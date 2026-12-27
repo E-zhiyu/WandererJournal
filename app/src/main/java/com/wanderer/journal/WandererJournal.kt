@@ -17,24 +17,19 @@ import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.BackupFrequency
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.auxiliary.enums.unique.TagStrings
-import com.wanderer.journal.data.save.store.appSettingStore
 import com.wanderer.journal.data.save.store.autoBackupStore
 import com.wanderer.journal.data.save.store.securityStore
 import com.wanderer.journal.data.save.store.updateStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.ShortcutHelper
-import com.wanderer.journal.helpers.appearance.ThemeHelper
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.ui.pages.AuthState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
 
@@ -49,51 +44,8 @@ class WandererJournal : Application() {
         // 判断是否为主进程
         if (getProcessName() != packageName) return
 
-        // 主题与动态配色必须在任何界面创建之前生效，而 DataStore 只提供挂起接口，
-        // 因此在启动阶段同步读取一次（仅在主进程 onCreate 中执行，且读取的是体积很小的 proto 文件）
-        val startupConfig = runBlocking { loadStartupConfig() }
-
-        // 供主题首帧使用的设置快照（Compose 侧订阅 DataStore 前先用它渲染，避免冷启动闪烁）
-        appSettingsSnapshot = startupConfig.appSettings
-
-        // 初始化动态配色（XML 界面）
-        ThemeHelper.applyDynamicColor(this, startupConfig.appSettings.dynamicColor)
-
-        // 初始化主题模式（XML 界面；Compose 界面由 MaterialAppTheme 直接订阅 DataStore）
-        ThemeHelper.applyTheme(startupConfig.appSettings.themeMode)
-
-        // 安排自动备份任务
-        if (startupConfig.autoBackup.switchStat) {
-            val frequency = BackupFrequency.entries.getOrElse(
-                startupConfig.autoBackup.backupFrequency
-            ) {
-                BackupFrequency.DAY
-            }
-            WorkerScheduler.schedulePeriodicTask(
-                this,
-                frequency.intervalMillis,
-                TagStrings.BACKUP_WORKER.t(),
-                BackupWorker::class.java
-            )
-
-            // 打印任务状态日志
-            try {
-                val info = WorkManager.getInstance(this)
-                    .getWorkInfosForUniqueWork(TagStrings.BACKUP_WORKER.t())
-                    .get()
-                    .firstOrNull()
-                if (info != null) {
-                    Log.d(LogTags.WORK_STATS.n(), "State: ${info.state}")
-                } else {
-                    Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作")
-                }
-            } catch (e: ExecutionException) {
-                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
-            } catch (e: InterruptedException) {
-                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
-                Thread.currentThread().interrupt()
-            }
-        }
+        // 备份配置和 WorkManager 的查询无需阻塞首帧。
+        applicationScope.launch { scheduleAutoBackup() }
 
         // 注册应用级生命周期观察者
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -155,46 +107,43 @@ class WandererJournal : Application() {
         }
     }
 
-    /**
-     * 启动阶段需要的设置项快照
-     *
-     * @property appSettings 应用外观等设置（主题模式、动态配色）
-     * @property autoBackup  自动备份设置
-     */
-    private data class StartupConfig(
-        val appSettings: AppSettings,
-        val autoBackup: AutoBackup
-    )
+    private suspend fun scheduleAutoBackup() {
+        val autoBackup = autoBackupStore.firstOrDefault(AutoBackup.getDefaultInstance())
+        if (autoBackup.switchStat) {
+            val frequency = BackupFrequency.entries.getOrElse(
+                autoBackup.backupFrequency
+            ) {
+                BackupFrequency.DAY
+            }
+            WorkerScheduler.schedulePeriodicTask(
+                this,
+                frequency.intervalMillis,
+                TagStrings.BACKUP_WORKER.t(),
+                BackupWorker::class.java
+            )
 
-    /**
-     * 并行读取启动阶段所需的各项设置
-     */
-    private suspend fun loadStartupConfig(): StartupConfig = coroutineScope {
-        val appSettings = async {
-            appSettingStore.firstOrDefault(AppSettings.getDefaultInstance())
+            // 打印任务状态日志
+            try {
+                val info = WorkManager.getInstance(this)
+                    .getWorkInfosForUniqueWork(TagStrings.BACKUP_WORKER.t())
+                    .get()
+                    .firstOrNull()
+                if (info != null) {
+                    Log.d(LogTags.WORK_STATS.n(), "State: ${info.state}")
+                } else {
+                    Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作")
+                }
+            } catch (e: ExecutionException) {
+                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
+            } catch (e: InterruptedException) {
+                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
+                Thread.currentThread().interrupt()
+            }
         }
-        val autoBackup = async {
-            autoBackupStore.firstOrDefault(AutoBackup.getDefaultInstance())
-        }
-
-        StartupConfig(
-            appSettings = appSettings.await(),
-            autoBackup = autoBackup.await()
-        )
     }
 
     companion object {
         private var isLifecycleObserverLocked = false // 生命周期观察者是否被锁定
-
-        /**
-         * 启动阶段从 DataStore 读到的应用设置快照
-         *
-         * 仅用于 Compose 主题的首帧渲染：DataStore 是异步 Flow，首帧拿不到真实值会导致主题闪烁，
-         * 因此用启动时的快照作为初始值，后续仍以 DataStore 为准。
-         */
-        @Volatile
-        var appSettingsSnapshot: AppSettings = AppSettings.getDefaultInstance()
-            private set
 
         // 应用级协程作用域，用于 Application 生命周期内的异步任务
         private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

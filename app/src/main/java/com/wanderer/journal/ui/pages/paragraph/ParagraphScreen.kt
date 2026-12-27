@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.res.Configuration
 import android.location.Location
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
@@ -262,7 +263,7 @@ fun ParagraphScreen(
     shareViewModel: DiaryShareViewModel = dsDiaryShareViewModel(),
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    val activity = LocalActivity.current as? FragmentActivity
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }

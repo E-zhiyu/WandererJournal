@@ -1,6 +1,5 @@
 package com.wanderer.journal.ui.components
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import com.wanderer.journal.auxiliary.classes.Radius
 import dev.chrisbanes.haze.HazeInput
@@ -168,12 +166,12 @@ fun PressableFab(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
 
     // 1. 马达震动
     LaunchedEffect(isPressed) {
         if (isPressed) {
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         }
     }
 
