@@ -32,6 +32,8 @@ import com.wanderer.journal.ui.navigation.back.rememberAnimatedExit
 import com.wanderer.journal.ui.navigation.back.rememberAnimatedNavigateBack
 import com.wanderer.journal.ui.pages.AuthScreen
 import com.wanderer.journal.ui.pages.AuthState
+import com.wanderer.journal.ui.pages.emotion.EmotionTagInputScreen
+import com.wanderer.journal.ui.pages.emotion.EmotionTagListScreen
 import com.wanderer.journal.ui.pages.life.LifeNoteInputScreen
 import com.wanderer.journal.ui.pages.life.LifeNoteListScreen
 import com.wanderer.journal.ui.pages.main.MainTabs
@@ -178,6 +180,22 @@ private fun rememberScreenEntries(
                     onOpenRoleList = { onNavigate(ScreenNavKey.RoleList) },
                     onOpenLifeNoteList = { onNavigate(ScreenNavKey.LifeNoteList) },
                     onOpenRole = openRole,
+                )
+            }
+
+            // 情绪标签列表
+            entry<ScreenNavKey.EmotionTagList> {
+                EmotionTagListScreen(
+                    onNavigateBack = onNavigateBack,
+                    onOpenEmotionTag = { onNavigate(ScreenNavKey.EmotionTagInput(it)) },
+                )
+            }
+
+            // 情绪标签输入
+            entry<ScreenNavKey.EmotionTagInput> { route ->
+                EmotionTagInputScreen(
+                    emotionId = route.emotionId,
+                    onNavigateBack = onNavigateBack,
                 )
             }
 

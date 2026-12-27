@@ -74,6 +74,8 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+// TODO:改为悬浮底栏
+// TODO:表单输入界面的输入框应该自动获取焦点
 /**
  * 主界面
  */

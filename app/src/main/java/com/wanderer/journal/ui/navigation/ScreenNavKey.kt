@@ -89,4 +89,12 @@ sealed interface ScreenNavKey : NavKey {
     // 人生笔记输入
     @Serializable
     data class LifeNoteInput(val lifeNoteId: Long? = null) : ScreenNavKey
+
+    // 情绪标签列表
+    @Serializable
+    data object EmotionTagList : ScreenNavKey
+
+    // 情绪标签输入
+    @Serializable
+    data class EmotionTagInput(val emotionId: Long? = null) : ScreenNavKey
 }
