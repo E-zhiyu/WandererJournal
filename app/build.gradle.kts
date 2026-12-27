@@ -57,7 +57,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
-        viewBinding = true    //TODO:完全 Compose 重构后删除 viewBinding 支持
         compose = true
     }
     compileSdkMinor = 2
@@ -84,33 +83,23 @@ protobuf {
 }
 
 dependencies {
+    implementation(libs.androidx.appcompat)         // Compat 方法相关
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.foundation.layout)
-    //TODO:以下依赖需要在 Compose 重构完全后移除
-    implementation(libs.appcompat)
-    implementation(libs.constraintlayout)
-    implementation(libs.material)
-    implementation(libs.flexbox)                     // Web上的Flex布局
-
     implementation(libs.activity.ktx)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-    implementation(libs.rxjava)                      //多线程
     implementation(libs.work.runtime)                // 自动任务执行
-    implementation(libs.rxandroid)                   //线程切换
     implementation(libs.biometric)                   // 生物验证依赖
     implementation(libs.room.runtime)                // Room 核心库
     ksp(libs.room.compiler)                          // Room 的 KSP 注解处理器
-    implementation(libs.room.rxjava3)                // Room的 RxJava 支持
     implementation(libs.androidx.room.room.ktx)      // Room 的 Kotlin 支持
-    implementation(libs.jackson.databind)            // JSON 解析
     implementation(libs.documentfile)                // 用于解析SAF 返回的指向本地文件的 Uri
-    implementation(libs.core)                        // Markdown支持
     implementation(libs.lifecycle.process)           // 生命周期监听
-    implementation(libs.zibin.luban)                 //图片压缩
-    implementation(libs.devicecompat)                //系统判断
-    implementation(libs.xxpermissions)               //权限申请框架
+    implementation(libs.zibin.luban)                 // 图片压缩
+    implementation(libs.devicecompat)                // 系统判断
+    implementation(libs.xxpermissions)               // 权限申请框架
 
     //以下为 Compose 专用依赖
     // 引入 BOM
