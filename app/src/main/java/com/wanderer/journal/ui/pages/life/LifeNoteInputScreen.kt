@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,7 +43,6 @@ import com.wanderer.journal.data.save.db.entities.LifeNoteHistoryEntity
 import com.wanderer.journal.data.save.db.services.LifeNoteService
 import com.wanderer.journal.ui.components.FormTextField
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
-import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -66,7 +64,6 @@ fun LifeNoteInputScreen(
     val listState = rememberLazyListState()
     val snackHost = remember { SnackbarHostState() }
     var focusInsight by remember { mutableStateOf(false) }
-    var detail by remember { mutableStateOf<LifeNoteHistoryEntity?>(null) }
     var pendingDelete by remember { mutableStateOf<LifeNoteHistoryEntity?>(null) }
 
     NavBackHandler(enabled = vm.saving) {}
@@ -134,7 +131,9 @@ fun LifeNoteInputScreen(
                     )
                 }
                 itemsIndexed(history, key = { _, record -> record.historyId }) { index, record ->
+                    var expanded by rememberSaveable(record.historyId) { mutableStateOf(false) }
                     LifeNoteCard(
+                        elaborationExpanded = expanded,
                         insight = record.insight,
                         elaboration = record.elaboration,
                         dateTime = record.updateDateTime,
@@ -142,7 +141,7 @@ fun LifeNoteInputScreen(
                         last = index == history.lastIndex,
                         onOpen = {
                             focus.clearFocus()
-                            detail = record
+                            expanded = !expanded
                         },
                         onDelete = { pendingDelete = record },
                     )
@@ -152,9 +151,6 @@ fun LifeNoteInputScreen(
     }
 
     if (!isTop) return
-    detail?.let { record ->
-        LifeNoteHistoryDialog(record, onDismiss = { detail = null })
-    }
     pendingDelete?.let { record ->
         MessageDialog(
             title = stringResource(R.string.delete_life_note_history),
@@ -222,26 +218,5 @@ private fun LifeNoteFields(
             enabled = enabled,
             singleLine = false,
         )
-    }
-}
-
-@Composable
-private fun LifeNoteHistoryDialog(record: LifeNoteHistoryEntity, onDismiss: () -> Unit) {
-    DialogScaffold(
-        title = stringResource(R.string.life_note_history_detail),
-        confirmTitle = stringResource(R.string.close),
-        onCancel = null,
-        onDismiss = onDismiss,
-    ) {
-        SelectionContainer {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.life_note_insight), style = MaterialTheme.typography.titleSmall)
-                Text(record.insight)
-                Text(stringResource(R.string.life_note_elaboration), style = MaterialTheme.typography.titleSmall)
-                Text(record.elaboration.ifBlank { stringResource(R.string.life_note_no_elaboration) })
-                Text(stringResource(R.string.time), style = MaterialTheme.typography.titleSmall)
-                Text(lifeNoteTime(record.updateDateTime))
-            }
-        }
     }
 }

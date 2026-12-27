@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.life
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,21 +32,18 @@ import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
 import java.time.LocalDateTime
 
-@Composable
-internal fun lifeNoteTime(dateTime: LocalDateTime?): String =
-    dateTime?.format(CustomDateTimeFormatter.DateTime) ?: stringResource(R.string.life_note_unknown_time)
-
 /** 列表和历史版本共用卡片，仅列表传入修改次数。 */
 @Composable
 internal fun LifeNoteCard(
     insight: String,
     elaboration: String,
-    dateTime: LocalDateTime?,
+    dateTime: LocalDateTime,
     first: Boolean,
     last: Boolean,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     modificationCount: Int? = null,
+    elaborationExpanded: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var menuPosition by remember { mutableStateOf(Offset.Zero) }
@@ -83,11 +81,12 @@ internal fun LifeNoteCard(
                         text = elaboration.ifBlank { stringResource(R.string.life_note_no_elaboration) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline,
-                        maxLines = 2,
+                        modifier = if (modificationCount == null) Modifier.animateContentSize() else Modifier,
+                        maxLines = if (elaborationExpanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = lifeNoteTime(dateTime),
+                        text = dateTime.format(CustomDateTimeFormatter.DateTime),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
