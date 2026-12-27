@@ -3,6 +3,8 @@ package com.wanderer.journal.ui.pages.main.settings.sub
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,8 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,7 +60,7 @@ fun ShareSettingsScreen(
             SettingSwitchItem(
                 title = stringResource(R.string.media),
                 subtitle = stringResource(R.string.share_media_subtitle),
-                icon = painterResource(R.drawable.outline_perm_media_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_perm_media_24),
                 normalRadius = Radius.TopArray,
                 checked = shareSettings.media,
                 onCheckedChange = { checked -> vm.setMedia(checked) }
@@ -70,7 +73,7 @@ fun ShareSettingsScreen(
             SettingSwitchItem(
                 title = stringResource(R.string.emotion_tag),
                 subtitle = stringResource(R.string.share_emotion_tag_subtitle),
-                icon = painterResource(R.drawable.outline_mood_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_mood_24),
                 normalRadius = Radius.MiddleArray,
                 checked = shareSettings.emotion,
                 onCheckedChange = { checked -> vm.setEmotion(checked) }
@@ -83,7 +86,7 @@ fun ShareSettingsScreen(
             SettingSwitchItem(
                 title = stringResource(R.string.paragraph_time),
                 subtitle = stringResource(R.string.share_paragraph_time_subtitle),
-                icon = painterResource(R.drawable.outline_nest_clock_farsight_analog_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_nest_clock_farsight_analog_24),
                 normalRadius = Radius.MiddleArray,
                 checked = shareSettings.time,
                 onCheckedChange = { checked -> vm.setTime(checked) }
@@ -96,7 +99,7 @@ fun ShareSettingsScreen(
             SettingSwitchItem(
                 title = stringResource(R.string.paragraph_location),
                 subtitle = stringResource(R.string.share_paragraph_location_subtitle),
-                icon = painterResource(R.drawable.outline_location_on_24),
+                icon = Icons.Outlined.LocationOn,
                 normalRadius = Radius.BottomArray,
                 checked = shareSettings.location,
                 onCheckedChange = { checked -> vm.setLocation(checked) }
@@ -112,7 +115,7 @@ fun ShareSettingsScreen(
             SettingClickableItem(
                 title = stringResource(R.string.share_picture_bottom_text),
                 subtitle = stringResource(R.string.share_bottom_text_subtitle),
-                icon = painterResource(R.drawable.outline_text_ad_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_text_ad_24),
                 normalRadius = Radius.SingleArray,
                 onClick = { dialogVisible = true }
             )

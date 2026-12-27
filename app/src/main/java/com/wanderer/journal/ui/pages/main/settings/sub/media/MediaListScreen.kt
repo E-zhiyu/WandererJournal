@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +31,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SplitButtonDefaults
@@ -55,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -63,6 +62,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -81,8 +81,11 @@ import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
-import com.wanderer.journal.ui.components.LargeRadiusDropdownMenu
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
+import com.wanderer.journal.ui.components.dropdown.LargeRadiusDropdownMenu
+import com.wanderer.journal.ui.components.dropdown.SelectableMenuOption
 import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -372,9 +375,10 @@ private fun MediaListContent(
                                 onDismissRequest = { orderingMenuExpanded = false },
                             ) {
                                 Ordering.entries.forEachIndexed { index, ordering ->
-                                    SelectableDropdownMenuItem(
+                                    SelectableMenuOption(
                                         selected = ordering == uiState.ordering,
-                                        text = { Text(stringResource(ordering.titleRes)) },
+                                        text = stringResource(ordering.titleRes),
+                                        icon = ImageVector.vectorResource(ordering.iconRes),
                                         onClick = {
                                             orderingMenuExpanded = false
                                             onSelectOrdering(ordering)
@@ -386,18 +390,20 @@ private fun MediaListContent(
                                     )
                                 }
                                 HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                                SelectableDropdownMenuItem(
+                                SelectableMenuOption(
                                     selected = uiState.isAscending,
-                                    text = { Text(stringResource(R.string.from_small_to_large)) },
+                                    text = stringResource(R.string.from_small_to_large),
+                                    icon = ImageVector.vectorResource(R.drawable.outline_arrow_upward_24),
                                     onClick = {
                                         orderingMenuExpanded = false
                                         onSetAscending(true)
                                     },
                                     shapes = MenuDefaults.itemShape(0, 2),
                                 )
-                                SelectableDropdownMenuItem(
+                                SelectableMenuOption(
                                     selected = !uiState.isAscending,
-                                    text = { Text(stringResource(R.string.from_large_to_small)) },
+                                    text = stringResource(R.string.from_large_to_small),
+                                    icon = ImageVector.vectorResource(R.drawable.outline_arrow_downward_24),
                                     onClick = {
                                         orderingMenuExpanded = false
                                         onSetAscending(false)
@@ -408,9 +414,10 @@ private fun MediaListContent(
                                     modifier = Modifier
                                         .padding(vertical = Interval.DividerPadding)
                                 )
-                                SelectableDropdownMenuItem(
+                                SelectableMenuOption(
                                     selected = showOnlyUnreferenced,
-                                    text = { Text(stringResource(R.string.filter_unlinked_media)) },
+                                    text = stringResource(R.string.filter_unlinked_media),
+                                    icon = ImageVector.vectorResource(R.drawable.outline_link_off_24),
                                     onClick = {
                                         orderingMenuExpanded = false
                                         onToggleUnreferencedFilter(!showOnlyUnreferenced)
@@ -583,27 +590,18 @@ private fun MediaGridItem(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
         ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.compress)) },
-                onClick = {
-                    menuExpanded = false
-                    onCompress()
-                },
-                shape = MenuDefaults.itemShape(0, 2).shape
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                },
-                onClick = {
-                    menuExpanded = false
-                    onDelete()
-                },
-                shape = MenuDefaults.itemShape(1, 2).shape
-            )
+            ActionMenuItem(
+                label = R.string.compress,
+                icon = ImageVector.vectorResource(R.drawable.outline_compress_24),
+                shape = MenuDefaults.leadingItemShape,
+            ) {
+                menuExpanded = false
+                onCompress()
+            }
+            DeleteMenuItem {
+                menuExpanded = false
+                onDelete()
+            }
         }
     }
 }

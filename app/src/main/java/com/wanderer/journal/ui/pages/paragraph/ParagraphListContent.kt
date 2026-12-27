@@ -26,10 +26,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -50,11 +52,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -71,10 +75,12 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.components.TopBarListScope
-import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -418,61 +424,44 @@ fun ParagraphCard(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(R.string.modify_content))
-                    },
-                    onClick = {
-                        expanded = false
-                        onDoAction(ParagraphAction.Modify(model))
-                    },
-                    shape = MenuDefaults.leadingItemShape
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(R.string.copy))
-                    },
-                    onClick = {
-                        expanded = false
-                        onDoAction(ParagraphAction.Copy(model))
-                    },
-                    shape = MenuDefaults.middleItemShape
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(R.string.share))
-                    },
-                    onClick = {
-                        expanded = false
-                        onDoAction(ParagraphAction.Share(model))
-                    },
-                    shape = MenuDefaults.middleItemShape
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.delete),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onDoAction(ParagraphAction.Delete(model))
-                    },
-                    shape = MenuDefaults.trailingItemShape
-                )
+                ActionMenuItem(
+                    label = R.string.modify_content,
+                    icon = Icons.Outlined.Edit,
+                    shape = MenuDefaults.leadingItemShape,
+                ) {
+                    expanded = false
+                    onDoAction(ParagraphAction.Modify(model))
+                }
+                ActionMenuItem(
+                    label = R.string.copy,
+                    icon = ImageVector.vectorResource(R.drawable.outline_content_copy_24),
+                    shape = MenuDefaults.middleItemShape,
+                ) {
+                    expanded = false
+                    onDoAction(ParagraphAction.Copy(model))
+                }
+                ActionMenuItem(
+                    label = R.string.share,
+                    icon = Icons.Outlined.Share,
+                    shape = MenuDefaults.middleItemShape,
+                ) {
+                    expanded = false
+                    onDoAction(ParagraphAction.Share(model))
+                }
+                DeleteMenuItem {
+                    expanded = false
+                    onDoAction(ParagraphAction.Delete(model))
+                }
                 if (!isMutiChoice) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                    DropdownMenuItem(
-                        text = {
-                            Text(text = stringResource(R.string.muti_choice))
-                        },
-                        onClick = {
-                            expanded = false
-                            onDoAction(ParagraphAction.MutiChoice(model))
-                        },
-                        shape = MenuDefaults.standaloneItemShape
-                    )
+                    ActionMenuItem(
+                        label = R.string.muti_choice,
+                        icon = ImageVector.vectorResource(R.drawable.outline_checklist_24),
+                        shape = MenuDefaults.standaloneItemShape,
+                    ) {
+                        expanded = false
+                        onDoAction(ParagraphAction.MutiChoice(model))
+                    }
                 }
             }
         }

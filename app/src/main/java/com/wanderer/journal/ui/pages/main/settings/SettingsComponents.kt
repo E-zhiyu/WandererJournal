@@ -1,5 +1,6 @@
 package com.wanderer.journal.ui.pages.main.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,24 +28,59 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.ui.components.PressableCard
-import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
+import com.wanderer.journal.ui.components.dropdown.SelectableMenuOption
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 
-/**
- * 可点击设置项
- * @param title 设置项标题
- * @param subtitle 设置项副标题，用于描述设置项功能
- * @param arrowText 右侧箭头旁边的文本
- * @param icon 设置项图标
- * @param normalRadius 未按下时的圆角值数组
- */
+/** 所有设置项共用左侧图标衬底、标题和说明文字，右侧保留各自的操作控件。 */
+@Composable
+private fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    trailingContent: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.onPrimaryContainer,
+            modifier = Modifier
+                .size(40.dp)
+                .background(colors.secondaryContainer, RoundedCornerShape(12.dp))
+                .padding(8.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (!subtitle.isNullOrEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.outline,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        trailingContent()
+    }
+}
+
+/** 可点击设置项，支持在箭头旁显示当前值。 */
 @Composable
 fun SettingClickableItem(
     modifier: Modifier = Modifier,
@@ -50,210 +89,106 @@ fun SettingClickableItem(
     arrowText: String? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    icon: Painter,
-    normalRadius: Array<Dp>
+    icon: ImageVector,
+    normalRadius: Array<Dp>,
 ) {
     PressableCard(
-        onClick = { _ -> onClick() },
+        onClick = { onClick() },
         onLongClick = if (onLongClick == null) null else { _ -> onLongClick() },
         modifier = modifier,
         normalRadius = normalRadius,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                subtitle?.let {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
+        SettingRow(icon, title, subtitle) {
             arrowText?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }
 }
 
-/**
- * 带开关的设置项
- * @param title 设置项标题
- * @param subtitle 设置项副标题，用于描述设置项功能
- * @param normalRadius 未按下时的圆角值数组
- * @param icon 设置项图标
- * @param checked 开关是否打开
- * @param onCheckedChange 开关状态变更回调
- */
 @Composable
 fun SettingSwitchItem(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String? = null,
-    icon: Painter,
+    icon: ImageVector,
     normalRadius: Array<Dp>,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     PressableCard(
-        onClick = { _ ->
-            onCheckedChange(!checked)
-        },
+        onClick = { onCheckedChange(!checked) },
         modifier = modifier,
         normalRadius = normalRadius,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                if (!subtitle.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
+        SettingRow(icon, title, subtitle) {
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }
 
-/**
- * 下拉选择型设置项（点击弹出下拉菜单）
- * @param title 设置项标题
- * @param subtitle 设置项副标题，用于描述设置项功能
- * @param normalRadius 未按下时的圆角值数组
- * @param currentValueText 当前所选的选项的文本值
- * @param icon 设置项图标
- * @param expanded 下拉框是否展开
- * @param dropDownContent 下拉框的内容
- */
+/** 卡片显示当前值，下拉菜单的圆角按选项在列表中的实际位置计算。 */
 @Composable
-fun SettingSpinnerItem(
+fun <T> SettingSpinnerItem(
     title: String,
     subtitle: String? = null,
-    icon: Painter,
+    icon: ImageVector,
     normalRadius: Array<Dp>,
-    onExpandedChange: (Boolean) -> Unit,
-    currentValueText: String,
-    expanded: Boolean,
-    dropDownContent: @Composable () -> Unit
+    options: List<T>,
+    selected: T,
+    optionText: @Composable (T) -> String,
+    optionIcon: @Composable (T) -> ImageVector,
+    onSelect: (T) -> Unit,
 ) {
-    // 手指点击卡片的偏移量
-    var pointOffset by remember {
-        mutableStateOf(Offset.Zero)
-    }
+    var expanded by remember { mutableStateOf(false) }
+    var pointOffset by remember { mutableStateOf(Offset.Zero) }
 
     PressableCard(
         onClick = { offset ->
             pointOffset = offset
-            onExpandedChange(true)
+            expanded = true
         },
-        normalRadius = normalRadius
+        normalRadius = normalRadius,
     ) {
         Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 16.dp
-                    ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-
-                    if (!subtitle.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
+            SettingRow(icon, title, subtitle) {
                 Text(
-                    text = currentValueText,
+                    text = optionText(selected),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
-
                 Icon(
-                    painter = painterResource(
-                        R.drawable.outline_unfold_more_24
-                    ),
+                    imageVector = ImageVector.vectorResource(R.drawable.outline_unfold_more_24),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
                 )
             }
-
-            // 将菜单锚点移动到触摸位置
             TouchPositionDropdownMenu(
                 touchPosition = pointOffset,
                 expanded = expanded,
-                onDismissRequest = {
-                    onExpandedChange(false)
-                },
-                content = dropDownContent
-            )
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEachIndexed { index, option ->
+                    SelectableMenuOption(
+                        text = optionText(option),
+                        icon = optionIcon(option),
+                        selected = selected == option,
+                        shapes = MenuDefaults.itemShape(index, options.size),
+                    ) {
+                        expanded = false
+                        onSelect(option)
+                    }
+                }
+            }
         }
     }
 }
@@ -285,7 +220,7 @@ fun TipTitle(title: String) {
     ) {
         Icon(
             modifier = Modifier.size(Size.bodySmallIcon),
-            painter = painterResource(R.drawable.outline_info_24),
+            imageVector = Icons.Outlined.Info,
             tint = MaterialTheme.colorScheme.outline,
             contentDescription = null
         )

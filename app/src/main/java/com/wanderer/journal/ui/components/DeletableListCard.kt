@@ -4,11 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -24,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 
 /** 按组内位置设置圆角，长按显示删除菜单，删除确认由所在页面处理。 */
 @Composable
@@ -72,21 +69,10 @@ internal fun DeletableListCard(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            DropdownMenuItem(
-                text = { Text(deleteText, color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(
-                        painterResource(R.drawable.outline_delete_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onDelete()
-                },
-                shape = MenuDefaults.standaloneItemShape,
-            )
+            DeleteMenuItem(label = deleteLabel, shape = MenuDefaults.standaloneItemShape) {
+                expanded = false
+                onDelete()
+            }
         }
     }
 }

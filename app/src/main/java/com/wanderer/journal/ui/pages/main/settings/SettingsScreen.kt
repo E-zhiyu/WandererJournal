@@ -4,14 +4,17 @@ import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,9 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -190,22 +194,12 @@ private fun SettingsContent(
     val context = LocalContext.current
     val activity = LocalActivity.current as? FragmentActivity
 
-    // 下拉框当前选中的文字描述
-    val themeModes = ThemeMode.entries
-    val firstScreens = FirstScreen.entries
-    val opportunities = AuthOpportunity.entries
-
     // 各项设置状态
     val appSettings = appVm.appSettings.collectAsStateWithLifecycle().value
         ?: AppSettingSerializer.defaultValue
     val selectedTheme = ThemeMode.fromOrdinal(appSettings.themeMode)
     val updateSettings by updateVm.update.collectAsStateWithLifecycle()
     val securitySettings by securityVm.securitySettings.collectAsStateWithLifecycle()
-
-    // 下拉菜单展开状态
-    var firstScreenExpanded by remember { mutableStateOf(false) }
-    var authOpportunityExpanded by remember { mutableStateOf(false) }
-    var themeModeExpanded by remember { mutableStateOf(false) }
 
     // 列表底部需要为悬浮在主界面底栏后方的区域额外预留高度
     val extraBottom = LocalBottomBarExtraPadding.current
@@ -229,27 +223,22 @@ private fun SettingsContent(
             SettingSpinnerItem(
                 title = stringResource(id = R.string.theme_mode),
                 subtitle = stringResource(R.string.theme_mode_subtitle),
-                icon = painterResource(id = R.drawable.outline_dark_mode_24),
+                icon = themeModeIcon(selectedTheme.isDark(isSystemInDarkTheme())),
                 normalRadius = Radius.TopArray,
-                currentValueText = stringResource(selectedTheme.titleRes),
-                onExpandedChange = { themeModeExpanded = it },
-                expanded = themeModeExpanded,
-            ) {
-                themeModes.forEach { themeMode ->
-                    SelectableDropdownMenuItem(
-                        selected = selectedTheme == themeMode,
-                        text = { Text(stringResource(themeMode.titleRes)) },
-                        onClick = {
-                            themeModeExpanded = false
-                            appVm.setThemeMode(themeMode)
-                        },
-                        shapes = MenuDefaults.itemShape(
-                            themeMode.ordinal,
-                            themeModes.size
+                options = ThemeMode.entries,
+                selected = selectedTheme,
+                optionText = { stringResource(it.titleRes) },
+                optionIcon = { mode ->
+                    when (mode) {
+                        ThemeMode.LIGHT_MODE -> themeModeIcon(dark = false)
+                        ThemeMode.DARK_MODE -> themeModeIcon(dark = true)
+                        ThemeMode.FOLLOW_SYSTEM -> ImageVector.vectorResource(
+                            R.drawable.outline_settings_brightness_24
                         )
-                    )
-                }
-            }
+                    }
+                },
+                onSelect = { appVm.setThemeMode(it) },
+            )
         }
 
         // 动态配色从 Android 12 开始可用
@@ -259,7 +248,7 @@ private fun SettingsContent(
                 SettingSwitchItem(
                     title = stringResource(id = R.string.dynamic_color),
                     subtitle = stringResource(R.string.dynamic_color_subtitle),
-                    icon = painterResource(id = R.drawable.outline_colorize_24),
+                    icon = ImageVector.vectorResource(R.drawable.outline_colorize_24),
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.dynamicColor,
                     onCheckedChange = { appVm.setDynamicColor(it) }
@@ -274,26 +263,18 @@ private fun SettingsContent(
                 title = stringResource(id = R.string.select_first_screen),
                 subtitle = stringResource(R.string.select_first_screen_subtitle),
                 normalRadius = Radius.MiddleArray,
-                currentValueText = firstScreens[appSettings.firstScreen].title,
-                icon = painterResource(id = R.drawable.outline_mobile_24),
-                expanded = firstScreenExpanded,
-                onExpandedChange = { firstScreenExpanded = it }
-            ) {
-                firstScreens.forEach { screen ->
-                    SelectableDropdownMenuItem(
-                        selected = appSettings.firstScreen == screen.ordinal,
-                        text = { Text(screen.title) },
-                        onClick = {
-                            firstScreenExpanded = false
-                            appVm.setFirstScreen(screen.ordinal)
-                        },
-                        shapes = MenuDefaults.itemShape(
-                            screen.ordinal,
-                            firstScreens.size
-                        )
-                    )
-                }
-            }
+                icon = ImageVector.vectorResource(R.drawable.outline_mobile_24),
+                options = FirstScreen.entries,
+                selected = FirstScreen.entries[appSettings.firstScreen],
+                optionText = { it.title },
+                optionIcon = { screen ->
+                    when (screen) {
+                        FirstScreen.DIARY -> ImageVector.vectorResource(R.drawable.baseline_menu_book_24)
+                        FirstScreen.HOME -> Icons.Filled.Home
+                    }
+                },
+                onSelect = { appVm.setFirstScreen(it.ordinal) },
+            )
         }
 
         // 自动检测更新
@@ -302,7 +283,7 @@ private fun SettingsContent(
             SettingSwitchItem(
                 title = stringResource(id = R.string.auto_update_check),
                 subtitle = stringResource(R.string.auto_update_check_subtitle),
-                icon = painterResource(id = R.drawable.outline_deployed_code_update_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_deployed_code_update_24),
                 checked = updateSettings.autoUpdateCheck,
                 normalRadius = Radius.BottomArray,
                 onCheckedChange = { checked ->
@@ -318,7 +299,7 @@ private fun SettingsContent(
             SettingClickableItem(
                 title = stringResource(id = R.string.permissions_settings),
                 subtitle = stringResource(R.string.permissions_settings_subtitle),
-                icon = painterResource(id = R.drawable.outline_admin_panel_settings_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_admin_panel_settings_24),
                 normalRadius = Radius.TopArray,
                 onClick = onSkipToPermission
             )
@@ -329,7 +310,7 @@ private fun SettingsContent(
                 title = stringResource(id = R.string.data_manage),
                 subtitle = stringResource(R.string.data_manage_subtitle),
                 normalRadius = Radius.MiddleArray,
-                icon = painterResource(id = R.drawable.outline_database_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_database_24),
                 onClick = onSkipToDataManage
             )
         }
@@ -339,7 +320,7 @@ private fun SettingsContent(
                 title = stringResource(id = R.string.diary_alarm),
                 subtitle = stringResource(R.string.diary_alarm_subtitle),
                 normalRadius = Radius.MiddleArray,
-                icon = painterResource(id = R.drawable.outline_alarm_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_alarm_24),
                 onClick = onSkipToDiaryAlarm
             )
         }
@@ -348,7 +329,7 @@ private fun SettingsContent(
             SettingClickableItem(
                 title = stringResource(id = R.string.share_settings),
                 subtitle = stringResource(R.string.share_settings_subtitle),
-                icon = painterResource(id = R.drawable.outline_share_24),
+                icon = Icons.Outlined.Share,
                 normalRadius = Radius.BottomArray,
                 onClick = onSkipToShare
             )
@@ -361,7 +342,7 @@ private fun SettingsContent(
             SettingSwitchItem(
                 title = stringResource(id = R.string.hdr_display_effect),
                 subtitle = stringResource(R.string.hdr_display_effect_subtitle),
-                icon = painterResource(id = R.drawable.outline_hdr_on_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_hdr_on_24),
                 checked = appSettings.showHdr,
                 normalRadius = Radius.TopArray,
                 onCheckedChange = { checked ->
@@ -374,7 +355,7 @@ private fun SettingsContent(
             SettingClickableItem(
                 title = stringResource(id = R.string.media_list),
                 subtitle = stringResource(R.string.media_list_subtitle),
-                icon = painterResource(id = R.drawable.outline_perm_media_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_perm_media_24),
                 normalRadius = Radius.BottomArray,
                 onClick = onSkipToMediaList
             )
@@ -388,7 +369,7 @@ private fun SettingsContent(
             SettingSwitchItem(
                 title = stringResource(id = R.string.authentication),
                 subtitle = stringResource(R.string.authentication_subtitle),
-                icon = painterResource(id = R.drawable.outline_security_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_security_24),
                 checked = securitySettings.authSwitch,
                 normalRadius = Radius.TopArray,
                 onCheckedChange = { targetChecked ->
@@ -427,27 +408,21 @@ private fun SettingsContent(
             SettingSpinnerItem(
                 title = stringResource(id = R.string.authentication_opportunity),
                 subtitle = stringResource(R.string.authentication_opportunity_subtitle),
-                currentValueText = opportunities[securitySettings.authOpportunity].title,
                 normalRadius = Radius.MiddleArray,
-                icon = painterResource(id = R.drawable.outline_safety_check_24),
-                expanded = authOpportunityExpanded,
-                onExpandedChange = { authOpportunityExpanded = it }
-            ) {
-                opportunities.forEach { opportunity ->
-                    SelectableDropdownMenuItem(
-                        text = { Text(opportunity.title) },
-                        onClick = {
-                            authOpportunityExpanded = false
-                            securityVm.setAuthOpportunity(opportunity.ordinal)
-                        },
-                        selected = securitySettings.authOpportunity == opportunity.ordinal,
-                        shapes = MenuDefaults.itemShape(
-                            opportunity.ordinal,
-                            opportunities.size
-                        )
-                    )
-                }
-            }
+                icon = ImageVector.vectorResource(R.drawable.outline_safety_check_24),
+                options = AuthOpportunity.entries,
+                selected = AuthOpportunity.entries[securitySettings.authOpportunity],
+                optionText = { it.title },
+                optionIcon = { opportunity ->
+                    when (opportunity) {
+                        AuthOpportunity.EVERY_TIME -> Icons.Outlined.Lock
+                        AuthOpportunity.SECOND_10 -> ImageVector.vectorResource(R.drawable.outline_hourglass_top_24)
+                        AuthOpportunity.SECOND_30 -> ImageVector.vectorResource(R.drawable.outline_hourglass_24)
+                        AuthOpportunity.SECOND_60 -> ImageVector.vectorResource(R.drawable.outline_hourglass_bottom_24)
+                    }
+                },
+                onSelect = { securityVm.setAuthOpportunity(it.ordinal) },
+            )
         }
 
         // 最近任务隐藏
@@ -456,7 +431,7 @@ private fun SettingsContent(
             SettingSwitchItem(
                 title = stringResource(id = R.string.hide_recent_task),
                 subtitle = stringResource(R.string.hide_recent_task_subtitle),
-                icon = painterResource(id = R.drawable.outline_visibility_off_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_visibility_off_24),
                 checked = securitySettings.excludeRecentTask,
                 normalRadius = Radius.BottomArray,
                 onCheckedChange = { checked ->
@@ -473,7 +448,7 @@ private fun SettingsContent(
         item {
             SettingClickableItem(
                 title = stringResource(id = R.string.about_software),
-                icon = painterResource(id = R.drawable.outline_info_24),
+                icon = Icons.Outlined.Info,
                 normalRadius = Radius.TopArray,
                 onClick = onSkipToAbout
             )
@@ -485,7 +460,7 @@ private fun SettingsContent(
             SettingClickableItem(
                 title = stringResource(id = R.string.changelog),
                 normalRadius = Radius.MiddleArray,
-                icon = painterResource(id = R.drawable.outline_lab_profile_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_lab_profile_24),
                 onClick = showChangelog
             )
         }
@@ -502,13 +477,18 @@ private fun SettingsContent(
                 } else {
                     "${newVersionStr}${updateSettings.detectedVersionName}"
                 },
-                icon = painterResource(id = R.drawable.outline_update_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_update_24),
                 normalRadius = Radius.BottomArray,
                 onClick = checkUpdate
             )
         }
     }
 }
+
+@Composable
+private fun themeModeIcon(dark: Boolean): ImageVector = ImageVector.vectorResource(
+    if (dark) R.drawable.outline_dark_mode_24 else R.drawable.outline_light_mode_24
+)
 
 @Preview(
     name = "Light Mode",

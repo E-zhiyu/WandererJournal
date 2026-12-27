@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,9 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -149,7 +152,7 @@ fun PermissionScreen(
                         PermissionLists.getCameraPermission()
                     )
                 },
-                icon = painterResource(R.drawable.outline_photo_camera_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_photo_camera_24),
                 normalRadius = Radius.TopArray
             )
         }
@@ -184,7 +187,7 @@ fun PermissionScreen(
                         PermissionLists.getCameraPermission()
                     )
                 },
-                icon = painterResource(R.drawable.outline_notification_settings_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_notification_settings_24),
                 normalRadius = Radius.MiddleArray
             )
         }
@@ -208,7 +211,7 @@ fun PermissionScreen(
                         WandererJournal.lockLifecycleObserver(true)
                         requestAutoStartPermission(context)
                     },
-                    icon = painterResource(R.drawable.outline_autorenew_24),
+                    icon = ImageVector.vectorResource(R.drawable.outline_autorenew_24),
                     normalRadius = Radius.MiddleArray
                 )
             }
@@ -244,7 +247,7 @@ fun PermissionScreen(
                     val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                     context.startActivity(intent)
                 },
-                icon = painterResource(R.drawable.outline_battery_android_frame_3_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_battery_android_frame_3_24),
                 normalRadius = Radius.MiddleArray
             )
         }
@@ -280,7 +283,7 @@ fun PermissionScreen(
                         PermissionLists.getScheduleExactAlarmPermission()
                     )
                 },
-                icon = painterResource(R.drawable.outline_alarm_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_alarm_24),
                 normalRadius = Radius.MiddleArray
             )
         }
@@ -336,7 +339,7 @@ fun PermissionScreen(
                         PermissionLists.getAccessFineLocationPermission()
                     )
                 },
-                icon = painterResource(R.drawable.outline_location_on_24),
+                icon = Icons.Outlined.LocationOn,
                 normalRadius = Radius.BottomArray
             )
         }

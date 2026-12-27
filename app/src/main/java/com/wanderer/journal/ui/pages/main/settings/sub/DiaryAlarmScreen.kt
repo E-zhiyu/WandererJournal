@@ -26,10 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,7 +95,7 @@ fun DiaryAlarmScreen(
             SettingSwitchItem(
                 title = stringResource(R.string.total_switch),
                 subtitle = stringResource(R.string.alarm_total_switch_subtitle),
-                icon = painterResource(R.drawable.outline_alarm_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_alarm_24),
                 normalRadius = Radius.TopArray,
                 checked = alarmSettings.switch,
                 onCheckedChange = { checked ->
@@ -136,7 +137,7 @@ fun DiaryAlarmScreen(
             SettingClickableItem(
                 title = stringResource(R.string.add_alarm_time),
                 subtitle = stringResource(R.string.add_alarm_time_subtitle),
-                icon = painterResource(R.drawable.baseline_add_alarm_24),
+                icon = ImageVector.vectorResource(R.drawable.baseline_add_alarm_24),
                 normalRadius = Radius.BottomArray,
                 onClick = { timePickerVisible = true }
             )

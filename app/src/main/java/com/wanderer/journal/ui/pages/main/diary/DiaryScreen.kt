@@ -14,9 +14,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,11 +55,13 @@ import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
-import com.wanderer.journal.ui.components.TouchPositionDropdownMenu
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -436,27 +438,18 @@ fun DiaryListItem(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.modify_date)) },
-                onClick = {
-                    expanded = false
-                    onChangeDate()
-                },
-                shape = MenuDefaults.leadingItemShape
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onDelete()
-                },
-                shape = MenuDefaults.trailingItemShape
-            )
+            ActionMenuItem(
+                label = R.string.modify_date,
+                icon = Icons.Outlined.DateRange,
+                shape = MenuDefaults.leadingItemShape,
+            ) {
+                expanded = false
+                onChangeDate()
+            }
+            DeleteMenuItem {
+                expanded = false
+                onDelete()
+            }
         }
     }
 }

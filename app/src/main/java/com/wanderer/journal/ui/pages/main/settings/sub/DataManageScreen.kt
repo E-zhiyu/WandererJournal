@@ -4,11 +4,10 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,9 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.lifecycle.LifecycleOwner
@@ -256,7 +256,6 @@ private fun DataManageContent(
     val backupSettings by vm.autoBackup.collectAsStateWithLifecycle()
 
     val backupFrequencies = BackupFrequency.entries
-    var frequencyExpanded by remember { mutableStateOf(false) }
 
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
@@ -274,7 +273,7 @@ private fun DataManageContent(
             SettingClickableItem(
                 title = stringResource(R.string.export_data),
                 subtitle = stringResource(R.string.export_data_subtitle),
-                icon = painterResource(R.drawable.outline_file_export_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_file_export_24),
                 onClick = {
                     openSaf(SafRequest.Export)
                 },
@@ -288,7 +287,7 @@ private fun DataManageContent(
             SettingClickableItem(
                 title = stringResource(R.string.import_data),
                 subtitle = stringResource(R.string.import_data_subtitle),
-                icon = painterResource(R.drawable.outline_download_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_download_24),
                 onClick = {
                     openSaf(SafRequest.Import)
                 },
@@ -306,7 +305,7 @@ private fun DataManageContent(
             SettingSwitchItem(
                 title = stringResource(R.string.total_switch),
                 subtitle = stringResource(R.string.auto_backup_switch_subtitle),
-                icon = painterResource(R.drawable.outline_settings_backup_restore_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_settings_backup_restore_24),
                 onCheckedChange = { checked ->
                     if (!checked || backupSettings.backupDirectory.isNotEmpty()) {
                         vm.setSwitchOpen(checked)
@@ -336,27 +335,21 @@ private fun DataManageContent(
             SettingSpinnerItem(
                 title = stringResource(id = R.string.backup_frequency),
                 subtitle = stringResource(R.string.backup_frequency_subtitle),
-                icon = painterResource(R.drawable.outline_timer_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_timer_24),
                 normalRadius = Radius.MiddleArray,
-                currentValueText = backupFrequencies[backupSettings.backupFrequency].title,
-                onExpandedChange = { frequencyExpanded = it },
-                expanded = frequencyExpanded,
-            ) {
-                backupFrequencies.forEach { frequency ->
-                    SelectableDropdownMenuItem(
-                        selected = frequency.ordinal == backupSettings.backupFrequency,
-                        text = { Text(frequency.title) },
-                        onClick = {
-                            frequencyExpanded = false
-                            vm.setBackupFrequency(frequency.ordinal)
-                        },
-                        shapes = MenuDefaults.itemShape(
-                            frequency.ordinal,
-                            backupFrequencies.size
-                        )
-                    )
-                }
-            }
+                options = backupFrequencies,
+                selected = backupFrequencies[backupSettings.backupFrequency],
+                optionText = { it.title },
+                optionIcon = { frequency ->
+                    when (frequency) {
+                        BackupFrequency.MIN_15 -> ImageVector.vectorResource(R.drawable.outline_timer_24)
+                        BackupFrequency.DAY -> ImageVector.vectorResource(R.drawable.outline_today_24)
+                        BackupFrequency.WEEK -> Icons.Outlined.DateRange
+                        BackupFrequency.MONTH -> ImageVector.vectorResource(R.drawable.outline_calendar_month_24)
+                    }
+                },
+                onSelect = { vm.setBackupFrequency(it.ordinal) },
+            )
         }
 
         // 备份目录
@@ -370,7 +363,7 @@ private fun DataManageContent(
                     context,
                     backupSettings.backupDirectory.toUri()
                 ),
-                icon = painterResource(R.drawable.outline_folder_data_24),
+                icon = ImageVector.vectorResource(R.drawable.outline_folder_data_24),
                 onClick = {
                     openSaf(SafRequest.SelectBackupDir(backupSettings.backupDirectory))
                 },
