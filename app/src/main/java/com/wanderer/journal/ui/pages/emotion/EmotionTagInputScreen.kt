@@ -50,15 +50,14 @@ fun EmotionTagInputScreen(
         EmotionTagInputViewModel(emotionId, EmotionTagService(context), createSavedStateHandle())
     }
     val form = vm.form
-    val isTop = LocalIsTopNavScreen.current
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     var submitted by rememberSaveable { mutableStateOf(false) }
     val enabled = !vm.saving && !vm.saved && !vm.missing
 
     NavBackHandler(enabled = vm.saving) {}
-    LaunchedEffect(vm.saved, isTop) {
-        if (vm.saved && isTop) {
+    LaunchedEffect(vm.saved) {
+        if (vm.saved) {
             val message =
                 if (emotionId == null) R.string.emotion_tag_created else R.string.emotion_tag_updated
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -96,7 +95,7 @@ fun EmotionTagInputScreen(
     ) {
         if (form == null) return@LazyLargeTopAppBarScaffold
         item {
-            if (isTop && enabled) {
+            if (enabled) {
                 // 进入界面时申请焦点
                 LaunchedEffect(Unit) {
                     requester.requestFocus()
@@ -138,7 +137,6 @@ fun EmotionTagInputScreen(
         }
     }
 
-    if (!isTop) return
     if (vm.missing) {
         MessageDialog(
             title = stringResource(R.string.modify_emotion_tag),

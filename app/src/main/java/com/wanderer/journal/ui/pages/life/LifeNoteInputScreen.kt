@@ -44,7 +44,6 @@ import com.wanderer.journal.ui.components.FormTextField
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
-import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
 
 @Composable
@@ -58,16 +57,14 @@ fun LifeNoteInputScreen(
     }
     val form = vm.form
     val history by vm.history.collectAsStateWithLifecycle()
-    val isTop = LocalIsTopNavScreen.current
     val focus = LocalFocusManager.current
     val listState = rememberLazyListState()
     val snackHost = remember { SnackbarHostState() }
-    var focusInsight by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<LifeNoteHistoryEntity?>(null) }
 
     NavBackHandler(enabled = vm.saving) {}
-    LaunchedEffect(vm.saved, isTop) {
-        if (vm.saved && isTop) {
+    LaunchedEffect(vm.saved) {
+        if (vm.saved) {
             val message =
                 if (lifeNoteId == null) R.string.life_note_created else R.string.life_note_updated
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -95,7 +92,6 @@ fun LifeNoteInputScreen(
                 onClick = {
                     if (form?.insight.isNullOrBlank()) {
                         listState.requestScrollToItem(0)
-                        focusInsight = true
                     } else {
                         focus.clearFocus()
                         vm.save()
@@ -149,7 +145,6 @@ fun LifeNoteInputScreen(
         }
     }
 
-    if (!isTop) return
     pendingDelete?.let { record ->
         MessageDialog(
             title = stringResource(R.string.delete_life_note_history),
