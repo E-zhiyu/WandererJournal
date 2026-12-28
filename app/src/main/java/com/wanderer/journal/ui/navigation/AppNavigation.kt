@@ -67,6 +67,8 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     } else {
         rememberNavBackStack(ScreenNavKey.MainTabs)
     }
+    val navigator = remember(backStack) { AppNavigator(backStack) }
+    val top = navigator.top
 
     /**
      * 监听 [com.wanderer.journal.ui.pages.AuthState] 中是否需要进行身份验证的逻辑
@@ -74,22 +76,8 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     val needAuth by AuthState.needAuth.collectAsStateWithLifecycle()
     LaunchedEffect(needAuth) {
         if (needAuth) {
-            if (backStack.lastOrNull() !is ScreenNavKey.Auth) {
-                backStack.add(ScreenNavKey.Auth)
-            }
+            navigator.push(ScreenNavKey.Auth)
             AuthState.consumeAuthRequest()
-        }
-    }
-
-    /**
-     * 直接出栈一步，不带任何动画。
-     *
-     * 两个地方会用到：预测性返回动画播完之后（动画已经飞出去了），
-     * 以及拿不到上一级快照时交给 NavDisplay 的兜底返回。
-     */
-    val popBackStack: () -> Unit = {
-        if (backStack.size > 1) {
-            backStack.removeLastOrNull()
         }
     }
 
@@ -100,31 +88,30 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
 
     /** 打开新页面（默认转场：右滑入 + 旧界面向左让出 1/3） */
     var lastNavTime by remember { mutableLongStateOf(0L) }  // 防抖，防止多次点击进入重复的界面导致报错
-    val navigate: (ScreenNavKey) -> Unit = remember(backStack) {
+    val navigate: (ScreenNavKey) -> Unit = remember(navigator) {
         { route ->
             val now = System.currentTimeMillis()
             if (now - lastNavTime > 300) {
                 lastNavTime = now
-                backStack.push(route)
+                navigator.push(route)
             }
         }
     }
 
     /** 以共享元素转场打开新页面：新界面从 [SharedElementTransition.origin] 那块矩形长到整屏 */
     val navigateShared: (ScreenNavKey, SharedElementTransition) -> Unit =
-        remember(backStack) { { route, transition -> backStack.push(route, transition) } }
+        remember(navigator) { { route, transition -> navigator.push(route, transition) } }
 
     // 消费界面外部（如点击日记提醒通知）发起的导航请求
     val pendingNavKey by PendingNavigation.key.collectAsStateWithLifecycle()
-    val topKey = backStack.lastOrNull()
-    LaunchedEffect(pendingNavKey, topKey) {
+    LaunchedEffect(pendingNavKey, top) {
         val target = pendingNavKey ?: return@LaunchedEffect
         // 身份验证界面还在栈中时先等待解锁完成，否则写日记界面会盖在验证界面之上绕过解锁
         if (backStack.any { it is ScreenNavKey.Auth }) return@LaunchedEffect
         PendingNavigation.consume()
         // 避免重复入栈（如当前已停留在目标页面）
         if (backStack.lastOrNull() != target) {
-            backStack.push(target)
+            navigator.push(target)
         }
     }
 
@@ -140,14 +127,14 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     )
 
     PredictiveBackHost(
-        screenCount = entries.size,
-        onPop = popBackStack,
+        navigator = navigator,
+        topContentKey = entries.last().contentKey,
     ) { sceneStrategy, popWithoutAnimation ->
         AppNavDisplay(
             entries = entries,
             sceneStrategy = sceneStrategy,
             popWithoutAnimation = popWithoutAnimation,
-            onBack = popBackStack,
+            onBack = { navigator.pop(top) },
         )
     }
 }
@@ -350,10 +337,9 @@ private fun rememberScreenEntries(
  * 应用界面的渲染层（Navigation 3 的 [NavDisplay]）。
  *
  * @param entries 已套好装饰器的界面列表
- * @param sceneStrategy 由 [PredictiveBackHost] 提供的场景策略：手势进行时会把
- *   「上一层 + 当前层」放进同一个场景，从而露出真实的上一级界面
+ * @param sceneStrategy 由 [PredictiveBackHost] 提供，将上一层和当前层放进同一个场景
  * @param popWithoutAnimation 预测性返回动画已经播完：出栈时不要再播 NavDisplay 自己的滑动
- * @param onBack 兜底返回：PredictiveBackHost 接管不了时（栈底、系统不支持预测性返回等）
+ * @param onBack NavDisplay 请求出栈时仍需校验栈顶和页面的返回策略
  */
 @Composable
 private fun AppNavDisplay(

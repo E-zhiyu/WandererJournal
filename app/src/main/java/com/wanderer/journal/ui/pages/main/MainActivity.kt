@@ -77,7 +77,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // TODO:改为悬浮底栏
-// TODO:尝试优化开屏动画
 /**
  * 主界面
  */

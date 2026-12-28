@@ -152,14 +152,6 @@ internal class PredictiveBackSceneState {
     var transformingKey: Any? by mutableStateOf(null)
 
     /**
-     * 栈顶那一层的 `contentKey`，由场景在每次组合后写入。
-     *
-     * 返回回调在手势开始时用它「钉住」要动的那一层（[transformingKey]）。
-     * 刻意不是快照状态：它只在事件回调里读，不需要触发重组。
-     */
-    var topContentKey: Any? = null
-
-    /**
      * 一次性复位，所有写入都落在同一帧。
      *
      * **只能在退场的那一层已经离开场景之后调用**：退出动画结束时那一层正停在
@@ -195,10 +187,7 @@ internal class PredictiveBackScene<T : Any>(
     private val transition: SharedElementTransition?,
 ) : Scene<T> {
 
-    /**
-     * 场景自己已经把整个栈画完了，不需要 `NavDisplay` 再为「按一次返回之后的样子」
-     * 另算一个场景（那份额外的场景只服务于它自带的预测性返回）。
-     */
+    // 禁用 NavDisplay 内建返回处理，各系统版本都由 Host 接管普通页面的返回。
     override val previousEntries: List<NavEntry<T>> = emptyList()
 
     override val content: @Composable () -> Unit = {
@@ -206,15 +195,6 @@ internal class PredictiveBackScene<T : Any>(
         // 放在组合之后（SideEffect）写，读的是「静止状态」下就已经确定的值。
         SideEffect {
             state.sharedHome = transition?.homeTarget() != null
-
-            // 记下栈顶是谁：手势开始时要靠它钉住「动哪一层」。
-            state.topContentKey = entries.lastOrNull()?.contentKey
-
-            // 兜底：返回回调没来得及钉住（例如场景比手势晚一帧组合）时，按当前栈顶补一次。
-            // 只在为 null 时写，写完就不会再改，不会引起循环。
-            if (state.revealing && state.transformingKey == null) {
-                state.transformingKey = state.topContentKey
-            }
 
             // 正在退场的那一层已经不在这个场景里了 → 这一次退场结束，可以安全复位。
             // 复位放在这里（而不是出栈那一刻），是为了让最后一帧动画真的被画出来：

@@ -74,10 +74,9 @@ class MediaGridGeometry internal constructor() {
         val pitch = anchorBounds.width + spacingPx
         if (pitch <= 0f) return null
 
-        // 等宽等高的网格：行列差乘以格距就是位移
-        val delta = index - anchorIndex
-        val rows = delta / columns
-        val cols = delta % columns
+        // 跨行时列号会回绕，必须先分别求出两个格子的行列号。
+        val rows = index / columns - anchorIndex / columns
+        val cols = index % columns - anchorIndex % columns
         val left = anchorBounds.left + cols * pitch
         val top = anchorBounds.top + rows * pitch
         return SharedElementTarget(
