@@ -89,7 +89,7 @@ private val EmotionRangePanelMargin = 16.dp
 /**
  * 匹配项跳转面板：匹配项计数、上一项与下一项。
  *
- * @param currentIndex 当前匹配项下标
+ * @param currentIndex 当前匹配项下标，视口中没有匹配项时为空
  * @param totalCount 匹配项总数
  * @param onJumpToPosition 点击计数卡片直接输入跳转位置
  * @param onPrevious 上一项
@@ -98,7 +98,7 @@ private val EmotionRangePanelMargin = 16.dp
 @Composable
 fun ParagraphJumpPanel(
     modifier: Modifier = Modifier,
-    currentIndex: Int,
+    currentIndex: Int?,
     totalCount: Int,
     onJumpToPosition: () -> Unit,
     onPrevious: () -> Unit,
@@ -116,10 +116,10 @@ fun ParagraphJumpPanel(
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
             Text(
-                text = if (totalCount <= 0) {
-                    stringResource(R.string.not_applicable)
-                } else {
-                    "${currentIndex + 1}/$totalCount"
+                text = when {
+                    totalCount <= 0 -> stringResource(R.string.not_applicable)
+                    currentIndex == null -> "—/$totalCount"
+                    else -> "${currentIndex + 1}/$totalCount"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp)

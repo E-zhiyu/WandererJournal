@@ -63,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -137,6 +138,8 @@ import com.wanderer.journal.ui.navigation.back.NavBackHandler
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -157,6 +160,9 @@ private data class ShareImageProgress(val current: Int = 0, val total: Int = 0)
 
 // 发送段落等列表刷新并滚动到该段落的超时时间（毫秒）
 private const val PENDING_SCROLL_TIMEOUT_MILLIS = 5_000L
+
+// 重复点击同一序号也应触发一次跳转和高亮。
+private class MatchJump(val index: Int)
 
 // 段落输入情况
 private data class InputState(
@@ -369,14 +375,12 @@ fun ParagraphScreen(
     val entries = remember(paragraphs) { paragraphs.groupByDiary() }
     // 在协程里等待数据刷新时读取最新的列表内容，避免捕获旧值
     val latestEntries by rememberUpdatedState(entries)
-    val latestParagraphs by rememberUpdatedState(paragraphs)
 
     // 搜索关键词高亮
     val filter by paragraphViewModel.filter.collectAsStateWithLifecycle()
     val highlightKeywords = remember(filter.keyword) { filter.keywords }
 
     // 段落跳转相关的变量
-    var currentMatchIndex by remember { mutableIntStateOf(-1) }         // 匹配项跳转的下标
     var flashParagraphId by remember { mutableStateOf<Long?>(null) }    // 需要闪烁的段落 id；null 表示没有
 
     /**
@@ -407,32 +411,16 @@ fun ParagraphScreen(
         }
     }
 
-    /**
-     * 把指定编号的段落滚动到可见位置。
-     */
-    suspend fun scrollById(id: Long) {
-        // 计算段落在 LazyColumn 中的下标：每组顶部的粘性日期头部也占一个下标
-        var index = -1
-        var itemIndex = 0
-        for ([_, models] in latestEntries) {
-            itemIndex++     // 粘性日期头部
-            val offset = models.indexOfFirst { it.paragraph.paragraphId == id }
-            if (offset >= 0) {
-                index = itemIndex + offset
-                break
-            }
-            itemIndex += models.size
+    suspend fun scrollToParagraph(target: ParagraphMatch) {
+        val index = target.itemIndex
+        val firstVisible = listState.firstVisibleItemIndex
+        if (firstVisible < index - 5) {
+            listState.scrollToItem(index - 5)
+        } else if (firstVisible > index + 5) {
+            listState.scrollToItem(index + 5)
         }
-        if (index >= 0) {
-            val firstVisible = listState.firstVisibleItemIndex
-            if (firstVisible < index - 5) {
-                listState.scrollToItem(index - 5)
-            } else if (firstVisible > index + 5) {
-                listState.scrollToItem(index + 5)
-            }
-            listState.animateScrollToItem(index)
-            flashParagraphId = id
-        }
+        listState.animateScrollToItem(index)
+        flashParagraphId = target.paragraphId
     }
 
     /**
@@ -444,14 +432,12 @@ fun ParagraphScreen(
     var pendingScrollParagraphId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(pendingScrollParagraphId) {
         val targetId = pendingScrollParagraphId ?: return@LaunchedEffect
-        val found = withTimeoutOrNull(PENDING_SCROLL_TIMEOUT_MILLIS.milliseconds) {
+        val target = withTimeoutOrNull(PENDING_SCROLL_TIMEOUT_MILLIS.milliseconds) {
             snapshotFlow {
-                latestParagraphs.any { it.paragraph.paragraphId == targetId }
-            }.first { it }
+                latestEntries.paragraphMatches(listOf(targetId)).firstOrNull()
+            }.filterNotNull().first()
         }
-        if (found == true) {
-            scrollById(targetId)
-        }
+        if (target != null) scrollToParagraph(target)
         pendingScrollParagraphId = null
     }
 
@@ -465,34 +451,35 @@ fun ParagraphScreen(
         didInitialScroll = true
     }
 
-    // 各条匹配段落在列表里的下标（含每组顶部的粘性日期头部），用于按视口位置推算「当前」匹配项
-    val matchEntryIndexes = remember(entries, filterMatchedParagraphIds) {
-        val indexOfParagraph = HashMap<Long, Int>(paragraphs.size)
-        var itemIndex = 0
-        entries.forEach { group ->
-            itemIndex++     // 粘性日期头部占一个列表项
-            group.paragraphs.forEach { paragraph ->
-                indexOfParagraph[paragraph.paragraph.paragraphId] = itemIndex
-                itemIndex++
-            }
+    // 有段落过滤条件时，下标随列表滚动更新。手动指定的跳转目标优先于视口中的其他匹配项。
+    val matches = remember(entries, filterMatchedParagraphIds) {
+        entries.paragraphMatches(filterMatchedParagraphIds)
+    }
+    var matchJump by remember(matches, filter, mode) { mutableStateOf<MatchJump?>(null) }
+    val matchPosition by remember(matches, filter, mode, listState) {
+        derivedStateOf {
+            if (matches.isEmpty()) return@derivedStateOf null
+            val viewport = listState.layoutInfo.matchViewport(
+                firstVisibleIndex = listState.firstVisibleItemIndex,
+                scrollOffset = listState.firstVisibleItemScrollOffset,
+            )
+            matches.matchPosition(viewport, matchJump?.index)
         }
-        filterMatchedParagraphIds.map { indexOfParagraph[it] ?: -1 }
     }
 
-    // 下标随列表滚动更新：视口顶部及之后的第一条匹配段落就是「当前」匹配项；
-    // 滚过最后一条匹配段落之后停在最后一条，避免用户滚动较远后跳转又往回滚。
-    LaunchedEffect(matchEntryIndexes) {
-        if (matchEntryIndexes.isEmpty()) {
-            currentMatchIndex = -1
-            return@LaunchedEffect
-        }
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { topIndex ->
-            val firstVisibleMatch = matchEntryIndexes.indexOfFirst { it >= topIndex }
-            currentMatchIndex = if (firstVisibleMatch >= 0) {
-                firstVisibleMatch
-            } else {
-                matchEntryIndexes.indexOfLast { it >= 0 }
-            }
+    fun jumpToMatch(index: Int?) {
+        if (index != null && index in matches.indices) matchJump = MatchJump(index)
+    }
+
+    LaunchedEffect(matchJump) {
+        val jump = matchJump ?: return@LaunchedEffect
+        try {
+            scrollToParagraph(matches[jump.index])
+            // 末屏可能无法将目标置顶。保留明确选中的序号，直到列表再次移动。
+            snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+                .drop(1).first()
+        } finally {
+            if (matchJump === jump) matchJump = null
         }
     }
 
@@ -868,18 +855,6 @@ fun ParagraphScreen(
                             )
                         }
 
-                        /**
-                         * 在匹配项之间循环跳转。
-                         */
-                        val jumpToMatch: (step: Int) -> Unit = { step ->
-                            if (filterMatchedParagraphIds.isNotEmpty()) {
-                                val size = filterMatchedParagraphIds.size
-                                val next = ((currentMatchIndex + step) % size + size) % size
-                                currentMatchIndex = next
-                                scope.launch { scrollById(filterMatchedParagraphIds[next]) }
-                            }
-                        }
-
                         this@Column.AnimatedVisibility(
                             modifier = Modifier.align(Alignment.BottomEnd),
                             visible = filter.hasFilter,
@@ -887,11 +862,11 @@ fun ParagraphScreen(
                             exit = fadeOut() + slideOutHorizontally { it } + scaleOut()
                         ) {
                             ParagraphJumpPanel(
-                                currentIndex = currentMatchIndex,
-                                totalCount = filterMatchedParagraphIds.size,
+                                currentIndex = matchPosition?.currentIndex,
+                                totalCount = matches.size,
                                 onJumpToPosition = { showJumpDialog = true },
-                                onPrevious = { jumpToMatch(-1) },
-                                onNext = { jumpToMatch(1) }
+                                onPrevious = { jumpToMatch(matchPosition?.previousIndex) },
+                                onNext = { jumpToMatch(matchPosition?.nextIndex) }
                             )
                         }
                     }
@@ -1081,13 +1056,9 @@ fun ParagraphScreen(
     // 匹配的段落跳转对话框
     if (showJumpDialog) {
         JumpPositionDialog(
-            maxCount = filterMatchedParagraphIds.size,
+            maxCount = matches.size,
             onDismiss = { showJumpDialog = false },
-            onConfirm = { position ->
-                currentMatchIndex = position - 1
-                filterMatchedParagraphIds.getOrNull(position - 1)
-                    ?.let { scope.launch { scrollById(it) } }
-            }
+            onConfirm = { position -> jumpToMatch(position - 1) }
         )
     }
 }
