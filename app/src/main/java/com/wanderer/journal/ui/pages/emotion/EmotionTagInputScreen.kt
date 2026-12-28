@@ -53,9 +53,8 @@ fun EmotionTagInputScreen(
     val form = vm.form
     val isTop = LocalIsTopNavScreen.current
     val focus = LocalFocusManager.current
-    val nameFocus = remember { FocusRequester() }
+    val requester = remember { FocusRequester() }
     var submitted by rememberSaveable { mutableStateOf(false) }
-    var initialFocus by rememberSaveable { mutableStateOf(true) }
     val enabled = !vm.saving && !vm.saved && !vm.missing
 
     NavBackHandler(enabled = vm.saving) {}
@@ -80,7 +79,7 @@ fun EmotionTagInputScreen(
                         if (form == null) return@IconButton
                         submitted = true
                         if (form.nameError != null) {
-                            nameFocus.requestFocus()
+                            requester.requestFocus()
                         } else {
                             focus.clearFocus()
                             vm.save()
@@ -97,10 +96,10 @@ fun EmotionTagInputScreen(
         ) {
             if (form == null) return@LazyLargeTopAppBarScaffold
             item {
-                if (initialFocus && isTop && enabled) {
+                if (isTop && enabled) {
+                    // 进入界面时申请焦点
                     LaunchedEffect(Unit) {
-                        nameFocus.requestFocus()
-                        initialFocus = false
+                        requester.requestFocus()
                     }
                 }
                 Column(
@@ -114,7 +113,7 @@ fun EmotionTagInputScreen(
                         hint = R.string.emotion_tag_name_helper,
                         error = form.nameError,
                         submitted = submitted,
-                        modifier = Modifier.focusRequester(nameFocus),
+                        modifier = Modifier.focusRequester(requester),
                         enabled = enabled,
                     )
                     FormTextField(

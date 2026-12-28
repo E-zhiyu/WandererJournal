@@ -69,7 +69,8 @@ fun LifeNoteInputScreen(
     NavBackHandler(enabled = vm.saving) {}
     LaunchedEffect(vm.saved, isTop) {
         if (vm.saved && isTop) {
-            val message = if (lifeNoteId == null) R.string.life_note_created else R.string.life_note_updated
+            val message =
+                if (lifeNoteId == null) R.string.life_note_created else R.string.life_note_updated
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onNavigateBack()
         }
@@ -116,8 +117,6 @@ fun LifeNoteInputScreen(
                     form = form,
                     onChange = vm::updateForm,
                     enabled = !vm.saving && !vm.saved,
-                    focusInsight = focusInsight,
-                    onFocusHandled = { focusInsight = false },
                 )
             }
             if (history.isNotEmpty()) {
@@ -127,7 +126,9 @@ fun LifeNoteInputScreen(
                         text = stringResource(R.string.modify_history_record),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
                     )
                 }
                 itemsIndexed(history, key = { _, record -> record.historyId }) { index, record ->
@@ -185,21 +186,15 @@ private fun LifeNoteFields(
     form: LifeNoteForm,
     onChange: (LifeNoteForm) -> Unit,
     enabled: Boolean,
-    focusInsight: Boolean,
-    onFocusHandled: () -> Unit,
 ) {
     val requester = remember { FocusRequester() }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
-    // 从历史列表滚回后，等输入框重新进入组合再请求焦点。
-    if (focusInsight) {
-        LaunchedEffect(Unit) {
-            submitted = true
-            requester.requestFocus()
-            onFocusHandled()
-        }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LaunchedEffect(Unit) {
+            requester.requestFocus()
+        }
+
         FormTextField(
             value = form.insight,
             onChange = { onChange(form.copy(insight = it)) },

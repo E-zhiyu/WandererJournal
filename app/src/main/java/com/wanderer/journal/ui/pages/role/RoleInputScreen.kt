@@ -71,7 +71,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
     val isTop = LocalIsTopNavScreen.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val hazeState = rememberHazeState()
-    val nameFocus = remember { FocusRequester() }
+    val requester = remember { FocusRequester() }
     val displayNameFocus = remember { FocusRequester() }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var addingAlias by rememberSaveable { mutableStateOf(false) }
@@ -102,7 +102,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         if (form == null) return@IconButton
                         submitted = true
                         when {
-                            form.nameError != null -> nameFocus.requestFocus()
+                            form.nameError != null -> requester.requestFocus()
                             form.displayNameError != null -> displayNameFocus.requestFocus()
                             else -> {
                                 focus.clearFocus()
@@ -137,6 +137,11 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    // 进入界面时申请焦点
+                    LaunchedEffect(Unit) {
+                        requester.requestFocus()
+                    }
+
                     FormTextField(
                         value = form.name,
                         onChange = { vm.updateForm(form.copy(name = it)) },
@@ -144,7 +149,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                         hint = R.string.role_name_helper,
                         error = form.nameError,
                         submitted = submitted,
-                        modifier = Modifier.focusRequester(nameFocus),
+                        modifier = Modifier.focusRequester(requester),
                     )
                     FormTextField(
                         value = form.displayName,
