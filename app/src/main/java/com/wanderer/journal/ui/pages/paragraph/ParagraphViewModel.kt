@@ -1,10 +1,12 @@
 package com.wanderer.journal.ui.pages.paragraph
 
 import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -134,8 +136,7 @@ class ParagraphViewModel(context: Context) : ViewModel() {
         )
 
     /** 角色选择对话框的搜索关键词 */
-    private val _roleSearchKeyword = MutableStateFlow("")
-    val roleSearchKeyword: StateFlow<String> = _roleSearchKeyword.asStateFlow()
+    val roleSearchQuery = TextFieldState()
 
     /**
      * 角色搜索的命中结果。
@@ -145,7 +146,7 @@ class ParagraphViewModel(context: Context) : ViewModel() {
      * 结果里带着它对应的关键词，界面据此区分「还在等查询」与「确实没有命中」。
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val roleSearchResult: StateFlow<RoleSearchResult> = _roleSearchKeyword
+    val roleSearchResult: StateFlow<RoleSearchResult> = snapshotFlow { roleSearchQuery.text.toString() }
         .flatMapLatest { keyword ->
             flow {
                 if (keyword.isNotBlank()) delay(ROLE_SEARCH_DEBOUNCE_MILLIS.milliseconds)
@@ -174,17 +175,6 @@ class ParagraphViewModel(context: Context) : ViewModel() {
      */
     fun setFilter(filter: ParagraphFilter) {
         _paragraphFilter.value = filter
-    }
-
-    /**
-     * 设置角色搜索关键词。
-     *
-     * 关闭角色选择对话框时传空字符串，回到「常用角色 + 分组」的默认内容。
-     *
-     * @param keyword 搜索关键词
-     */
-    fun searchRoles(keyword: String) {
-        _roleSearchKeyword.value = keyword
     }
 
     var error by mutableStateOf<String?>(null)

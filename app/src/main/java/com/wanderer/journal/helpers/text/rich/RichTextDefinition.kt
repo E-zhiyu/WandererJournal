@@ -1,11 +1,12 @@
 package com.wanderer.journal.helpers.text.rich
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextRange
 import com.wanderer.journal.helpers.text.RichTextRule
-import com.wanderer.journal.helpers.text.richTextVisualTransformation
+import com.wanderer.journal.helpers.text.richTextOutputTransformation
 import java.util.regex.Pattern
 
 /**
@@ -27,8 +28,8 @@ import java.util.regex.Pattern
  *     override fun payload(match: MatchResult): String = ...
  * }
  * ```
- * 之后即可直接使用 [rule]、[rules]、[visualTransformation]，
- * 以及与 [removeBrokenToken] 配合的删除保护。
+ * 之后即可直接使用 [rule]、[rules]、[outputTransformation]，
+ * 以及与 [protectRichTextTokens] 配合的删除保护。
  *
  * @param key   富文本的类型标识：写进 AnnotatedString 的 StringAnnotation，也用作导航参数名
  * @param regex 匹配原文的正则（`[xxx:…]` 这类标记）
@@ -94,49 +95,30 @@ abstract class RichTextDefinition(
     ): List<RichTextRule> = listOf(rule(color, onClick))
 
     /**
-     * 输入框用的视觉变换：原文保留，界面折叠成 [displayText] 的结果。
+     * 输入框的显示转换，保留原文，界面折叠成 [displayText] 的结果。
      *
      * @param color 富文本的颜色
      */
-    open fun visualTransformation(color: Color): VisualTransformation =
-        richTextVisualTransformation(rule(color))
+    open fun outputTransformation(color: Color): OutputTransformation =
+        richTextOutputTransformation(rules(color))
 }
 
 /**
- * 删除操作删到某类富文本的标记上时，把整条标记一起删掉。
- *
- * 输入框里的标记被折叠成展示文本，标记本身看不见；如果只删掉一个标记字符，
- * 整条标记就会突然变回原文。因此这里把「删掉标记里的一个字符」升级为删除整条标记，
- * 光标停在标记原来的位置。
- *
- * 只处理「单字符删除」，范围删除（选中多个字符后删除、输入法整段替换）仍然按原文处理，
- * 否则会与用户的删除意图冲突。
- *
- * 传多个 [definitions] 时依次检查，谁先命中就按谁删（通常是角色、日期这类标记各一份定义）。
- *
- * @param oldText     变更前的文本（标记完整）
- * @param newValue    输入框回传的新内容
- * @param definitions 需要保护的富文本定义
- * @return 修正后的输入内容；本次删除没有破坏任何标记时返回 null
+ * 输入法只删除了标记中的一个字符时，在同一次编辑中删掉剩余标记。
+ * 选区删除、整段替换和普通文字的编辑交给输入框处理。
  */
-fun removeBrokenToken(
-    oldText: String,
-    newValue: TextFieldValue,
-    vararg definitions: RichTextDefinition,
-): TextFieldValue? {
-    if (newValue.text.length != oldText.length - 1) return null
+fun protectRichTextTokens(vararg definitions: RichTextDefinition): InputTransformation =
+    InputTransformation {
+        if (changes.changeCount != 1 || !changes.getRange(0).collapsed) return@InputTransformation
+        val removed = changes.getOriginalRange(0)
+        if (removed.length != 1) return@InputTransformation
 
-    // 找出被删掉的那个字符：它之前与之后的内容都没有变化
-    var index = 0
-    while (index < newValue.text.length && newValue.text[index] == oldText[index]) index++
-    if (newValue.text.substring(index) != oldText.substring(index + 1)) return null
-
-    // 被删掉的字符属于某条标记：整条标记一起删除，光标落在标记原来的位置
-    for (definition in definitions) {
-        val token = definition.regex.findAll(oldText).firstOrNull { index in it.range } ?: continue
-        val start = token.range.first
-        val end = token.range.last + 1
-        return TextFieldValue(text = oldText.removeRange(start, end), selection = TextRange(start))
+        for (definition in definitions) {
+            val token = definition.regex.findAll(originalText)
+                .firstOrNull { removed.start in it.range } ?: continue
+            // 缓冲区中已经少了一个字符，原文的最后一个下标正好是现在的右开边界。
+            delete(token.range.first, token.range.last)
+            selection = TextRange(token.range.first)
+            break
+        }
     }
-    return null
-}

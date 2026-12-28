@@ -1,5 +1,6 @@
 package com.wanderer.journal.helpers.text
 
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -9,9 +10,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -143,87 +141,28 @@ fun buildRichText(
 }
 
 /**
- * 把富文本规则做成输入框可用的视觉变换。
+ * 只在输入框的显示缓冲区折叠富文本，草稿始终保留完整标记。
+ * 每个匹配一次性替换，让 Compose 按整段引用映射光标和选区。
  *
- * 注意：规则需要是稳定的实例（在 Composable 中用 `remember` 持有），解析结果不会被缓存，
- * 但每条正则本身只扫描一遍文本，输入框这种短文本的开销可以忽略。
- *
- * @param rules 富文本规则，参数顺序即匹配优先级（越靠前越优先）
+ * @param rules 富文本规则，列表顺序即匹配优先级
  */
-fun richTextVisualTransformation(vararg rules: RichTextRule): VisualTransformation =
-    RichTextVisualTransformation(rules.toList())
-
-/**
- * 富文本视觉变换的实现。
- *
- * 原文与展示文本的对应关系按「普通文本逐字对齐、富文本整段折叠」处理：
- * - 普通文本的每个字符边界一一对应；
- * - 富文本区间内的原文下标全部映射到展示文本的起点，光标落在里面时停在引用最前面；
- * - 富文本区间的结尾映射到展示文本的结尾，因此紧接着引用继续输入不会插到引用内部。
- */
-private class RichTextVisualTransformation(
-    private val rules: List<RichTextRule>,
-) : VisualTransformation {
-
-    override fun filter(text: AnnotatedString): TransformedText {
-        val source = text.text
-        val matches = findRichTextMatches(source, rules)
-        if (matches.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-
-        val builder = AnnotatedString.Builder(source.length)
-        // 原文下标 → 展示文本下标
-        val toTransformed = IntArray(source.length + 1)
-        // 展示文本下标 → 原文下标（长度 = 展示文本长度 + 1，边追加边记录）
-        val toOriginal = ArrayList<Int>(source.length + 1)
-        toOriginal += 0
-        var outLength = 0
-
-        /** 追加一段普通文本，逐字建立下标映射 */
-        fun appendPlain(from: Int, to: Int) {
-            if (to <= from) {
-                toTransformed[from] = outLength
-                return
-            }
-            builder.append(source.substring(from, to))
-            for (index in from..to) toTransformed[index] = outLength + index - from
-            for (index in 1..to - from) toOriginal += from + index
-            outLength += to - from
+fun richTextOutputTransformation(rules: List<RichTextRule>): OutputTransformation =
+    OutputTransformation {
+        val matches = findRichTextMatches(asCharSequence(), rules)
+        // 从后往前替换，前面尚未处理的匹配仍可使用原文下标。
+        for (match in matches.asReversed()) {
+            replace(match.start, match.end, match.display)
         }
 
-        /** 追加一个富文本匹配：显示折叠后的文本，并把区间内的下标折叠到同一个位置 */
-        fun appendMatch(match: RichTextMatch) {
-            for (index in match.start + 1 until match.end) toTransformed[index] = outLength
-
-            val display = match.display
-            if (display.isNotEmpty()) {
-                builder.withStyle(match.rule.baseStyle) { builder.append(display) }
-                // 展示文本内部的边界都回到引用的起点，只有结尾对回引用的结尾
-                for (index in 1 until display.length) toOriginal += match.start
-                toOriginal += match.end
-                outLength += display.length
-            }
-            toTransformed[match.end] = outLength
-        }
-
-        var cursor = 0
+        // 文本定稿后再上色，避免相邻引用在替换时互相影响样式范围。
+        var offset = 0
         for (match in matches) {
-            appendPlain(cursor, match.start)
-            appendMatch(match)
-            cursor = match.end
+            val start = match.start + offset
+            val end = start + match.display.length
+            if (end > start) addStyle(match.rule.baseStyle, start, end)
+            offset = end - match.end
         }
-        appendPlain(cursor, source.length)
-
-        val transformed = builder.toAnnotatedString()
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int =
-                toTransformed[offset.coerceIn(0, source.length)]
-
-            override fun transformedToOriginal(offset: Int): Int =
-                toOriginal[offset.coerceIn(0, transformed.length)]
-        }
-        return TransformedText(transformed, offsetMapping)
     }
-}
 
 /**
  * 找出所有规则的匹配并解决冲突。
@@ -231,7 +170,7 @@ private class RichTextVisualTransformation(
  * 每条正则只扫描一遍文本（而不是逐个匹配位置反复 `find`），最后统一按
  * 「起点靠前 → 匹配更长 → 规则靠前」排序，重叠的匹配只保留优先级最高的那个。
  */
-private fun findRichTextMatches(text: String, rules: List<RichTextRule>): List<RichTextMatch> {
+private fun findRichTextMatches(text: CharSequence, rules: List<RichTextRule>): List<RichTextMatch> {
     if (rules.isEmpty()) return emptyList()
 
     val found = ArrayList<RichTextMatch>()

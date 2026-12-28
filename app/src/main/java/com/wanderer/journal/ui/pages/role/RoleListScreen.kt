@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -27,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUn
 import com.wanderer.journal.ui.components.DeletableListCard
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
+import com.wanderer.journal.ui.components.ScrollToTopOnQueryChange
 import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.components.TopBarSearchField
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -62,17 +64,14 @@ fun RoleListScreen(
     val headerHazeState = rememberHazeState()
     val snackHost = remember { SnackbarHostState() }
     var searching by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    val query = rememberTextFieldState()
     var pendingDelete by remember { mutableStateOf<RoleEntity?>(null) }
 
-    fun changeQuery(value: TextFieldValue) {
-        if (query.text != value.text) listState.requestScrollToItem(0)
-        query = value
-    }
+    ScrollToTopOnQueryChange(listState, query)
 
     fun closeSearch() {
         focus.clearFocus()
-        changeQuery(TextFieldValue())
+        query.clearText()
         searching = false
     }
 
@@ -82,7 +81,7 @@ fun RoleListScreen(
     }
 
     NavBackHandler(enabled = searching, onBack = ::closeSearch)
-    LaunchedEffect(query.text) { vm.search(query.text) }
+    LaunchedEffect(query.text) { vm.search(query.text.toString()) }
     LaunchedEffect(vm.deleted) {
         if (vm.deleted) {
             snackHost.showSnackbar(context.getString(R.string.role_deleted))
@@ -94,7 +93,7 @@ fun RoleListScreen(
     var showHelp by rememberSaveable { mutableStateOf(false) }
 
     val groups = result?.groups.orEmpty()
-    val keyword = query.text.trim()
+    val keyword = query.text.toString().trim()
 
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.role),
@@ -118,7 +117,6 @@ fun RoleListScreen(
                 TopBarSearchField(
                     placeholder = stringResource(R.string.role_search_hint),
                     query = query,
-                    onChange = ::changeQuery,
                     onSubmit = { focus.clearFocus() },
                 )
             }

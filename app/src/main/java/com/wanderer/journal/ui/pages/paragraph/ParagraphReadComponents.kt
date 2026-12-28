@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -53,9 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -177,6 +178,11 @@ fun JumpPositionDialog(
     )
 }
 
+/**
+ * 将数字文本转换为跳转的匹配项的序号
+ *
+ * @param maxCount 段落匹配项的总数
+ */
 internal fun parseJumpPosition(input: String, maxCount: Int): Int? =
     input.toIntOrNull()?.takeIf { it in 1..maxCount }
 
@@ -195,6 +201,7 @@ fun ParagraphFilterSheet(
     onDismiss: (ParagraphFilter) -> Unit
 ) {
     var filter by remember { mutableStateOf(initialFilter) }
+    val search = rememberTextFieldState(initialFilter.keyword)
 
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -202,7 +209,7 @@ fun ParagraphFilterSheet(
     )
 
     ModalBottomSheet(
-        onDismissRequest = { onDismiss(filter) },
+        onDismissRequest = { onDismiss(filter.copy(keyword = search.text.toString())) },
         sheetState = sheetState,
         contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() }
@@ -224,8 +231,7 @@ fun ParagraphFilterSheet(
                 .padding(bottom = immersiveSheetBottomInset())
         ) {
             ParagraphSearchField(
-                keyword = filter.keyword,
-                onKeywordChange = { keyword -> filter = filter.copy(keyword = keyword) },
+                search = search,
                 andMode = filter.andMode,
                 onAndModeChange = { andMode -> filter = filter.copy(andMode = andMode) }
             )
@@ -315,58 +321,31 @@ fun ParagraphFilterSheet(
 /**
  * 筛选对话框内的内容搜索框：关键词输入与多词搜索模式切换。
  *
- * @param keyword 关键词
- * @param onKeywordChange 关键词变更回调
+ * @param search 关键词输入状态
  * @param andMode 是否处于「同时包含」的多词搜索模式
  * @param onAndModeChange 多词搜索模式变更回调
  */
 @Composable
 private fun ParagraphSearchField(
-    keyword: String,
-    onKeywordChange: (String) -> Unit,
+    search: TextFieldState,
     andMode: Boolean,
     onAndModeChange: (Boolean) -> Unit
 ) {
-    // 搜索框需要光标与选区（在关键词中间继续修改），因此本地持有 TextFieldValue；
-    // 外部改变关键词（点搜索历史、清空）时同步回来，光标落到末尾
-    var searchValue by remember {
-        mutableStateOf(
-            TextFieldValue(
-                keyword,
-                TextRange(keyword.length)
-            )
-        )
-    }
-    LaunchedEffect(keyword) {
-        if (keyword != searchValue.text) {
-            searchValue = TextFieldValue(keyword, TextRange(keyword.length))
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Interval.DefaultPadding)
     ) {
         FilledTextField(
-            value = searchValue,
-            onValueChange = {
-                searchValue = it
-                onKeywordChange(it.text)
-            },
+            state = search,
             modifier = Modifier.fillMaxWidth(),
             placeholder = stringResource(R.string.paragraph_search_hint),
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
             },
             trailingIcon = {
-                if (searchValue.text.isNotEmpty()) {
-                    IconButton(
-                        onClick = {
-                            searchValue = TextFieldValue("")
-                            onKeywordChange("")
-                        }
-                    ) {
+                if (search.text.isNotEmpty()) {
+                    IconButton(onClick = search::clearText) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.close_btn)

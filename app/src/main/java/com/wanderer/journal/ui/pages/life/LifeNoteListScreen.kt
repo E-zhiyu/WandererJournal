@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.life
 
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -23,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,6 +32,7 @@ import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
 import com.wanderer.journal.data.save.db.services.LifeNoteService
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
+import com.wanderer.journal.ui.components.ScrollToTopOnQueryChange
 import com.wanderer.journal.ui.components.TopBarSearchField
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -53,14 +54,11 @@ fun LifeNoteListScreen(
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<LifeNoteEntity?>(null) }
 
-    fun changeQuery(value: TextFieldValue?) {
-        if (query?.text.orEmpty() != value?.text.orEmpty()) listState.requestScrollToItem(0)
-        vm.query = value
-    }
+    ScrollToTopOnQueryChange(listState, query)
 
     fun closeSearch() {
         focus.clearFocus()
-        changeQuery(null)
+        vm.query = null
     }
 
     fun openNote(id: Long?) {
@@ -93,14 +91,13 @@ fun LifeNoteListScreen(
                 TopBarSearchField(
                     placeholder = stringResource(R.string.life_note_search_hint),
                     query = query,
-                    onChange = ::changeQuery,
                     onSubmit = { focus.clearFocus() },
                 )
             }
         } else null,
         actions = {
             if (query == null) {
-                IconButton(onClick = { changeQuery(TextFieldValue()) }) {
+                IconButton(onClick = { vm.query = TextFieldState() }) {
                     Icon(Icons.Filled.Search, stringResource(R.string.life_note_search))
                 }
             }

@@ -1,10 +1,10 @@
 package com.wanderer.journal.ui.pages.emotion
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanderer.journal.auxiliary.enums.types.EmotionType
@@ -33,14 +33,14 @@ internal fun List<UsedEmotionTagUnionModel>.groupByEmotionType() =
 
 internal class EmotionTagListViewModel(private val service: EmotionTagService) : ViewModel() {
     // null 表示搜索框已收起。只保留当前输入，不记录搜索历史。
-    var query by mutableStateOf<TextFieldValue?>(null)
+    var query by mutableStateOf<TextFieldState?>(null)
     var error by mutableStateOf<String?>(null)
         private set
     var deleted by mutableStateOf(false)
         private set
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val result = snapshotFlow { query?.text.orEmpty().trim() }
+    val result = snapshotFlow { query?.text?.toString().orEmpty().trim() }
         .flatMapLatest { keyword ->
             if (keyword.isNotEmpty()) delay(150)
             service.tags(keyword)

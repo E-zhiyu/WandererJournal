@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -29,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +41,7 @@ import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.ui.components.DeletableListCard
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
+import com.wanderer.journal.ui.components.ScrollToTopOnQueryChange
 import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.components.TopBarSearchField
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -59,7 +60,7 @@ fun EmotionTagListScreen(
     val result by vm.result.collectAsStateWithLifecycle()
     val groups = result?.groups.orEmpty()
     val query = vm.query
-    val keyword = query?.text.orEmpty().trim()
+    val keyword = query?.text?.toString().orEmpty().trim()
     val headerHazeState = rememberHazeState()
     val focus = LocalFocusManager.current
     val listState = rememberLazyListState()
@@ -67,14 +68,11 @@ fun EmotionTagListScreen(
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<UsedEmotionTagUnionModel?>(null) }
 
-    fun changeQuery(value: TextFieldValue?) {
-        if (query?.text.orEmpty() != value?.text.orEmpty()) listState.requestScrollToItem(0)
-        vm.query = value
-    }
+    ScrollToTopOnQueryChange(listState, query)
 
     fun closeSearch() {
         focus.clearFocus()
-        changeQuery(null)
+        vm.query = null
     }
 
     fun openTag(id: Long?) {
@@ -112,14 +110,13 @@ fun EmotionTagListScreen(
                 TopBarSearchField(
                     placeholder = stringResource(R.string.emotion_tag_search_hint),
                     query = query,
-                    onChange = ::changeQuery,
                     onSubmit = { focus.clearFocus() },
                 )
             }
         } else null,
         actions = {
             if (query == null) {
-                IconButton(onClick = { changeQuery(TextFieldValue()) }) {
+                IconButton(onClick = { vm.query = TextFieldState() }) {
                     Icon(Icons.Filled.Search, stringResource(R.string.emotion_tag_search))
                 }
             }

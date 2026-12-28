@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenuItem
@@ -42,8 +46,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,14 +64,12 @@ import dev.chrisbanes.haze.blur.hazeBlur
  * 与 `TextField` 的区别：完全基于 [BasicTextField]，不带 Material 的标签、下划线，
  * 也不限制固定高度（多行时可一直长到 [maxHeight]）。
  *
- * @param value              当前输入内容（含光标与选区）
- * @param onValueChange      输入内容变更回调
+ * @param state              输入内容、光标和选区
  * @param modifier           外部修饰符（宽度、焦点请求器等）
  * @param placeholder        内容为空时的提示文本，空字符串表示不显示
  * @param leadingIcon        左侧图标，为 null 时不占位
  * @param trailingIcon       右侧图标，为 null 时不占位
- * @param singleLine         是否单行输入
- * @param maxLines           最多显示多少行（[singleLine] 为 true 时固定为一行）
+ * @param lineLimits         单行或多行输入及行数限制
  * @param shape              圆角形状，默认与卡片一致的大圆角
  * @param minHeight          输入框最小高度（含上下内边距）
  * @param maxHeight          输入框最大高度（含上下内边距），`Dp.Unspecified` 表示不限
@@ -80,22 +80,21 @@ import dev.chrisbanes.haze.blur.hazeBlur
  * @param placeholderColor   提示文本颜色
  * @param containerColor     填充底色
  * @param hazeState Haze 模糊源，传递非 null 值以实现对特定内容的毛玻璃模糊效果
- * @param visualTransformation 视觉变换（例如把角色引用折叠成「@名字」）
+ * @param inputTransformation  用户编辑时的输入处理，例如保护角色引用
+ * @param outputTransformation 显示变换，例如把角色引用折叠成「@名字」
  * @param cursorBrush        光标画刷
  * @param enabled            是否可输入
  * @param keyboardOptions    软键盘配置
- * @param keyboardActions    软键盘操作回调
+ * @param onKeyboardAction   软键盘操作回调
  */
 @Composable
 fun FilledTextField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
     placeholder: String = "",
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
-    singleLine: Boolean = true,
-    maxLines: Int = if (singleLine) 1 else 5,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     shape: Shape = RoundedCornerShape(Radius.Large),
     minHeight: Dp = 44.dp,
     maxHeight: Dp = Dp.Unspecified,
@@ -106,11 +105,12 @@ fun FilledTextField(
     placeholderColor: Color = MaterialTheme.colorScheme.outline,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     hazeState: HazeState? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
     cursorBrush: Brush = SolidColor(MaterialTheme.colorScheme.primary),
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -146,7 +146,7 @@ fun FilledTextField(
                 .weight(1f)
                 .padding(vertical = verticalPadding),
         ) {
-            if (value.text.isEmpty() && placeholder.isNotEmpty()) {
+            if (state.text.isEmpty() && placeholder.isNotEmpty()) {
                 Text(
                     text = placeholder,
                     style = placeholderStyle,
@@ -157,22 +157,20 @@ fun FilledTextField(
             }
 
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                state = state,
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize(),
                 enabled = enabled,
                 keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
+                onKeyboardAction = onKeyboardAction,
                 textStyle = textStyle.copy(
                     color = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
                 ),
                 cursorBrush = cursorBrush,
-                visualTransformation = visualTransformation,
-                singleLine = singleLine,
-                maxLines = maxLines,
-                decorationBox = { innerTextField -> innerTextField() },
+                inputTransformation = inputTransformation,
+                outputTransformation = outputTransformation,
+                lineLimits = lineLimits,
             )
         }
 

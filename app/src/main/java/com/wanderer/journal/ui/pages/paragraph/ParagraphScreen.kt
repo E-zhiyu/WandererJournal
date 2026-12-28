@@ -39,6 +39,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -87,7 +90,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -124,7 +126,6 @@ import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.helpers.text.rich.removeBrokenToken
 import com.wanderer.journal.ui.components.BlurTopBar
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -166,7 +167,7 @@ private class MatchJump(val index: Int)
 
 // 段落输入情况
 private data class InputState(
-    val draft: TextFieldValue = TextFieldValue(),
+    val draft: TextFieldState = TextFieldState(),
     val attachment: ParagraphAttachment,
     val modifyingTargetId: Long? = null,
     val originContent: String? = null,
@@ -199,7 +200,6 @@ fun ParagraphRoute(
     val emotionTags by viewModel.emotionTags.collectAsStateWithLifecycle()
     val commonRoles by viewModel.commonRoles.collectAsStateWithLifecycle()
     val roleGroups by viewModel.roleGroups.collectAsStateWithLifecycle()
-    val roleSearchKeyword by viewModel.roleSearchKeyword.collectAsStateWithLifecycle()
     val roleSearchResult by viewModel.roleSearchResult.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
 
@@ -221,9 +221,8 @@ fun ParagraphRoute(
         roleGroups = roleGroups.map { [relationship, roles] ->
             stringResource(relationship.titleRes) to roles
         },
-        roleSearchKeyword = roleSearchKeyword,
+        roleSearchQuery = viewModel.roleSearchQuery,
         roleSearchResult = roleSearchResult,
-        onRoleSearchKeywordChange = viewModel::searchRoles,
     )
 }
 
@@ -240,11 +239,10 @@ fun ParagraphRoute(
  * @param emotionTags 全量情绪标签
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组
- * @param roleSearchKeyword 角色搜索关键词
+ * @param roleSearchQuery 角色搜索框编辑状态
  * @param roleSearchResult 角色搜索的命中结果
  * @param onAddEmotionTag 新建情绪标签回调
  * @param onOpenRole 传入角色编号时编辑角色，传入 null 时新建角色
- * @param onRoleSearchKeywordChange 角色搜索关键词变更回调
  */
 @SuppressLint("FrequentlyChangingValue")
 @Composable
@@ -259,11 +257,10 @@ fun ParagraphScreen(
     emotionTags: List<ParagraphEmotion> = emptyList(),
     commonRoles: List<RoleEntity> = emptyList(),
     roleGroups: List<Pair<String, List<RoleEntity>>> = emptyList(),
-    roleSearchKeyword: String = "",
+    roleSearchQuery: TextFieldState = rememberTextFieldState(),
     roleSearchResult: RoleSearchResult = RoleSearchResult(),
     onAddEmotionTag: () -> Unit = {},
     onOpenRole: (Long?) -> Unit = {},
-    onRoleSearchKeywordChange: (String) -> Unit = {},
     paragraphViewModel: ParagraphViewModel = paragraphViewModel(),
     draftViewModel: DiaryDraftViewModel = dsDiaryDraftViewModel(),
     shareViewModel: DiaryShareViewModel = dsDiaryShareViewModel(),
@@ -322,7 +319,11 @@ fun ParagraphScreen(
         val draft = inputState.draft
         if (RoleRichText.regex.containsMatchIn(draft.text)) {
             val roles = roleGroups.flatMap { it.second }.associateBy { it.roleId }
-            inputState = inputState.copy(draft = RoleRichText.refreshMentions(draft, roles))
+            val current = TextFieldValue(draft.text.toString(), draft.selection)
+            val updated = RoleRichText.refreshMentions(current, roles)
+            if (updated != current) {
+                inputState = inputState.copy(draft = TextFieldState(updated.text, updated.selection))
+            }
         }
     }
 
@@ -331,26 +332,13 @@ fun ParagraphScreen(
         val savedDraft = draftViewModel.loadDiaryDraft()
 
         // 读取期间用户已经开始输入或改段落时不覆盖他的内容
-        if (savedDraft.isEmpty() || inputState.draft.text.isNotEmpty()) {
+        if (savedDraft.isEmpty() || inputState.modifyingTargetId != null ||
+            inputState.draft.text.isNotEmpty()
+        ) {
             return@LaunchedEffect
         }
 
-        inputState = inputState.copy(
-            draft = TextFieldValue(
-                text = savedDraft,
-                selection = TextRange(savedDraft.length)
-            )
-        )
-    }
-
-    /**
-     * 设置草稿内容并保存
-     */
-    val saveDraft: (draft: String) -> Unit = {
-        // 仅在不修改段落时保存草稿
-        if (inputState.modifyingTargetId == null) {
-            draftViewModel.setDiaryDraft(it)
-        }
+        inputState = inputState.copy(draft = TextFieldState(savedDraft))
     }
 
     // ---- 对话框与底部弹窗状态 ----
@@ -361,6 +349,22 @@ fun ParagraphScreen(
 
     // 「@」在输入文本中的位置，用于选择角色后替换
     var mentionAtIndex by remember { mutableIntStateOf(-1) }
+
+    // 恢复草稿、切换编辑目标和刷新角色名都会更换编辑状态，初始文本不触发保存或角色选择。
+    val draft = inputState.draft
+    LaunchedEffect(draft) {
+        var previous = draft.text.toString()
+        snapshotFlow { draft.text.toString() }.drop(1).collect { text ->
+            if (inputState.draft !== draft) return@collect
+            if (inputState.modifyingTargetId == null) draftViewModel.setDiaryDraft(text)
+            if (detectAddedChar(text, previous) == '@') {
+                val index = draft.selection.start - 1
+                mentionAtIndex = if (text.getOrNull(index) == '@') index else text.lastIndexOf('@')
+                showRoleSheet = true
+            }
+            previous = text
+        }
+    }
 
     // ---- 输入框高度与导航栏高度 ----
     val density = LocalDensity.current
@@ -548,10 +552,7 @@ fun ParagraphScreen(
                 }
 
                 inputState = inputState.copy(
-                    draft = TextFieldValue(
-                        text = model.paragraph.content,
-                        selection = TextRange(model.paragraph.content.length)
-                    ),
+                    draft = TextFieldState(model.paragraph.content),
                     modifyingTargetId = model.paragraph.paragraphId,
                     originContent = model.paragraph.content,
                     attachment = ParagraphAttachment(
@@ -737,39 +738,13 @@ fun ParagraphScreen(
         },
         bottomBar = {
             // 贴在键盘上方的输入框
-            /**
-             * 输入内容变更，输入「@」时呼出角色选择对话框。
-             */
-            val onDraftChange: (TextFieldValue) -> Unit = { newValue ->
-                val added = detectAddedChar(newValue.text, inputState.draft.text)
-                // 删到角色引用上时整条删掉，避免露出「[role_ref:…]」的原始标记
-                inputState = inputState.copy(
-                    draft = removeBrokenToken(inputState.draft.text, newValue, RoleRichText)
-                        ?: newValue
-                )
-                saveDraft(inputState.draft.text)
-
-                if (added == '@') {
-                    val caretIndex = newValue.selection.start - 1
-                    mentionAtIndex = if (caretIndex in newValue.text.indices &&
-                        newValue.text[caretIndex] == '@'
-                    ) {
-                        caretIndex
-                    } else {
-                        newValue.text.lastIndexOf('@')
-                    }
-                    showRoleSheet = true
-                }
-            }
-
             AnimatedVisibility(
                 visible = mode.isWrite,
                 enter = fadeIn() + slideInVertically { it },
                 exit = fadeOut() + slideOutVertically { it }
             ) {
                 ParagraphInputBar(
-                    draft = inputState.draft,
-                    onDraftChange = onDraftChange,
+                    draft = draft,
                     focusRequester = focusRequester,
                     originalContent = inputState.originContent,
                     onExitModify = {
@@ -781,7 +756,7 @@ fun ParagraphScreen(
                     onOpenAttachment = { showAttachmentSheet = true },
                     onSend = {
                         scope.launch {
-                            val content = inputState.draft.text.trim()
+                            val content = inputState.draft.text.toString().trim()
                             if (content.isNotEmpty()) {
                                 // 保存数据，得到新增/修改的段落编号
                                 val id = paragraphViewModel.sendParagraph(
@@ -798,7 +773,7 @@ fun ParagraphScreen(
                                 inputState = InputState(
                                     attachment = attachment
                                 )
-                                saveDraft(inputState.draft.text)
+                                draftViewModel.setDiaryDraft("")
                             }
                         }
                     },
@@ -1014,47 +989,26 @@ fun ParagraphScreen(
         RoleSelectSheet(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
-            searchKeyword = roleSearchKeyword,
+            searchQuery = roleSearchQuery,
             searchResult = roleSearchResult,
-            onSearchKeywordChange = onRoleSearchKeywordChange,
             onRoleSelected = { role ->
-                val draft = if (mentionAtIndex >= 0) {
-                    replaceMention(
-                        draft = inputState.draft,
-                        atIndex = mentionAtIndex,
-                        role = role,
-                    )
-                } else {
-                    // 找不到「@」时把引用插在光标处，格式与 replaceMention 保持一致
-                    val mention = RoleRichText.mention(role)
-                    val caret =
-                        inputState.draft.selection.min.coerceIn(0, inputState.draft.text.length)
-                    TextFieldValue(
-                        text = inputState.draft.text.substring(0, caret) + mention +
-                                inputState.draft.text.substring(caret),
-                        selection = TextRange(caret + mention.length)
-                    )
-                }
-                inputState = inputState.copy(
-                    draft = draft
-                )
-                saveDraft(draft.text)
+                replaceMention(inputState.draft, mentionAtIndex, role)
                 mentionAtIndex = -1
                 showRoleSheet = false
-                onRoleSearchKeywordChange("")
+                roleSearchQuery.clearText()
 
                 // 增加一次角色使用次数并修改最近使用时间
                 paragraphViewModel.onRoleUsed(role.roleId)
 
             },
             onAddRole = {
-                onRoleSearchKeywordChange("")
+                roleSearchQuery.clearText()
                 onOpenRole(null)
             },
             onDismiss = {
                 mentionAtIndex = -1
                 showRoleSheet = false
-                onRoleSearchKeywordChange("")
+                roleSearchQuery.clearText()
             }
         )
     }

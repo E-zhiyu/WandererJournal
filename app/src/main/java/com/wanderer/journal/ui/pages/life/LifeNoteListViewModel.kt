@@ -1,10 +1,10 @@
 package com.wanderer.journal.ui.pages.life
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
@@ -20,14 +20,14 @@ import kotlinx.coroutines.launch
 
 internal class LifeNoteListViewModel(private val service: LifeNoteService) : ViewModel() {
     // 只保留当前页面正在输入的内容。退出搜索时置空，不读写搜索历史。
-    var query by mutableStateOf<TextFieldValue?>(null)
+    var query by mutableStateOf<TextFieldState?>(null)
     var error by mutableStateOf<String?>(null)
         private set
     var deleted by mutableStateOf(false)
         private set
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val notes = snapshotFlow { query?.text.orEmpty().trim() }
+    val notes = snapshotFlow { query?.text?.toString().orEmpty().trim() }
         .flatMapLatest { keyword ->
             if (keyword.isNotEmpty()) delay(150)
             service.notes(keyword).catch {

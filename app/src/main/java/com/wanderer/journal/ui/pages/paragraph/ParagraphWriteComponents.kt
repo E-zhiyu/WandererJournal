@@ -42,6 +42,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -70,7 +73,6 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +92,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -116,6 +117,7 @@ import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
 import com.wanderer.journal.helpers.requestPermission
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
+import com.wanderer.journal.helpers.text.rich.protectRichTextTokens
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
@@ -139,8 +141,7 @@ import java.time.LocalTime
 /**
  * 贴在键盘上方的段落输入框。
  *
- * @param draft 当前输入的文本
- * @param onDraftChange 文本变更回调
+ * @param draft 当前草稿的编辑状态
  * @param focusRequester 焦点请求器，用于切换模式时自动弹出键盘
  * @param originalContent 编辑模式抬头中显示的段落原文（固定为进入编辑模式时的内容）
  * @param onExitModify 退出编辑模式回调
@@ -152,8 +153,7 @@ import java.time.LocalTime
  */
 @Composable
 fun ParagraphInputBar(
-    draft: TextFieldValue,
-    onDraftChange: (TextFieldValue) -> Unit,
+    draft: TextFieldState,
     focusRequester: FocusRequester,
     originalContent: String?,
     onExitModify: () -> Unit,
@@ -168,8 +168,9 @@ fun ParagraphInputBar(
     val colorScheme = MaterialTheme.colorScheme
 
     // 输入框里的角色引用同样按富文本显示：内容仍然是角色引用的原文，但界面上只看得到「@名字」
-    val richTextTransformation = remember(colorScheme.primary) {
-        RoleRichText.visualTransformation(colorScheme.primary)
+    val tokenProtection = remember { protectRichTextTokens(RoleRichText) }
+    val richTextOutput = remember(colorScheme.primary) {
+        RoleRichText.outputTransformation(colorScheme.primary)
     }
 
     // 定义模糊样式和颜色
@@ -218,18 +219,17 @@ fun ParagraphInputBar(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTextField(
-                        value = draft,
-                        onValueChange = onDraftChange,
+                        state = draft,
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(focusRequester),
                         placeholder = stringResource(R.string.paragraph_input_hint),
-                        singleLine = false,
-                        maxLines = 5,
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
                         maxHeight = 140.dp,
                         textStyle = MaterialTheme.typography.bodyMedium,
                         hazeState = hazeState,
-                        visualTransformation = richTextTransformation,
+                        inputTransformation = tokenProtection,
+                        outputTransformation = richTextOutput,
                     )
 
                     // 段落附属数据入口（发送按钮左侧的链接按钮）
@@ -1412,9 +1412,8 @@ private fun AttachmentValueRow(normalRadius: Array<Dp>, title: String, value: St
  *
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组（分组名称 to 角色列表）
- * @param searchKeyword 搜索关键词
+ * @param searchQuery 搜索框编辑状态
  * @param searchResult 搜索命中的角色（带其对应的关键词）
- * @param onSearchKeywordChange 搜索关键词变更回调
  * @param onRoleSelected 选择角色回调
  * @param onAddRole 新建角色回调
  * @param onDismiss 对话框消失回调
@@ -1424,9 +1423,8 @@ private fun AttachmentValueRow(normalRadius: Array<Dp>, title: String, value: St
 fun RoleSelectSheet(
     commonRoles: List<RoleEntity>,
     roleGroups: List<Pair<String, List<RoleEntity>>>,
-    searchKeyword: String,
+    searchQuery: TextFieldState,
     searchResult: RoleSearchResult,
-    onSearchKeywordChange: (String) -> Unit,
     onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
     onDismiss: () -> Unit
@@ -1445,9 +1443,8 @@ fun RoleSelectSheet(
         RoleSelectContent(
             commonRoles = commonRoles,
             roleGroups = roleGroups,
-            searchKeyword = searchKeyword,
+            searchQuery = searchQuery,
             searchResult = searchResult,
-            onSearchKeywordChange = onSearchKeywordChange,
             onRoleSelected = onRoleSelected,
             onAddRole = onAddRole
         )
@@ -1461,9 +1458,8 @@ fun RoleSelectSheet(
  *
  * @param commonRoles 常用角色
  * @param roleGroups 角色分组（分组名称 to 角色列表）
- * @param searchKeyword 搜索关键词
+ * @param searchQuery 搜索框编辑状态
  * @param searchResult 搜索命中的角色（带其对应的关键词）
- * @param onSearchKeywordChange 搜索关键词变更回调
  * @param onRoleSelected 选择角色回调
  * @param onAddRole 新建角色回调
  */
@@ -1471,15 +1467,15 @@ fun RoleSelectSheet(
 internal fun RoleSelectContent(
     commonRoles: List<RoleEntity>,
     roleGroups: List<Pair<String, List<RoleEntity>>>,
-    searchKeyword: String,
+    searchQuery: TextFieldState,
     searchResult: RoleSearchResult,
-    onSearchKeywordChange: (String) -> Unit,
     onRoleSelected: (RoleEntity) -> Unit,
     onAddRole: () -> Unit,
 ) {
     val pageCount = roleGroups.size.coerceAtLeast(1)
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
+    val searchKeyword = searchQuery.text.toString()
     val searching = searchKeyword.isNotBlank()
 
     Column(
@@ -1506,7 +1502,7 @@ internal fun RoleSelectContent(
             }
         }
 
-        RoleSearchField(keyword = searchKeyword, onKeywordChange = onSearchKeywordChange)
+        RoleSearchField(searchQuery)
 
         if (searching) {
             // 搜索态只展示命中结果，避免与下方的常用角色、分组混在一起
@@ -1610,37 +1606,12 @@ internal fun RoleSelectContent(
 /**
  * 角色搜索框。
  *
- * 外观与段落筛选对话框的搜索框一致；关键词由外部持有（搜索结果由外部查询），
- * 这里只保留输入框自身的光标与选区，外部改关键词时同步回来。
- *
- * @param keyword 当前关键词
- * @param onKeywordChange 关键词变更回调
+ * @param search 搜索框编辑状态
  */
 @Composable
-private fun RoleSearchField(
-    keyword: String,
-    onKeywordChange: (String) -> Unit
-) {
-    var searchValue by remember {
-        mutableStateOf(
-            TextFieldValue(
-                keyword,
-                TextRange(keyword.length)
-            )
-        )
-    }
-    LaunchedEffect(keyword) {
-        if (keyword != searchValue.text) {
-            searchValue = TextFieldValue(keyword, TextRange(keyword.length))
-        }
-    }
-
+private fun RoleSearchField(search: TextFieldState) {
     FilledTextField(
-        value = searchValue,
-        onValueChange = {
-            searchValue = it
-            onKeywordChange(it.text)
-        },
+        state = search,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Interval.DefaultPadding, vertical = 4.dp),
@@ -1649,13 +1620,8 @@ private fun RoleSearchField(
             Icon(imageVector = Icons.Filled.Search, contentDescription = null)
         },
         trailingIcon = {
-            if (searchValue.text.isNotEmpty()) {
-                IconButton(
-                    onClick = {
-                        searchValue = TextFieldValue("")
-                        onKeywordChange("")
-                    }
-                ) {
+            if (search.text.isNotEmpty()) {
+                IconButton(onClick = search::clearText) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.close_btn)
@@ -1726,24 +1692,13 @@ private fun RoleSearchResults(
     }
 }
 
-/**
- * 把尚未被替换的「@」替换成角色引用文本，并返回新的输入内容。
- *
- * 写入的仍然是角色引用的原文格式，界面上的富文本由输入框的视觉变换负责，
- * 因此选好角色后立刻就能看到与段落里一致的「@名字」。
- *
- * @param draft 当前输入内容
- * @param atIndex 「@」在文本中的下标
- * @param role 角色
- * @return 替换后的输入内容与光标位置（停在引用之后）
- */
-internal fun replaceMention(
-    draft: TextFieldValue,
-    atIndex: Int,
-    role: RoleEntity,
-): TextFieldValue {
-    if (atIndex !in draft.text.indices) return draft
-    val replacement = RoleRichText.mention(role)
-    val newText = draft.text.replaceRange(atIndex, atIndex + 1, replacement)
-    return TextFieldValue(text = newText, selection = TextRange(atIndex + replacement.length))
+/** 选择角色后替换触发弹窗的「@」，若该字符已不存在则插入到光标处。 */
+internal fun replaceMention(draft: TextFieldState, atIndex: Int, role: RoleEntity) {
+    val mention = RoleRichText.mention(role)
+    draft.edit {
+        val hasAt = atIndex in 0 until length && charAt(atIndex) == '@'
+        val start = if (hasAt) atIndex else selection.min
+        replace(start, if (hasAt) start + 1 else start, mention)
+        selection = TextRange(start + mention.length)
+    }
 }
