@@ -244,6 +244,7 @@ fun BlurLargeTopAppBar(
  */
 @Composable
 fun LazyLargeTopAppBarScaffold(
+    modifier: Modifier = Modifier,
     onNavigateBack: (() -> Unit)? = null,
     title: String,
     snackHostState: @Composable (() -> Unit) = {},
@@ -302,7 +303,7 @@ fun LazyLargeTopAppBarScaffold(
         }
 
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .hazeSource(hazeState)
                 .then(contentModifier)

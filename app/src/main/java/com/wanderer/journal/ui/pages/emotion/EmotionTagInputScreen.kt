@@ -2,7 +2,6 @@ package com.wanderer.journal.ui.pages.emotion
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -60,79 +59,81 @@ fun EmotionTagInputScreen(
     NavBackHandler(enabled = vm.saving) {}
     LaunchedEffect(vm.saved, isTop) {
         if (vm.saved && isTop) {
-            val message = if (emotionId == null) R.string.emotion_tag_created else R.string.emotion_tag_updated
+            val message =
+                if (emotionId == null) R.string.emotion_tag_created else R.string.emotion_tag_updated
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onNavigateBack()
         }
     }
 
-    Box(modifier = Modifier.imePadding()) {
-        LazyLargeTopAppBarScaffold(
-            title = stringResource(if (emotionId == null) R.string.add_emotion_tag else R.string.modify_emotion_tag),
-            onNavigateBack = { if (!vm.saving && !vm.saved) onNavigateBack() },
-            isLoading = form == null,
-            bottomContentPadding = Interval.DefaultPadding,
-            actions = {
-                IconButton(
-                    enabled = form != null && enabled,
-                    onClick = {
-                        if (form == null) return@IconButton
-                        submitted = true
-                        if (form.nameError != null) {
-                            requester.requestFocus()
-                        } else {
-                            focus.clearFocus()
-                            vm.save()
-                        }
-                    },
-                ) {
-                    if (vm.saving) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    } else {
-                        Icon(Icons.Filled.Check, stringResource(R.string.btn_save))
-                    }
-                }
-            },
-        ) {
-            if (form == null) return@LazyLargeTopAppBarScaffold
-            item {
-                if (isTop && enabled) {
-                    // 进入界面时申请焦点
-                    LaunchedEffect(Unit) {
+    LazyLargeTopAppBarScaffold(
+        modifier = Modifier.imePadding(),
+        title = stringResource(if (emotionId == null) R.string.add_emotion_tag else R.string.modify_emotion_tag),
+        onNavigateBack = { if (!vm.saving && !vm.saved) onNavigateBack() },
+        isLoading = form == null,
+        bottomContentPadding = Interval.DefaultPadding,
+        actions = {
+            IconButton(
+                enabled = form != null && enabled,
+                onClick = {
+                    if (form == null) return@IconButton
+                    submitted = true
+                    if (form.nameError != null) {
                         requester.requestFocus()
+                    } else {
+                        focus.clearFocus()
+                        vm.save()
                     }
+                },
+            ) {
+                if (vm.saving) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                } else {
+                    Icon(Icons.Filled.Check, stringResource(R.string.btn_save))
                 }
-                Column(
-                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FormTextField(
-                        value = form.name,
-                        onChange = { vm.updateForm(form.copy(name = it)) },
-                        label = R.string.name,
-                        hint = R.string.emotion_tag_name_helper,
-                        error = form.nameError,
-                        submitted = submitted,
-                        modifier = Modifier.focusRequester(requester),
-                        enabled = enabled,
-                    )
-                    FormTextField(
-                        value = form.description,
-                        onChange = { vm.updateForm(form.copy(description = it)) },
-                        label = R.string.emotion_tag_description,
-                        hint = R.string.emotion_tag_description_helper,
-                        enabled = enabled,
-                    )
-                    FormDropdownField(
-                        value = form.type,
-                        options = EmotionType.entries,
-                        titleRes = { it.titleRes },
-                        label = R.string.emotion_type,
-                        hint = R.string.emotion_type_helper,
-                        enabled = enabled,
-                        onSelect = { vm.updateForm(form.copy(type = it)) },
-                    )
+            }
+        },
+    ) {
+        if (form == null) return@LazyLargeTopAppBarScaffold
+        item {
+            if (isTop && enabled) {
+                // 进入界面时申请焦点
+                LaunchedEffect(Unit) {
+                    requester.requestFocus()
                 }
+            }
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FormTextField(
+                    value = form.name,
+                    onChange = { vm.updateForm(form.copy(name = it)) },
+                    label = R.string.name,
+                    hint = R.string.emotion_tag_name_helper,
+                    error = form.nameError,
+                    submitted = submitted,
+                    modifier = Modifier.focusRequester(requester),
+                    enabled = enabled,
+                )
+                FormTextField(
+                    value = form.description,
+                    onChange = { vm.updateForm(form.copy(description = it)) },
+                    label = R.string.emotion_tag_description,
+                    hint = R.string.emotion_tag_description_helper,
+                    enabled = enabled,
+                )
+                FormDropdownField(
+                    value = form.type,
+                    options = EmotionType.entries,
+                    titleRes = { it.titleRes },
+                    label = R.string.emotion_type,
+                    hint = R.string.emotion_type_helper,
+                    enabled = enabled,
+                    onSelect = { vm.updateForm(form.copy(type = it)) },
+                )
             }
         }
     }

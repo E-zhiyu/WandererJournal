@@ -2,7 +2,6 @@ package com.wanderer.journal.ui.pages.life
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -82,71 +81,70 @@ fun LifeNoteInputScreen(
         }
     }
 
-    Box(modifier = Modifier.imePadding()) {
-        LazyLargeTopAppBarScaffold(
-            title = stringResource(if (lifeNoteId == null) R.string.add_life_note else R.string.modify_life_note),
-            onNavigateBack = { if (!vm.saving) onNavigateBack() },
-            listState = listState,
-            isLoading = form == null,
-            bottomContentPadding = Interval.DefaultPadding,
-            snackHostState = { SnackbarHost(snackHost) },
-            actions = {
-                IconButton(
-                    enabled = form != null && !vm.saving && !vm.saved,
-                    onClick = {
-                        if (form?.insight.isNullOrBlank()) {
-                            listState.requestScrollToItem(0)
-                            focusInsight = true
-                        } else {
-                            focus.clearFocus()
-                            vm.save()
-                        }
-                    },
-                ) {
-                    if (vm.saving) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+    LazyLargeTopAppBarScaffold(
+        modifier = Modifier.imePadding(),
+        title = stringResource(if (lifeNoteId == null) R.string.add_life_note else R.string.modify_life_note),
+        onNavigateBack = { if (!vm.saving) onNavigateBack() },
+        listState = listState,
+        isLoading = form == null,
+        bottomContentPadding = Interval.DefaultPadding,
+        snackHostState = { SnackbarHost(snackHost) },
+        actions = {
+            IconButton(
+                enabled = form != null && !vm.saving && !vm.saved,
+                onClick = {
+                    if (form?.insight.isNullOrBlank()) {
+                        listState.requestScrollToItem(0)
+                        focusInsight = true
                     } else {
-                        Icon(Icons.Filled.Check, stringResource(R.string.btn_save))
+                        focus.clearFocus()
+                        vm.save()
                     }
+                },
+            ) {
+                if (vm.saving) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                } else {
+                    Icon(Icons.Filled.Check, stringResource(R.string.btn_save))
                 }
-            },
-        ) {
-            if (form == null) return@LazyLargeTopAppBarScaffold
-            item(key = "form") {
-                LifeNoteFields(
-                    form = form,
-                    onChange = vm::updateForm,
-                    enabled = !vm.saving && !vm.saved,
+            }
+        },
+    ) {
+        if (form == null) return@LazyLargeTopAppBarScaffold
+        item(key = "form") {
+            LifeNoteFields(
+                form = form,
+                onChange = vm::updateForm,
+                enabled = !vm.saving && !vm.saved,
+            )
+        }
+        if (history.isNotEmpty()) {
+            item(key = "history") {
+                HorizontalDivider(Modifier.padding(vertical = Interval.DefaultPadding))
+                Text(
+                    text = stringResource(R.string.modify_history_record),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
                 )
             }
-            if (history.isNotEmpty()) {
-                item(key = "history") {
-                    HorizontalDivider(Modifier.padding(vertical = Interval.DefaultPadding))
-                    Text(
-                        text = stringResource(R.string.modify_history_record),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                    )
-                }
-                itemsIndexed(history, key = { _, record -> record.historyId }) { index, record ->
-                    var expanded by rememberSaveable(record.historyId) { mutableStateOf(false) }
-                    LifeNoteCard(
-                        elaborationExpanded = expanded,
-                        insight = record.insight,
-                        elaboration = record.elaboration,
-                        dateTime = record.updateDateTime,
-                        first = index == 0,
-                        last = index == history.lastIndex,
-                        onOpen = {
-                            focus.clearFocus()
-                            expanded = !expanded
-                        },
-                        onDelete = { pendingDelete = record },
-                    )
-                }
+            itemsIndexed(history, key = { _, record -> record.historyId }) { index, record ->
+                var expanded by rememberSaveable(record.historyId) { mutableStateOf(false) }
+                LifeNoteCard(
+                    elaborationExpanded = expanded,
+                    insight = record.insight,
+                    elaboration = record.elaboration,
+                    dateTime = record.updateDateTime,
+                    first = index == 0,
+                    last = index == history.lastIndex,
+                    onOpen = {
+                        focus.clearFocus()
+                        expanded = !expanded
+                    },
+                    onDelete = { pendingDelete = record },
+                )
             }
         }
     }
