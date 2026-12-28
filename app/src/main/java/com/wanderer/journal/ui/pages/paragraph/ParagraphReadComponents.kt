@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -37,12 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
@@ -76,6 +72,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import kotlin.math.roundToInt
@@ -155,50 +152,33 @@ fun JumpPositionDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
-    var input by remember { mutableStateOf("") }
-    val position = input.toIntOrNull()
-    val isError = input.isNotEmpty() && (position == null || position !in 1..maxCount)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.jump_to_position)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { text -> input = text.filter { it.isDigit() } },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    isError = isError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    placeholder = { Text(text = "1 - ${maxCount.coerceAtLeast(1)}") }
-                )
-                Text(
-                    text = stringResource(R.string.search_jump_position_helper),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
+    val helpText = stringResource(
+        if (maxCount > 0) R.string.search_jump_position_helper else R.string.search_jump_no_matches
+    )
+    EditTextDialog(
+        title = stringResource(R.string.jump_to_position),
+        onDismiss = onDismiss,
+        onConfirm = { input -> parseJumpPosition(input, maxCount)?.let(onConfirm) },
+        placeholder = if (maxCount > 0) "1 - $maxCount" else "",
+        helpText = helpText,
+        singleLine = true,
+        keyboardType = KeyboardType.Number,
+        inputFilter = { it.filter(Char::isDigit) },
+        disableConfirmOnError = true,
+        errorMessage = { input ->
+            when {
+                maxCount <= 0 -> helpText
+                parseJumpPosition(input, maxCount) == null ->
+                    stringResource(R.string.search_jump_position_invalid, maxCount)
+                else -> null
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    position?.let(onConfirm)
-                    onDismiss()
-                },
-                enabled = !isError && input.isNotEmpty()
-            ) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        }
+        showError = { input, _ -> input.isNotEmpty() },
     )
 }
+
+internal fun parseJumpPosition(input: String, maxCount: Int): Int? =
+    input.toIntOrNull()?.takeIf { it in 1..maxCount }
 
 /**
  * 读日记模式的段落筛选对话框：内容搜索、多词搜索模式、情绪标签、媒体与地理位置。

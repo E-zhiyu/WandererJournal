@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
@@ -46,7 +47,6 @@ import com.mikepenz.markdown.compose.LazyMarkdownSuccess
 import com.mikepenz.markdown.m3.Markdown
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.helpers.requestLocationPermission
@@ -197,11 +197,16 @@ fun MessageDialog(
  * @param title 对话框标题
  * @param onDismiss 对话框消失回调，用于设置对话框状态
  * @param onConfirm 输入校验通过并点击确认后的回调，传入当前输入内容
+ * @param label 输入框标签
  * @param initialValue 输入框的初始内容
  * @param placeholder 输入框为空时显示的占位文本
  * @param helpText 输入框底部的说明文本
  * @param confirmTitle 确认按钮的文本
  * @param cancelTitle 取消按钮的文本
+ * @param singleLine 是否限制为单行输入
+ * @param keyboardType 软键盘类型
+ * @param inputFilter 在更新输入内容前过滤文本，包括粘贴的内容
+ * @param disableConfirmOnError 输入无效时禁用确认按钮，与错误提示的显示时机无关
  * @param errorMessage 根据当前输入内容返回错误提示，返回 null 表示输入有效
  * @param showError 决定何时显示错误提示，第一个参数为当前输入内容，第二个参数为是否已点击过确认
  */
@@ -216,16 +221,22 @@ fun EditTextDialog(
     helpText: String = "",
     confirmTitle: String = stringResource(R.string.confirm),
     cancelTitle: String = stringResource(R.string.cancel),
+    singleLine: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    inputFilter: (String) -> String = { it },
+    disableConfirmOnError: Boolean = false,
     errorMessage: @Composable (String) -> String? = { null },
     showError: (value: String, submitted: Boolean) -> Boolean = { _, submitted -> submitted },
 ) {
-    var value by rememberSaveable { mutableStateOf(initialValue) }
+    val [value, setValue] = rememberSaveable { mutableStateOf(initialValue) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
     val error = errorMessage(value)
     val isError = error != null && showError(value, submitted)
+    val confirmEnabled = !disableConfirmOnError || error == null
 
     fun submit() {
+        if (!confirmEnabled) return
         submitted = true
         if (error == null) {
             onConfirm(value)
@@ -246,25 +257,21 @@ fun EditTextDialog(
                     { Text(label) }
                 },
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = { setValue(inputFilter(it)) },
+                singleLine = singleLine,
                 placeholder = if (placeholder.isNotEmpty()) {
                     { Text(placeholder) }
                 } else {
                     null
                 },
                 isError = isError,
-                supportingText = if (isError) {
-                    { Text(error) }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                supportingText = { Text(if (isError) error else helpText) },
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                shape = Radius.Single,
             )
         },
         confirmButton = {
-            TextButton(onClick = ::submit) { Text(confirmTitle) }
+            TextButton(onClick = ::submit, enabled = confirmEnabled) { Text(confirmTitle) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(cancelTitle) }

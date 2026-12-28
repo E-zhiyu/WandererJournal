@@ -380,6 +380,8 @@
     <string name="search_history">搜索历史</string>
     <string name="jump_to_position">跳转位置</string>
     <string name="search_jump_position_helper">输入想要跳转到的匹配项位置</string>
+    <string name="search_jump_position_invalid">请输入 1 到 %1$d 之间的序号</string>
+    <string name="search_jump_no_matches">当前没有可跳转的匹配项</string>
     <string name="privacy_desc_public">所有界面都能显示该段落</string>
     <string name="privacy_desc_hide_content">在列表中可见，但需要验证后才能显示内容</string>
     <string name="privacy_desc_hide_from_list">需要验证身份后才能看到该段落</string>

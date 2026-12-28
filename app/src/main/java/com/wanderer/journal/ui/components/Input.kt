@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -182,6 +184,11 @@ fun FilledTextField(
     }
 }
 
+// 空输入框失焦时，浮动标签的动画进度会参与高度计算。使用无回弹的曲线，避免标签越过终点撑高输入框。
+internal class FormFieldMotionScheme(base: MotionScheme) : MotionScheme by base {
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = fastEffectsSpec()
+}
+
 /** 表单输入框在失去焦点或提交后显示错误提示。 */
 @Composable
 internal fun FormTextField(
@@ -198,24 +205,28 @@ internal fun FormTextField(
     var focused by remember { mutableStateOf(false) }
     var touched by rememberSaveable { mutableStateOf(false) }
     val showError = error != null && (submitted || touched)
-    OutlinedTextField(
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged {
-                if (focused && !it.isFocused) touched = true
-                focused = it.isFocused
-            },
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringResource(label)) },
-        supportingText = { Text(stringResource(if (showError) error else hint)) },
-        enabled = enabled,
-        isError = showError,
-        singleLine = singleLine,
-        maxLines = if (singleLine) 1 else 5,
-        keyboardOptions = if (singleLine) KeyboardOptions(imeAction = ImeAction.Next) else KeyboardOptions.Default,
-        shape = Radius.Single,
-    )
+    val motionScheme = MaterialTheme.motionScheme
+    val fieldMotion = remember(motionScheme) { FormFieldMotionScheme(motionScheme) }
+
+    MaterialTheme(motionScheme = fieldMotion) {
+        OutlinedTextField(
+            modifier = modifier
+                .fillMaxWidth()
+                .onFocusChanged {
+                    if (focused && !it.isFocused) touched = true
+                    focused = it.isFocused
+                },
+            value = value,
+            onValueChange = onChange,
+            label = { Text(stringResource(label)) },
+            supportingText = { Text(stringResource(if (showError) error else hint)) },
+            enabled = enabled,
+            isError = showError,
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else 5,
+            keyboardOptions = if (singleLine) KeyboardOptions(imeAction = ImeAction.Next) else KeyboardOptions.Default,
+        )
+    }
 }
 
 /** 只读下拉选择框，选中项显示勾选图标。 */
@@ -243,7 +254,6 @@ internal fun <T> FormDropdownField(
             label = { Text(stringResource(label)) },
             supportingText = { Text(stringResource(hint)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            shape = Radius.Single,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { item ->
