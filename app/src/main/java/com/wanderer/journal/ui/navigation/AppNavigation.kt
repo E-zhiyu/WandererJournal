@@ -128,7 +128,7 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
 
     PredictiveBackHost(
         navigator = navigator,
-        topContentKey = entries.last().contentKey,
+        topEntry = entries.last(),
     ) { sceneStrategy, popWithoutAnimation ->
         AppNavDisplay(
             entries = entries,

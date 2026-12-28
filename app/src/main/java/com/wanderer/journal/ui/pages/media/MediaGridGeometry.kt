@@ -3,11 +3,11 @@ package com.wanderer.journal.ui.pages.media
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import com.wanderer.journal.ui.navigation.BindSharedElementSource
 import com.wanderer.journal.ui.navigation.SharedElementTarget
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import kotlin.math.abs
@@ -26,21 +26,26 @@ import kotlin.math.abs
 @Stable
 class MediaGridGeometry internal constructor() {
 
+    // 只在点击和确认返回时取值，布局和图片解码写入时无需通知 Compose 重绘。
     /** 当前在屏的格子：uri → 矩形（根坐标）。格子被回收时移出，避免留下过期的位置 */
-    private val onScreen = mutableStateMapOf<String, Rect>()
+    private val onScreen = HashMap<String, Rect>()
 
     /** 图片宽高比：uri → 宽 / 高。不随格子回收而清除——落点要用它算缩放 */
-    private val aspects = mutableStateMapOf<String, Float>()
+    private val aspects = HashMap<String, Float>()
 
     /** uri → 在网格里的序号（不含列表头） */
     private var indices: Map<String, Int> = emptyMap()
 
+    private var indexedUris: List<String>? = null
     private var columns: Int = 1
     private var spacingPx: Float = 0f
 
     /** 列表数据 / 列数变化时同步一次 */
     internal fun update(uris: List<String>, columns: Int, spacingPx: Float) {
-        this.indices = uris.withIndex().associate { (index, uri) -> uri to index }
+        if (indexedUris !== uris) {
+            indices = uris.withIndex().associate { (index, uri) -> uri to index }
+            indexedUris = uris
+        }
         this.columns = columns.coerceAtLeast(1)
         this.spacingPx = spacingPx
     }
@@ -65,10 +70,10 @@ class MediaGridGeometry internal constructor() {
      * 某个媒体的落点；`null` 表示算不出来（列表里没有它，或者一个格子都还没测到）。
      */
     fun targetOf(uri: String): SharedElementTarget? {
+        val index = indices[uri] ?: return null
         val aspect = aspects[uri] ?: 0f
         onScreen[uri]?.let { return SharedElementTarget(it, aspect) }
 
-        val index = indices[uri] ?: return null
         val anchor = nearestMeasured(index) ?: return null
         val (anchorIndex, anchorBounds) = anchor
         val pitch = anchorBounds.width + spacingPx
@@ -123,6 +128,7 @@ fun rememberMediaGridGeometry(
     val geometry = remember { MediaGridGeometry() }
     // 布局读的是同一份数据，用 SideEffect 在组合之后同步，避免在组合期间写状态
     SideEffect { geometry.update(uris, columns, spacingPx) }
+    BindSharedElementSource { geometry.targetOf(it.toString()) }
     return geometry
 }
 
@@ -133,9 +139,4 @@ fun rememberMediaGridGeometry(
  * 所以全屏页翻到第 7 张时，退场会缩回第 7 张那一格。
  */
 fun MediaGridGeometry.sharedElementFrom(uri: String): SharedElementTransition =
-    SharedElementTransition(
-        key = uri,
-        origin = { targetOf(uri) },
-        // element = 目标界面当前展示的媒体；翻页后会变
-        home = { element -> targetOf(element.toString()) },
-    )
+    SharedElementTransition.fromSource(uri, targetOf(uri))

@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +50,6 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
@@ -69,11 +68,13 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import java.io.File
@@ -121,69 +122,64 @@ fun FullScreenMediaScreen(
     // 退场落点跟着翻页走：把「现在展示的是哪一张」回报给导航层，
     // 于是翻到第几张就缩回第几张所在的格子（而不是点开时的那一格）。
     val focusedUri = uris.getOrNull(pagerState.currentPage)
-    LaunchedEffect(focusedUri) {
-        if (focusedUri != null) transition?.focusedKey = focusedUri
-    }
+    SideEffect { transition?.focusedKey = focusedUri }
 
-    var isHdr by remember { mutableStateOf(true) }                          // 当前页的 HDR 状态
-    var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }  // 当前标题
+    val isTop = LocalIsTopNavScreen.current
+    var isHdr by remember(focusedUri) { mutableStateOf(false) }
+    var mediaDateTime by remember { mutableStateOf<LocalDateTime?>(LocalDateTime.now()) }
+    var metadataLoaded by remember(focusedUri) { mutableStateOf(false) }
 
-    // 界面加载时判断一次 HDR
-    LifecycleEventEffect(Lifecycle.Event.ON_CREATE) {
-        val pos = pagerState.currentPage
-        val uriStr = uris.getOrNull(pos) ?: return@LifecycleEventEffect
-        val uri = uriStr.toUri()
-        scope.launch { isHdr = isHdrImage(context, uri) }
-    }
-
-    // 翻页时异步获取文件信息
-    LaunchedEffect(pagerState.currentPage) {
-        val pos = pagerState.currentPage
-        val uriStr = uris.getOrNull(pos) ?: return@LaunchedEffect
-        if (!appSettings.showHdr) return@LaunchedEffect
+    // 打开详情时取消未完成的读取。返回同一张图片时复用已读结果。
+    LaunchedEffect(isTop, focusedUri, appSettings.showHdr) {
+        if (!isTop || focusedUri == null || !appSettings.showHdr || metadataLoaded) return@LaunchedEffect
         try {
-            val uri = uriStr.toUri()
+            val uri = focusedUri.toUri()
             isHdr = isHdrImage(context, uri)
-            val mediaDetail = getMediaDetail(context, uri)
-            mediaDateTime = mediaDetail.dateTime
+            mediaDateTime = getMediaDetail(context, uri).dateTime
+            metadataLoaded = true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorMessage = e.message ?: "检测 HDR 失败"
             isHdr = false
         }
     }
 
-    // 全屏预览只临时调整系统栏行为，退出时保留应用的边到边布局。
-    DisposableEffect(activity) {
-        val window = activity?.window ?: return@DisposableEffect onDispose {}
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val previousBehavior = controller.systemBarsBehavior
-        val previousColorMode = window.colorMode
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            controller.systemBarsBehavior = previousBehavior
-            window.colorMode = previousColorMode
+    // 进入下层时立即交还窗口控制权，避免影响图片详情或验证页。
+    if (isTop) {
+        // 全屏预览只临时调整系统栏行为，退出时保留应用的边到边布局。
+        DisposableEffect(activity) {
+            val window = activity?.window ?: return@DisposableEffect onDispose {}
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            val previousBehavior = controller.systemBarsBehavior
+            val previousColorMode = window.colorMode
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            onDispose {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior = previousBehavior
+                window.colorMode = previousColorMode
+            }
         }
-    }
 
-    // 应用 HDR 色彩模式
-    LaunchedEffect(activity, isHdr, appSettings.showHdr) {
-        val colorMode = if (isHdr && appSettings.showHdr)
-            ActivityInfo.COLOR_MODE_HDR
-        else
-            ActivityInfo.COLOR_MODE_DEFAULT
-        activity?.window?.colorMode = colorMode
-    }
+        // 应用 HDR 色彩模式
+        LaunchedEffect(activity, isHdr, appSettings.showHdr) {
+            val colorMode = if (isHdr && appSettings.showHdr)
+                ActivityInfo.COLOR_MODE_HDR
+            else
+                ActivityInfo.COLOR_MODE_DEFAULT
+            activity?.window?.colorMode = colorMode
+        }
 
-    // 系统栏显隐跟随 controlsVisible
-    LaunchedEffect(activity, controlsVisible) {
-        val window = activity?.window ?: return@LaunchedEffect
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        if (controlsVisible) {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.hide(WindowInsetsCompat.Type.systemBars())
+        // 系统栏显隐跟随 controlsVisible
+        LaunchedEffect(activity, controlsVisible) {
+            val window = activity?.window ?: return@LaunchedEffect
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (controlsVisible) {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 

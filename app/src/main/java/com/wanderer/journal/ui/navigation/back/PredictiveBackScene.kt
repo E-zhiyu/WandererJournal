@@ -12,47 +12,36 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.ui.navigation.LocalOutgoingTransition
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
-import com.wanderer.journal.ui.navigation.NavTransitions
 import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_DURATION
+import com.wanderer.journal.ui.navigation.SharedElementTarget
 import com.wanderer.journal.ui.navigation.SharedElementTransition
-import com.wanderer.journal.ui.navigation.declaredSharedElement
-import kotlinx.coroutines.launch
 import kotlin.math.PI
-import kotlin.math.max
 import kotlin.math.sin
 
 /**
@@ -104,270 +93,126 @@ internal fun landingBlend(exitFraction: Float): Float {
 private val RevealCornerShape = RoundedCornerShape(Radius.XLarge)
 
 /**
- * 预测性返回手势的实时状态。
+ * 回退时始终显示真实的上一级。固定场景 key，按 contentKey 保留仍在场景里的页面。
+ * 始终只组合最后两层，手势进度变化无需重新创建场景。
  */
-@Stable
-internal class PredictiveBackSceneState {
-
-    /** 是否正在露出上一层：手势进行中为 true，松手飞出期间仍为 true，出栈复位后为 false */
-    var revealing by mutableStateOf(false)
-
-    /** 缩小进度，0 = 原样，1 = 缩小到 [MIN_SCALE] */
-    var progress by mutableFloatStateOf(0f)
-
-    /** 飞出 / 归位进度，0 = 原位，1 = 已经完全离开（飞到屏外，或缩回格子里） */
-    var exitFraction by mutableFloatStateOf(0f)
-
-    /**
-     * 入栈动画的进度：0 = 刚入栈的界面整个还在右侧屏外，1 = 已经停到位（没有动画在进行）。
-     */
-    var pushFraction by mutableFloatStateOf(1f)
-
-    /** 锚点 Y 在内容高度中的比例（跟随手指） */
-    var pivotYFraction by mutableFloatStateOf(0.5f)
-
-    /** 手势起始边缘，决定锚点与飞出方向 */
-    var swipeEdge by mutableIntStateOf(FALLBACK_EDGE)
-
-    /**
-     * 上一层界面黑色遮罩的不透明度。
-     */
-    var scrimAlpha by mutableFloatStateOf(0f)
-
-    /**
-     * 栈顶这一层退场时是不是「缩小归位」而不是「飞出屏幕」。
-     *
-     * 由场景在每次组合后写入（[PredictiveBackSceneState] 只描述状态，不描述界面），
-     * 返回回调据此决定松手后播哪一种动画。
-     */
-    var sharedHome by mutableStateOf(false)
-
-    /**
-     * 这一次「手势缩小 / 退场」作用在哪一层（它的 `contentKey`）。
-     *
-     * 必须钉在**具体的那一层**上，而不是「栈顶」：出栈之后栈顶立刻换成下一层，
-     * 若按栈顶判断，刚露出来的界面会继承上一次退场的 [progress] / [exitFraction]，
-     * 被缩得很小、甚至挪到屏幕外（黑屏）。
-     */
-    var transformingKey: Any? by mutableStateOf(null)
-
-    /**
-     * 一次性复位，所有写入都落在同一帧。
-     *
-     * **只能在退场的那一层已经离开场景之后调用**：退出动画结束时那一层正停在
-     * 「已经飞出屏幕 / 已经缩回格子」的姿态上，此刻把 [exitFraction] 归零，它会在被移除前
-     * 用原姿态再画一帧——那就是退出动画播完后闪一下原界面的成因。
-     */
-    fun reset() {
-        revealing = false
-        progress = 0f
-        exitFraction = 0f
-        scrimAlpha = 0f
-        pushFraction = 1f
-        transformingKey = null
+internal class PredictiveBackSceneStrategy<T : Any>(
+    private val state: PredictiveBackSceneState,
+    private val pushed: Boolean,
+    private val transition: SharedElementTransition?,
+    private val origin: SharedElementTarget?,
+) : SceneStrategy<T> {
+    override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T> {
+        val entering = pushed && entries.size >= 2
+        return PredictiveBackScene(
+            entries = entries.takeLast(2),
+            state = state,
+            enterKey = if (entering) entries.last().contentKey else null,
+            transition = transition,
+            origin = if (entering) origin else null,
+        )
     }
 }
 
-/**
- * 预测性返回专用场景：把返回栈里的最后两层（上一层 + 当前层）画在**同一个**场景里。
- *
- * @param transforming 这一层场景是不是「正在缩小飞出」的那一层（手势进行中 / 飞出动画中）。
- * @param enterKey 需要播「从右侧滑入」的那个界面的 `contentKey`；其它界面（已经在栈里的）
- *   直接停在原位。只在栈刚变的那一帧有值。
- * @param sharedEnter 本次入栈是共享元素转场：新层不滑入，而是让「窗口」从源矩形长到整屏。
- * @param transition 栈顶这一层的共享元素转场；null = 普通转场。退场时据此缩小归位。
- */
-internal class PredictiveBackScene<T : Any>(
-    override val key: Any,
+internal data class PredictiveBackScene<T : Any>(
     override val entries: List<NavEntry<T>>,
     private val state: PredictiveBackSceneState,
-    private val transforming: Boolean,
     private val enterKey: Any?,
-    private val sharedEnter: Boolean,
     private val transition: SharedElementTransition?,
+    private val origin: SharedElementTarget?,
 ) : Scene<T> {
+    override val key: Any = "predictive-back"
 
     // 禁用 NavDisplay 内建返回处理，各系统版本都由 Host 接管普通页面的返回。
     override val previousEntries: List<NavEntry<T>> = emptyList()
 
     override val content: @Composable () -> Unit = {
-        // 告诉返回回调：这一次退场该缩回落点，还是飞出屏幕。
-        // 放在组合之后（SideEffect）写，读的是「静止状态」下就已经确定的值。
+        // 出栈后等旧层离开组合再复位，避免最后一帧恢复原姿态而闪烁。
         SideEffect {
-            state.sharedHome = transition?.homeTarget() != null
-
-            // 正在退场的那一层已经不在这个场景里了 → 这一次退场结束，可以安全复位。
-            // 复位放在这里（而不是出栈那一刻），是为了让最后一帧动画真的被画出来：
-            // 出栈只是改了返回栈，旧界面要到这一帧重组时才从这个场景里移除，
-            // 提前一帧复位会让它带着「原姿态」再画一帧，也就是退出后闪一下原界面。
-            val leavingKey = state.transformingKey
-            if (state.revealing && leavingKey != null &&
-                entries.none { it.contentKey == leavingKey }
-            ) {
+            if (state.settling && entries.none { it.contentKey == state.transformingKey }) {
                 state.reset()
             }
         }
 
-        CompositionLocalProvider(LocalSharedElementTransition provides transition) {
-            Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
-                entries.forEachIndexed { index, entry ->
-                    // 按 contentKey 固定槽位：栈变化时同一层不会被重建，只会被重新排布
-                    key(entry.contentKey) {
-                        EntryLayer(
-                            entry = entry,
-                            isTop = index == entries.lastIndex,
-                            enterFromRight = entry.contentKey == enterKey,
-                            state = state,
-                            sharedEnter = sharedEnter,
-                            transition = if (index == entries.lastIndex) transition else null,
-                        )
-                    }
+        // 两层直接在 graphicsLayer 读取同一份进度，无需为每层再启动收集协程。
+        val enter = remember(enterKey) { Animatable(if (enterKey == null) 1f else 0f) }
+        var entering by remember(enter) { mutableStateOf(enterKey != null) }
+        val revealing = state.revealing
+        if (entering) {
+            LaunchedEffect(enter, revealing) {
+                if (revealing) {
+                    // 入场期间立即返回，交还图层变换给手势，避免两段位移叠加。
+                    enter.snapTo(1f)
+                } else {
+                    enter.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            if (origin != null) SHARED_ELEMENT_DURATION else PUSH_DURATION,
+                            easing = FastOutSlowInEasing,
+                        ),
+                    )
+                }
+                entering = false
+            }
+        }
+
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            entries.forEachIndexed { index, entry ->
+                key(entry.contentKey) {
+                    val isTop = index == entries.lastIndex
+                    EntryLayer(
+                        entry = entry,
+                        isTop = isTop,
+                        entering = entering && !revealing,
+                        revealing = revealing,
+                        enterProgress = { enter.value },
+                        state = state,
+                        transition = transition,
+                        origin = origin,
+                    )
                 }
             }
         }
     }
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other == null || this::class != other::class) return false
-
-        other as PredictiveBackScene<*>
-
-        return key == other.key &&
-                entries == other.entries &&
-                transforming == other.transforming &&
-                enterKey == other.enterKey &&
-                sharedEnter == other.sharedEnter &&
-                transition === other.transition
-    }
-
-    override fun hashCode(): Int {
-        var result = key.hashCode()
-        result = result * 31 + entries.hashCode()
-        result = result * 31 + transforming.hashCode()
-        result = result * 31 + enterKey.hashCode()
-        result = result * 31 + sharedEnter.hashCode()
-        result = result * 31 + System.identityHashCode(transition)
-        return result
-    }
-
-    override fun toString(): String =
-        "PredictiveBackScene(entries=${entries.map { it.contentKey }}, " +
-                "transforming=$transforming, enterKey=$enterKey, sharedEnter=$sharedEnter)"
 }
 
-/**
- * 场景里的一层。
- *
- * 谁参与手势变换（缩小 / 位移 / 圆角）由 [PredictiveBackSceneState.transformingKey] 决定——
- * 不是「栈顶」：退场动画播完出栈时栈顶会立刻换成下一层，而正在离场的那一层还要再画一帧。
- * 下层原样铺满、必要时压一层遮罩。
- * 所有会随手指变化的值都在绘制阶段读 [PredictiveBackSceneState]，手指移动只重绘、不重组。
- */
+/** 静止时保留布局和滚动位置，暂停隐藏页面的生命周期感知收集。 */
+internal fun layerLifecycle(isTop: Boolean, visible: Boolean): Lifecycle.State = when {
+    isTop -> Lifecycle.State.RESUMED
+    visible -> Lifecycle.State.STARTED
+    else -> Lifecycle.State.CREATED
+}
+
 @Composable
 private fun <T : Any> EntryLayer(
     entry: NavEntry<T>,
     isTop: Boolean,
-    enterFromRight: Boolean,
+    entering: Boolean,
+    revealing: Boolean,
+    enterProgress: () -> Float,
     state: PredictiveBackSceneState,
-    sharedEnter: Boolean,
     transition: SharedElementTransition?,
+    origin: SharedElementTarget?,
 ) {
-    // 入栈进度：0 = 起点（普通转场时整个在右侧屏外，共享元素转场时正好落在源矩形上），
-    // 1 = 停到位。只有「刚入栈的那一层」会从 0 开始播；其余层一进来就是 1。
-    // 用 remember 记住：栈之后再有变化（手势、再入栈）也不会重置它。
-    val enter = remember { Animatable(if (enterFromRight) 0f else 1f) }
-
-    // 入栈转场是否仍在播放：结束时置为 false，界面可据此在动画结束后再渲染重内容
-    var entering by remember { mutableStateOf(enterFromRight) }
-    LaunchedEffect(enter) {
-        if (!enterFromRight) return@LaunchedEffect
-        try {
-            // 先落地再把每一帧上报：否则动画第一帧可能读到旧的 1，
-            // 下层会晚一帧才开始画 / 才开始左移。
-            state.pushFraction = 0f
-            launch { snapshotFlow { enter.value }.collect { state.pushFraction = it } }
-            enter.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    // 共享元素转场：这一层不是滑进来，而是「长」出来，时长要和窗口动画一致
-                    if (sharedEnter) SHARED_ELEMENT_DURATION else PUSH_DURATION,
-                    easing = FastOutSlowInEasing,
-                ),
-            )
-        } finally {
-            // 动画走完，或者动画还没走完这一层就被出栈（协程被取消），
-            // 都要把进度收回到 1，否则场景会一直以为「还有界面在滑入」。
-            state.pushFraction = 1f
-            entering = false
-        }
-    }
-
-    // 这一层在窗口里的位置：落点是根坐标，换算成这一层的局部坐标要减掉它
+    val visible = isTop || entering || revealing
+    val owner = rememberLifecycleOwner(maxLifecycle = layerLifecycle(isTop, visible))
     var layerOrigin by remember { mutableStateOf(Offset.Zero) }
-
-    val density = LocalDensity.current
-    val revealRadiusPx = with(density) { Radius.XLarge.toPx() }
-    val homeRadiusPx = with(density) { Radius.Small.toPx() }
-
-    /**
-     * 这一帧的共享元素几何；null = 这一帧不做共享元素变换（走普通转场）。
-     *
-     * 只在绘制阶段调用：里面读的都是快照状态（窗口进度、落点），
-     * 手指移动 / 列表滚动只会重绘，不会重组。
-     */
-    val geometryOf: (Size) -> LayerGeometry? = { viewport ->
-        // 入场：这一层正从源矩形长到整屏；退场：这一层正是要被收回的那一层。
-        // 两者都不按「栈顶」判断，出栈那一刻栈顶就换人了。
-        val entering = sharedEnter && enter.value < 1f
-        val leaving = state.revealing && entry.contentKey == state.transformingKey
-        if (transition == null || !(entering || leaving)) {
-            null
-        } else {
-            // 「还在入场」用起点，否则用落点：后者会在翻页时被目标界面改成新的元素
-            val target = if (entering) transition.originTarget() else transition.homeTarget()
-            if (target == null) {
-                null
-            } else {
-                // 手势阶段保持原来的「锚点 + 线性缩小」，松手后才混合到落点
-                val pose = if (entering) null else {
-                    gesturePose(viewport, state.progress, state.swipeEdge, state.pivotYFraction)
-                }
-                val exit = landingBlend(state.exitFraction)
-                val radius = when {
-                    // 从格子里长出来：圆角由大收到格子的小圆角，像一张卡片被举起来摊开。
-                    // 中间最圆、两头最尖（全屏时必须是直角，否则会裁掉屏幕四角）。
-                    entering -> {
-                        val toCell = 1f - enter.value
-                        revealRadiusPx * sin(PI.toFloat() * toCell) + homeRadiusPx * toCell
-                    }
-                    // 静止时必须是直角
-                    state.progress <= 0f && exit <= 0f -> 0f
-                    // 手势阶段是 [RevealCornerShape] 的大圆角，归位时收到格子的小圆角
-                    else -> revealRadiusPx + (homeRadiusPx - revealRadiusPx) * exit
-                }
-                layerGeometry(
-                    viewport = viewport,
-                    cell = target.bounds.translate(-layerOrigin.x, -layerOrigin.y),
-                    aspect = target.aspect,
-                    fromScale = pose?.scale ?: 1f,
-                    fromCenter = pose?.center
-                        ?: Offset(viewport.width / 2f, viewport.height / 2f),
-                    // 入场：enter 0 → 1 就是「从格子长到整屏」，归位进度正好相反
-                    t = if (entering) 1f - enter.value else landingBlend(state.exitFraction),
-                    radius = radius,
-                )
-            }
-        }
-    }
+    val geometry = remember { SharedLayerGeometry() }
+    val contentKey = entry.contentKey
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { layerOrigin = it.positionInRoot() }
+            .then(
+                if (isTop && transition != null) {
+                    Modifier.onGloballyPositioned { layerOrigin = it.positionInRoot() }
+                } else Modifier
+            )
+            .drawWithContent {
+                // 在绘制阶段直接响应首个手势事件，不必等生命周期调整完成。
+                if (isTop || entering || state.revealing) drawContent()
+            }
             .graphicsLayer {
-                // 每一帧都从「不变换」起算：graphicsLayer 的属性会跨帧保留，
-                // 少写一个就会沿用上一帧的值（例如退场结束后残留的缩小比例）。
                 transformOrigin = TransformOrigin.Center
                 scaleX = 1f
                 scaleY = 1f
@@ -376,277 +221,76 @@ private fun <T : Any> EntryLayer(
                 clip = false
                 shape = RectangleShape
 
-                // 普通入栈：整层从右侧滑入。共享元素转场不滑——展开交给窗口几何
-                val slideIn = if (sharedEnter) 0f else (1f - enter.value) * size.width
+                // 判定离场层始终用手势开始时的 key，避免新栈顶继承上一层的退出进度。
+                val leaving = state.transformingKey == contentKey
+                // 共享元素展开时，底层不让位，也不订阅每帧入场进度。
+                if (!leaving && !isTop && origin != null) return@graphicsLayer
+                val push = if (entering && !state.revealing) enterProgress() else 1f
+                val target = when {
+                    leaving -> state.exitTarget
+                    isTop && push < 1f -> origin
+                    else -> null
+                }
+                if (!leaving && target == null) {
+                    // 包括起点无效的共享元素：新页滑入，原页同步向左让出 1/3 屏。
+                    if (push < 1f) {
+                        translationX = if (isTop) (1f - push) * size.width
+                        else -push * size.width * PUSH_OUT_SCREEN_FRACTION
+                    }
+                    return@graphicsLayer
+                }
+                val progress = if (leaving) state.progress else 0f
+                val scale = 1f - progress * (1f - MIN_SCALE)
+                val leftEdge = state.swipeEdge == BackEventCompat.EDGE_LEFT
+                val pivotX = if (leftEdge) 1f else 0f
 
-                // 这一次「缩小 / 飞出」作用在这一层吗？
-                // 认的是 contentKey，不是「栈顶」：退场动画播完出栈后，栈顶立刻换成下一层，
-                // 按栈顶判断会让新露出来的界面接着读 exitFraction / progress，
-                // 被一起挪到屏幕外（黑屏）。同理，正在离场的那一层也不会因为「不再是栈顶」
-                // 而提前恢复原姿态——那正是退出后闪一帧原界面的原因。
-                val leaving = state.revealing && entry.contentKey == state.transformingKey
-
-                val geometry = geometryOf(size)
-                if (geometry != null) {
-                    // 以左上角为原点缩放，位置才好直接算：p' = 位移 + 缩放 * p
+                if (target != null) {
+                    val t = if (leaving) state.exitFraction else 1f - push
+                    geometry.update(size, layerOrigin, target, scale, pivotX, state.pivotYFraction, t)
+                    val reveal = Radius.XLarge.toPx()
+                    val home = Radius.Small.toPx()
+                    val radius = when {
+                        !leaving -> reveal * sin(PI.toFloat() * t) + home * t
+                        progress == 0f && t == 0f -> 0f
+                        else -> reveal * scale * (1f - t) + home * t
+                    }
                     transformOrigin = TransformOrigin(0f, 0f)
                     scaleX = geometry.scale
                     scaleY = geometry.scale
                     translationX = geometry.translationX
                     translationY = geometry.translationY
-                    clip = false
-                    return@graphicsLayer
-                }
-
-                if (!leaving) {
-                    // 入栈时旧界面跟着向左让出 1/3 屏宽，和新界面的右滑入配成一对。
-                    // 只在入栈动画进行中生效：动画一结束它就被完全盖住了，让位看不见；
-                    // 但必须归位——否则手势开始时它重新露出来，右边会缺掉 1/3。
-                    // 共享元素转场时不让出：那一层要原地待着，当展开的底。
-                    val pushOut =
-                        if (!isTop && !sharedEnter && state.pushFraction < 1f) {
-                            -state.pushFraction * size.width * PUSH_OUT_SCREEN_FRACTION
-                        } else {
-                            0f
-                        }
-                    translationX = slideIn + pushOut
-                    return@graphicsLayer
-                }
-
-                val progress = state.progress
-                val scale = 1f - progress * (1f - MIN_SCALE)
-                scaleX = scale
-                scaleY = scale
-                translationX = slideIn + if (state.swipeEdge == BackEventCompat.EDGE_LEFT) {
-                    state.exitFraction * size.width
+                    clip = true
+                    shape = SharedWindow(
+                        geometry.windowWidth,
+                        geometry.windowHeight,
+                        radius / geometry.scale,
+                    )
                 } else {
-                    -state.exitFraction * size.width
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = state.exitFraction * (if (leftEdge) size.width else -size.width)
+                    transformOrigin = TransformOrigin(pivotX, state.pivotYFraction)
+                    clip = progress > 0f
+                    if (clip) shape = RevealCornerShape
                 }
-                // 锚点：手势起始的对侧边缘 + 手指所在的 Y
-                transformOrigin = TransformOrigin(
-                    if (state.swipeEdge == BackEventCompat.EDGE_LEFT) 1f else 0f,
-                    state.pivotYFraction,
-                )
-                // 圆角只在开始返回后出现：静止时仍是直角（不会裁掉屏幕四角），
-                // 缩小后才是 [RevealCornerShape]，并且和界面一起缩放
-                clip = progress > 0f
-                shape = if (progress > 0f) RevealCornerShape else RectangleShape
             }
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (transition != null) {
-                        // 共享元素的「窗户」：画面本身铺满整层，只把可见范围裁成
-                        // 「整屏 ↔ 落点矩形」之间的那个窗口，随整层一起被缩放。
-                        // 入场时窗口从格子长到整屏，退场时收回去——两个方向共用一套几何。
-                        Modifier.drawWithContent {
-                            val geometry = geometryOf(size)
-                            if (geometry == null) {
-                                drawContent()
-                            } else {
-                                val halfWidth = geometry.windowWidth / 2f
-                                val halfHeight = geometry.windowHeight / 2f
-                                val localRadius = geometry.cornerRadius / geometry.scale
-                                val window = Rect(
-                                    left = size.width / 2f - halfWidth,
-                                    top = size.height / 2f - halfHeight,
-                                    right = size.width / 2f + halfWidth,
-                                    bottom = size.height / 2f + halfHeight,
-                                )
-                                val path = Path().apply {
-                                    addRoundRect(RoundRect(window, CornerRadius(localRadius)))
-                                }
-                                clipPath(path) { this@drawWithContent.drawContent() }
-                            }
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
+        // 让导航条目自己的生命周期继续受父级约束，不替换对话框使用的返回分发器。
+        CompositionLocalProvider(
+            LocalLifecycleOwner provides owner,
+            LocalIsTopNavScreen provides isTop,
+            LocalScreenEntering provides (isTop && entering),
+            LocalSharedElementTransition provides (if (isTop) transition else null),
+            LocalOutgoingTransition provides (if (!isTop) transition else null),
         ) {
-            // 标记这一层是否在栈顶，供界面里的 [NavBackHandler] 决定自己是否生效。
-            // 注意不能在这里遮蔽返回分发器的 CompositionLocal：ModalBottomSheet / Dialog
-            // 会继承父组合的 LocalNavigationEventDispatcherOwner 等，遮蔽后对话框内部
-            // 注册的返回回调会挂到 Activity 分发器上，收不到对话框窗口的返回手势
-            //（表现为弹窗无法用返回手势 / 预测性返回取消）。
-            CompositionLocalProvider(
-                LocalIsTopNavScreen provides isTop,
-                LocalScreenEntering provides entering,
-            ) {
-                entry.Content()
-            }
+            entry.Content()
         }
 
-        // 遮罩：盖在「正在被露出来的那一层」上面（也就是正在缩小离场的那一层的下面）。
-        // 结构上一直存在，只有需要的时候才真的画，避免栈变化时增删节点。
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    // 正在离场的那一层自己不需要压暗，压的是它下面的人
-                    if (state.revealing && entry.contentKey == state.transformingKey) {
-                        return@drawBehind
-                    }
-                    // 归位时上面那层不再是「飞走」，而是自己缩回格子里：
-                    // 遮罩跟着退干净，格子从暗到亮，落地时正好是列表本来的亮度
-                    // （退场动画的驱动方在 [PredictiveBackHost] 里同步写好 scrimAlpha）。
-                    drawScrim(state.scrimAlpha)
-                }
-        )
-    }
-}
-
-/** 画上一层界面的压暗遮罩。alpha 为 0 时直接跳过，不产生绘制指令。 */
-private fun DrawScope.drawScrim(alpha: Float) {
-    if (alpha <= 0f) return
-    drawRect(color = Color.Black, alpha = alpha.coerceIn(0f, 1f))
-}
-
-/** 手势姿态：整层缩到 [scale]，并且层中心停在 [center]（根坐标）。 */
-private class GesturePose(val scale: Float, val center: Offset)
-
-/**
- * 算出「缩小 + 锚点跟随手指」的姿态。
- *
- * 锚点是手势起手的**对侧边缘 + 手指所在 Y**：缩放原点放在那里，界面就朝那个角收。
- */
-private fun gesturePose(
-    viewport: Size,
-    progress: Float,
-    edge: Int,
-    pivotYFraction: Float,
-): GesturePose {
-    val scale = 1f - progress.coerceIn(0f, 1f) * (1f - MIN_SCALE)
-    // 原点不动，层中心就会朝原点收：center = origin + (viewportCenter - origin) * scale
-    val originX = if (edge == BackEventCompat.EDGE_LEFT) viewport.width else 0f
-    val originY = viewport.height * pivotYFraction
-    return GesturePose(
-        scale = scale,
-        center = Offset(
-            x = originX + (viewport.width / 2f - originX) * scale,
-            y = originY + (viewport.height / 2f - originY) * scale,
-        ),
-    )
-}
-
-/**
- * 一帧「窗口 + 缩放」的几何。都是这一层的局部坐标（这一层铺满全屏、左上角为原点）。
- */
-private class LayerGeometry(
-    /** 整页的缩放比例 */
-    val scale: Float,
-    /** 缩放原点在左上角时的平移量 */
-    val translationX: Float,
-    val translationY: Float,
-    /** 可见窗口的尺寸（局部坐标，未缩放） */
-    val windowWidth: Float,
-    val windowHeight: Float,
-    /** 窗口圆角（世界坐标，绘制时要除以 [scale] 换成局部单位） */
-    val cornerRadius: Float,
-)
-
-/**
- * 把「整屏」和「落点矩形」按 [t] 混合成一帧几何。
- *
- * 做法：整页**统一比例**缩小（不改变宽高比，画面不会被压扁），同时把一个可见窗口
- * 从起点尺寸收到目标格子；窗口和内容都以「起点中心 → 格子中心」这条线移动，
- * 所以窗口在局部坐标里始终居中，裁起来只是一个居中的矩形。
- *
- * @param fromScale / [fromCenter] 起点姿态：静止时是 1 / 整屏中心（入场）；
- *   手势松手时是当时的缩放与锚点（保证动画从手指离开的那一帧接着走，不跳）。
- * @param t 0 = 起点姿态，1 = 完全落到格子上。
- */
-private fun layerGeometry(
-    viewport: Size,
-    cell: Rect,
-    aspect: Float,
-    fromScale: Float,
-    fromCenter: Offset,
-    t: Float,
-    radius: Float,
-): LayerGeometry {
-    val blend = t.coerceIn(0f, 1f)
-    val scale = (fromScale + (homeScale(viewport, cell, aspect) - fromScale) * blend)
-        .coerceAtLeast(1e-3f)
-    val centerX = fromCenter.x + (cell.center.x - fromCenter.x) * blend
-    val centerY = fromCenter.y + (cell.center.y - fromCenter.y) * blend
-    val windowWidth = viewport.width * fromScale + (cell.width - viewport.width * fromScale) * blend
-    val windowHeight = viewport.height * fromScale + (cell.height - viewport.height * fromScale) * blend
-    return LayerGeometry(
-        scale = scale,
-        translationX = centerX - scale * viewport.width / 2f,
-        translationY = centerY - scale * viewport.height / 2f,
-        windowWidth = windowWidth / scale,
-        windowHeight = windowHeight / scale,
-        cornerRadius = radius,
-    )
-}
-
-/**
- * 落点处整页要缩到多小：让图片**刚好铺满**那一格。
- *
- * 铺满（而不是完整放进去）是为了和列表里缩略图的 `ContentScale.Crop` 对齐——
- * 最后一帧和缩略图重合，出栈时才不会跳一下。所以要按图片比例算：
- * 先把图片按 `Fit` 摆到整页上，再看它要放大多少倍才能盖住那一格。
- *
- * @param aspect 图片宽高比；<= 0 表示还不知道，退化成「宽度对齐」。
- */
-private fun homeScale(viewport: Size, cell: Rect, aspect: Float): Float {
-    if (viewport.width <= 0f || viewport.height <= 0f) return 1f
-    if (cell.width <= 0f || cell.height <= 0f) return 1f
-    if (aspect <= 0f) return (cell.width / viewport.width).coerceIn(0.02f, 1f)
-    // 图片按 Fit 铺在整页上时占的尺寸
-    val fitWidth = if (aspect > viewport.width / viewport.height) {
-        viewport.width
-    } else {
-        viewport.height * aspect
-    }
-    val fitHeight = fitWidth / aspect
-    return max(cell.width / fitWidth, cell.height / fitHeight).coerceIn(0.02f, 1f)
-}
-
-/**
- * 生成 [PredictiveBackScene] 的策略。
- *
- * 只要返回栈里还有上一层，就把最后两层一起交给场景；场景的 key 是常量，
- * 所以这不会引起任何重建（详见 [PredictiveBackScene] 的说明）。
- *
- * @param pushed 读取「本次栈变化是不是入栈」（由 [PredictiveBackHost] 按栈深度变化判断）。
- *   用函数读取而不是构造参数，是因为策略实例在手势开始时才换新的，
- *   而入栈信息每帧都可能变，直接传值会读到上一帧的旧值。
- */
-internal class PredictiveBackSceneStrategy<T : Any>(
-    private val state: PredictiveBackSceneState,
-    private val pushed: () -> Boolean,
-) : SceneStrategy<T> {
-
-    override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T> {
-        val top = entries.lastOrNull()
-        val pushedNow = entries.size >= 2 && pushed()
-        // 转场按「次」声明（点这一格和点那一格落点不同），所以优先取栈深登记，
-        // 没有再退回界面自己静态声明的（[NavTransitionKeys.SHARED_ELEMENT]）。
-        val transition = if (entries.size >= 2) {
-            NavTransitions.at(entries.size) ?: top?.declaredSharedElement()
-        } else {
-            null
+        if (!isTop) {
+            Box(Modifier.fillMaxSize().drawBehind {
+                val alpha = state.scrimAlpha
+                if (alpha > 0f) drawRect(Color.Black, alpha = alpha.coerceIn(0f, 1f))
+            })
         }
-        return PredictiveBackScene(
-            key = SCENE_KEY,
-            entries = if (entries.size >= 2) entries.takeLast(2) else entries.takeLast(1),
-            state = state,
-            transforming = state.revealing,
-            enterKey = if (pushedNow) top?.contentKey else null,
-            // 只有「刚入栈的那一层」才播入场；栈底那层没有上一层，谈不上转场
-            sharedEnter = pushedNow && transition != null,
-            transition = transition,
-        )
     }
 }
-
-/**
- * 场景 key。故意是常量：`NavDisplay` 的 `AnimatedContent` 用它区分场景槽位，
- * 固定下来才能让各层界面的组合与显示列表在栈变化时被复用而不是重建。
- */
-private const val SCENE_KEY = "predictive-back"

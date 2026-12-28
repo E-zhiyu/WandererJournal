@@ -7,12 +7,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import com.wanderer.journal.ui.navigation.AppNavigator
 import com.wanderer.journal.ui.navigation.SHARED_ELEMENT_DURATION
+import com.wanderer.journal.ui.navigation.SharedElementTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -52,20 +50,24 @@ internal class PredictiveBackCallback(
     private var displayedTop = navigator.top
     private var gestureNav = true
     private var gestureTop: AppNavigator.Top? = null
-    private var rollbackJob: Job? = null
-    private var exitJob: Job? = null
-    private val exiting get() = exitJob?.isActive == true
+    private var motion: Job? = null
+    private var transition: SharedElementTransition? = displayedTop.transition
 
-    var popWithoutAnimation by mutableStateOf(false)
-        private set
+    val popWithoutAnimation get() = state.settling
 
-    fun update(top: AppNavigator.Top, topContentKey: Any, gestureNavigation: Boolean) {
-        if (displayedTop !== top && !popWithoutAnimation) {
-            // 外部导航抢先改变了栈。保留旧手势的目标，丢弃随后到达的完成事件。
-            rollbackJob?.cancel()
-            exitJob?.cancel()
-            if (state.revealing) state.reset()
+    fun update(
+        top: AppNavigator.Top,
+        topContentKey: Any,
+        gestureNavigation: Boolean,
+        sharedTransition: SharedElementTransition? = top.transition,
+    ) {
+        if (displayedTop !== top && (!state.settling || top.pushed)) {
+            // 正常出栈要等场景移除旧层。若收尾期间又入栈（甚至是同一路由），
+            // 新页面不能继承旧层的变换。保留旧手势的目标，丢弃迟到的完成事件。
+            motion?.cancel()
+            state.reset()
         }
+        transition = sharedTransition
         displayedTop = top
         contentKey = topContentKey
         gestureNav = gestureNavigation
@@ -75,29 +77,30 @@ internal class PredictiveBackCallback(
 
     override fun handleOnBackStarted(backEvent: BackEventCompat) {
         gestureTop = displayedTop
-        if (exiting || !displayedTop.canHandleBack || displayedTop !== navigator.top) return
-        begin()
+        if (state.committed || !displayedTop.canHandleBack || displayedTop !== navigator.top) return
+        motion?.cancel()
+        state.begin(contentKey)
         updateGesture(backEvent)
     }
 
     override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-        if (exiting || gestureTop !== navigator.top || !state.revealing) return
+        if (state.phase != BackPhase.Dragging || gestureTop !== navigator.top) return
         updateGesture(backEvent)
     }
 
     override fun handleOnBackCancelled() {
         val target = gestureTop
         gestureTop = null
-        if (exiting || target !== navigator.top || !state.revealing) return
+        if (state.phase != BackPhase.Dragging || target !== navigator.top) return
+        state.cancel()
         val from = state.progress
-        rollbackJob = scope.launch {
+        motion = scope.launch {
             animate(
                 initialValue = from,
                 targetValue = 0f,
                 animationSpec = tween(CANCEL_DURATION, easing = FastOutSlowInEasing),
             ) { value, _ ->
-                state.progress = value
-                state.scrimAlpha = scrimAt(value)
+                state.rollback(value)
             }
             // 被新手势取消时不会执行到这里，不能在 finally 中清掉新手势。
             state.reset()
@@ -109,7 +112,7 @@ internal class PredictiveBackCallback(
         gestureTop = null
         if (!displayedTop.canHandleBack) return
         // 上一次退出收尾期间起手的手势没有开始变换，不能在收尾后误退下一层。
-        if (target != null && !state.revealing) return
+        if (target != null && state.phase != BackPhase.Dragging) return
         exit(
             target = target ?: displayedTop,
             fromGesture = target != null && state.progress > 0f,
@@ -122,87 +125,54 @@ internal class PredictiveBackCallback(
         exit(target, fromGesture = false, explicitExit = true)
     }
 
-    private fun begin() {
-        rollbackJob?.cancel()
-        state.transformingKey = contentKey
-        state.revealing = true
-        state.swipeEdge = FALLBACK_EDGE
-        state.pivotYFraction = 0.5f
-        state.progress = 0f
-        state.exitFraction = 0f
-        state.scrimAlpha = scrimAt(0f)
-    }
-
     private fun updateGesture(event: BackEventCompat) {
-        state.swipeEdge = if (gestureNav && event.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+        val edge = if (gestureNav && event.swipeEdge == BackEventCompat.EDGE_RIGHT) {
             BackEventCompat.EDGE_RIGHT
         } else {
             FALLBACK_EDGE
         }
         val height = windowHeight()
-        if (height > 0 && event.touchY > 0f) {
-            state.pivotYFraction = (event.touchY / height).coerceIn(0f, 1f)
-        }
-        state.progress = event.progress
-        state.scrimAlpha = scrimAt(event.progress)
+        val pivot = if (height > 0 && event.touchY > 0f) event.touchY / height else state.pivotYFraction
+        state.drag(event.progress, edge, pivot)
     }
 
     private fun exit(target: AppNavigator.Top, fromGesture: Boolean, explicitExit: Boolean) {
-        if (exiting || target.depth <= 1 || target !== displayedTop || target !== navigator.top) return
-        if (!fromGesture) begin()
-        exitJob = scope.launch {
-            playExit(
-                startedFromRest = !fromGesture,
-                scrimFrom = state.scrimAlpha,
-                shrinkHome = state.sharedHome,
-            )
-            // 在实际写栈时再次校验，覆盖栈已经变化、Compose 还没重组的窗口。
-            if (navigator.pop(target, explicitExit)) {
-                popWithoutAnimation = true
-                try {
-                    var waited = 0
-                    while (state.revealing && waited < MAX_SETTLE_FRAMES) {
-                        withFrameNanos { }
-                        waited++
-                    }
-                } finally {
-                    popWithoutAnimation = false
-                }
-            }
-            if (state.revealing) state.reset()
-        }
-    }
+        if (state.committed || target.depth <= 1 || target !== displayedTop || target !== navigator.top) return
+        motion?.cancel()
 
-    private suspend fun playExit(
-        startedFromRest: Boolean,
-        scrimFrom: Float,
-        shrinkHome: Boolean,
-    ) {
-        if (shrinkHome) {
-            // 从松手时的姿态继续归位，场景负责插值，不能再改 progress。
+        // 翻页或列表重建可能改变落点。到提交时才解析，随后整段动画只使用这个快照。
+        val targetRect = transition?.homeTarget()
+        state.commit(contentKey, fromGesture, targetRect)
+        val scrimFrom = state.scrimAlpha
+        val duration = when {
+            targetRect == null -> EXIT_DURATION
+            fromGesture -> SHRINK_DURATION
+            else -> SHARED_ELEMENT_DURATION
+        }
+        motion = scope.launch {
             animate(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = tween(
-                    if (startedFromRest) SHARED_ELEMENT_DURATION else SHRINK_DURATION,
-                    easing = LinearEasing,
+                    duration,
+                    easing = if (targetRect == null) FastOutLinearInEasing else LinearEasing,
                 ),
             ) { value, _ ->
-                state.exitFraction = value
-                // 遮罩同步退干净：格子从暗到亮，落地时正好是列表本来的亮度
-                state.scrimAlpha = scrimFrom * (1f - landingBlend(value))
+                state.exitFrame(value, startedFromRest = !fromGesture, scrimFrom = scrimFrom)
             }
-        } else {
-            animate(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = tween(EXIT_DURATION, easing = FastOutLinearInEasing),
-            ) { value, _ ->
-                state.exitFraction = value
-                state.scrimAlpha = scrimFrom * (1f - value)
-                // 没有手势进度时补上缩放，动作与手势松手一致
-                if (startedFromRest) state.progress = value
+
+            // 在实际写栈时再次校验，覆盖栈已经变化、Compose 还没重组的窗口。
+            if (!navigator.pop(target, explicitExit)) {
+                state.reset()
+                return@launch
             }
+            state.settle()
+            // 通常由场景移除旧页面时复位。只有未收到信号才在超时后兜底。
+            repeat(MAX_SETTLE_FRAMES) {
+                withFrameNanos { }
+                if (!state.settling) return@launch
+            }
+            state.reset()
         }
     }
 }

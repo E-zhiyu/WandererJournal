@@ -6,11 +6,9 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,9 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.SceneStrategy
 import com.wanderer.journal.ui.navigation.AppNavigator
-import com.wanderer.journal.ui.navigation.NavTransitions
+import com.wanderer.journal.ui.navigation.declaredSharedElement
 
 /**
  * 「让当前界面像返回一样离开」的入口：播完整的退出动画（缩放 → 向对侧飞出 → 遮罩淡出），
@@ -55,7 +54,7 @@ val LocalAnimatedExit = compositionLocalOf { {} }
 @Composable
 internal fun <T : Any> PredictiveBackHost(
     navigator: AppNavigator,
-    topContentKey: Any,
+    topEntry: NavEntry<T>,
     content: @Composable (sceneStrategy: SceneStrategy<T>, popWithoutAnimation: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -72,11 +71,11 @@ internal fun <T : Any> PredictiveBackHost(
     }
 
     val top = navigator.top
-    val screenCount = top.depth
+    val transition = top.transition ?: topEntry.declaredSharedElement()
     val currentWindow by rememberUpdatedState(windowInfo)
-    val state = remember { PredictiveBackSceneState() }
+    val state = remember(navigator) { PredictiveBackSceneState() }
     val callback = remember(navigator, scope) {
-        PredictiveBackCallback(navigator, state, scope, topContentKey) {
+        PredictiveBackCallback(navigator, state, scope, topEntry.contentKey) {
             currentWindow.containerSize.height
         }
     }
@@ -89,38 +88,22 @@ internal fun <T : Any> PredictiveBackHost(
             onDispose { callback.remove() }
         }
     }
-    SideEffect { callback.update(top, topContentKey, gestureNav) }
+    SideEffect { callback.update(top, topEntry.contentKey, gestureNav, transition) }
 
-    /**
-     * 本次栈变化是不是「入栈」。
-     */
-    var lastScreenCount by remember { mutableIntStateOf(screenCount) }
-    val pushed = screenCount > lastScreenCount
-    SideEffect { lastScreenCount = screenCount }
-    val currentPushed = rememberUpdatedState(pushed)
-
-    /**
-     * 交给 `NavDisplay` 的场景策略。
-     *
-     * key 里带上 [PredictiveBackSceneState.revealing]：手势一开始就换一个新实例，
-     * `NavDisplay` 内部 `rememberSceneState` 的 `remember` 因此重算场景
-     * （详见 [PredictiveBackSceneStrategy] 的注释）。
-     */
-    val sceneStrategy: SceneStrategy<T> =
-        remember(state, state.revealing) {
-            PredictiveBackSceneStrategy(state) { currentPushed.value }
-        }
+    // 只有栈顶更换才需要重新计算场景。手势、回弹和退出全部由原场景的图层读取。
+    val sceneStrategy = remember(state, top, transition) {
+        PredictiveBackSceneStrategy<T>(
+            state = state,
+            pushed = top.pushed,
+            transition = transition,
+            origin = if (top.pushed) transition?.originTarget() else null,
+        )
+    }
 
     // 把主动退出绑定到这次栈顶，防止延迟到达的验证回调关闭别的页面。
     val exitAnimated: () -> Unit = remember(callback, top) { { callback.requestExit(top) } }
     CompositionLocalProvider(LocalAnimatedExit provides exitAnimated) {
         content(sceneStrategy, callback.popWithoutAnimation)
-    }
-
-    // 栈变浅之后，把已经离开的层登记的转场丢掉，免得下次入栈到同一个深度时
-    // 又读到上一次的落点。
-    LaunchedEffect(screenCount) {
-        NavTransitions.trimTo(screenCount)
     }
 }
 

@@ -3,11 +3,11 @@ package com.wanderer.journal.ui.pages.paragraph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import com.wanderer.journal.ui.navigation.BindSharedElementSource
 import com.wanderer.journal.ui.navigation.SharedElementTarget
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import kotlin.math.min
@@ -35,11 +35,12 @@ internal const val PARAGRAPH_MEDIA_COLUMNS = 3
 @Stable
 class ParagraphMediaGeometry internal constructor() {
 
+    // 只在点击和确认返回时取值，布局和图片解码写入时无需通知 Compose 重绘。
     /** 当前在屏的格子：uri → 矩形（根坐标）。格子被回收时移出，避免留下过期的位置 */
-    private val onScreen = mutableStateMapOf<String, Rect>()
+    private val onScreen = HashMap<String, Rect>()
 
     /** 缩略图宽高比：uri → 宽 ÷ 高。不随格子回收而清除——落点要用它算缩放 */
-    private val aspects = mutableStateMapOf<String, Float>()
+    private val aspects = HashMap<String, Float>()
 
     /**
      * 同一个段落里的媒体：uri → 该段落按顺序排列的 uri 列表（共用同一个列表实例）。
@@ -63,7 +64,12 @@ class ParagraphMediaGeometry internal constructor() {
 
     /** 段落离开组合：撤销登记（只撤销仍然指向这份列表的项） */
     fun unregister(uris: List<String>) {
-        uris.forEach { uri -> if (groups[uri] == uris) groups.remove(uri) }
+        uris.forEach { uri ->
+            if (groups[uri] === uris) {
+                groups.remove(uri)
+                forget(uri)
+            }
+        }
     }
 
     /** 登记一个在屏格子的位置与内容比例 */
@@ -130,6 +136,7 @@ fun rememberParagraphMediaGeometry(spacing: Dp): ParagraphMediaGeometry {
     val geometry = remember { ParagraphMediaGeometry() }
     // 布局读的是同一份数据，用 SideEffect 在组合之后同步，避免在组合期间写状态
     SideEffect { geometry.setSpacing(spacingPx) }
+    BindSharedElementSource { geometry.targetOf(it.toString()) }
     return geometry
 }
 
@@ -140,9 +147,4 @@ fun rememberParagraphMediaGeometry(spacing: Dp): ParagraphMediaGeometry {
  * 所以全屏页翻到第 3 张时，退场会缩回第 3 张那一格。
  */
 fun ParagraphMediaGeometry.sharedElementFrom(uri: String): SharedElementTransition =
-    SharedElementTransition(
-        key = uri,
-        origin = { targetOf(uri) },
-        // element = 目标界面当前展示的媒体；翻页后会变
-        home = { element -> targetOf(element.toString()) },
-    )
+    SharedElementTransition.fromSource(uri, targetOf(uri))

@@ -67,8 +67,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -91,6 +89,7 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.pages.media.MediaGridGeometry
 import com.wanderer.journal.ui.pages.media.rememberMediaGridGeometry
 import com.wanderer.journal.ui.pages.media.sharedElementFrom
@@ -119,13 +118,19 @@ fun MediaListScreen(
     var isCompressing by remember { mutableStateOf(false) }                 // 是否正在压缩
     var errorMessage by remember { mutableStateOf<String?>(null) }          // 错误提示信息
 
-    // 界面创建时刷新
-    LifecycleEventEffect(Lifecycle.Event.ON_CREATE) {
-        viewModel.refresh()
+    // 从详情退回大图时，列表会先作为隐藏的下层重建。等它真正回到栈顶再扫描目录。
+    val isTop = LocalIsTopNavScreen.current
+    var refreshed by remember(viewModel) { mutableStateOf(false) }
+    LaunchedEffect(viewModel, isTop) {
+        if (isTop && !refreshed) {
+            refreshed = true
+            viewModel.refresh()
+        }
     }
 
     // ViewModel 加载失败时显示错误对话框
-    LaunchedEffect(uiState.error) {
+    LaunchedEffect(isTop, uiState.error) {
+        if (!isTop) return@LaunchedEffect
         uiState.error?.let { error ->
             errorMessage = error.localizedMessage ?: error.toString()
             viewModel.clearError()

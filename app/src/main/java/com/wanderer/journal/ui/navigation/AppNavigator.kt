@@ -11,7 +11,15 @@ import androidx.navigation3.runtime.NavKey
  * 旧手势、退出动画或验证回调也不能操作新页面。
  */
 internal class AppNavigator(private val stack: NavBackStack<NavKey>) {
-    class Top(val route: NavKey, val depth: Int) {
+    // 与当前导航栈同寿命。恢复栈时没有旧布局，已有条目按普通页面处理。
+    private val transitions = MutableList<SharedElementTransition?>(stack.size) { null }
+
+    class Top(
+        val route: NavKey,
+        val depth: Int,
+        val transition: SharedElementTransition? = null,
+        val pushed: Boolean = false,
+    ) {
         val canHandleBack get() = depth > 1 && route !is ScreenNavKey.Auth
     }
 
@@ -21,8 +29,9 @@ internal class AppNavigator(private val stack: NavBackStack<NavKey>) {
     fun push(route: ScreenNavKey, transition: SharedElementTransition? = null) {
         // 验证期间屏蔽下层页面延迟到达的跳转，通知请求由 AppNavHost 延后消费。
         if (stack.last() is ScreenNavKey.Auth) return
-        stack.push(route, transition)
-        top = Top(route, stack.size)
+        stack.add(route)
+        transitions.add(transition)
+        top = Top(route, stack.size, transition, pushed = true)
     }
 
     fun pop(expected: Top, explicitExit: Boolean = false): Boolean {
@@ -31,7 +40,8 @@ internal class AppNavigator(private val stack: NavBackStack<NavKey>) {
         }
         if (stack.size <= 1 || (!explicitExit && !expected.canHandleBack)) return false
         stack.removeAt(stack.lastIndex)
-        top = Top(stack.last(), stack.size)
+        transitions.removeAt(transitions.lastIndex)
+        top = Top(stack.last(), stack.size, transitions.last())
         return true
     }
 }
