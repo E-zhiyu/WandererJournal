@@ -467,10 +467,16 @@ fun ParagraphScreen(
         }
     }
 
+    /**
+     * 跳转到匹配项
+     *
+     * @param index 需要跳转到的下标
+     */
     fun jumpToMatch(index: Int?) {
         if (index != null && index in matches.indices) matchJump = MatchJump(index)
     }
 
+    // 跳转时触发滚动
     LaunchedEffect(matchJump) {
         val jump = matchJump ?: return@LaunchedEffect
         try {
