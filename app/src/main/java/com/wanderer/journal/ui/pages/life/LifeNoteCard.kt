@@ -50,7 +50,7 @@ internal fun LifeNoteCard(
                 Text(
                     text = insight,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = if (elaborationExpanded) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
