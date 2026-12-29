@@ -69,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
@@ -293,8 +294,8 @@ fun ParagraphScreen(
 
     // 文本资源
     val biometricTitle = stringResource(R.string.show_private_paragraph)
-    val showHiddenParagraphMessage = stringResource(R.string.show_private_paragraph_message)
-    val hideHiddenParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
+    val showPrivateParagraphMessage = stringResource(R.string.show_private_paragraph_message)
+    val hidePrivateParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
     val copyMessage = stringResource(R.string.copy_paragraph_message)
     val deleteMessage = stringResource(R.string.delete_paragraph_message)
     val howToExitMutiChoice = stringResource(R.string.how_to_exit_muti_choice_message)
@@ -322,7 +323,8 @@ fun ParagraphScreen(
             val current = TextFieldValue(draft.text.toString(), draft.selection)
             val updated = RoleRichText.refreshMentions(current, roles)
             if (updated != current) {
-                inputState = inputState.copy(draft = TextFieldState(updated.text, updated.selection))
+                inputState =
+                    inputState.copy(draft = TextFieldState(updated.text, updated.selection))
             }
         }
     }
@@ -671,6 +673,10 @@ fun ParagraphScreen(
         }
     }
 
+    // 上一次身份验证时间
+    var lastAuthTime by rememberSaveable { mutableLongStateOf(0) }
+    val authValidity = 300000   // 身份验证过期时间
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackHostState) },
@@ -703,20 +709,23 @@ fun ParagraphScreen(
                             )
                         )
                         snackMessage = if (show) {
-                            showHiddenParagraphMessage
+                            showPrivateParagraphMessage
                         } else {
-                            hideHiddenParagraphMessage
+                            hidePrivateParagraphMessage
                         }
                     }
 
                     if (!it) {
+                        // 隐藏隐私段落时，不用验证身份
                         toggleVisibility(false)
-                    } else if (activity != null) {
+                    } else if (activity != null && System.currentTimeMillis() - lastAuthTime > authValidity) {
+                        // 显示隐藏段落并且身份验证过期，并且能够获取根 Activity，则需要进行身份验证
                         BiometricHelper.showBiometricPrompt(
                             title = biometricTitle,
                             activity = activity,
                             callback = object : BiometricPrompt.AuthenticationCallback() {
                                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                    lastAuthTime = System.currentTimeMillis()
                                     toggleVisibility(it)
                                 }
 
@@ -731,6 +740,7 @@ fun ParagraphScreen(
                             }
                         )
                     } else {
+                        // 在有效期内或者无法获取根 Activity 时不需要身份验证
                         toggleVisibility(true)
                     }
                 }

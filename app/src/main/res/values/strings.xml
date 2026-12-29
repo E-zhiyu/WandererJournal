@@ -399,7 +399,7 @@
     <string name="use_send_time">使用发送时间</string>
     <string name="btn_back">返回按钮</string>
     <string name="toggle_private_paragraph_visibility">切换隐藏段落的可见性</string>
-    <string name="show_private_paragraph_message">已显示隐私段落，可留意段落时间左侧的圆点。</string>
+    <string name="show_private_paragraph_message">已显示隐私段落。</string>
     <string name="hide_private_paragraph_message">已隐藏隐私段落。</string>
     <string name="show_private_paragraph">显示隐私段落</string>
     <string name="clear">清除</string>
