@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 日记图案始终深于底色，深色模式也沿用相同的壁纸色阶。 -->
+    <color name="launcher_icon_background">@android:color/system_accent1_100</color>
+    <color name="launcher_icon_foreground">@android:color/system_accent1_800</color>
+</resources>
