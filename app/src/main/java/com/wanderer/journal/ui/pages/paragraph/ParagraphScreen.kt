@@ -843,7 +843,7 @@ fun ParagraphScreen(
                             exit = fadeOut() + slideOutHorizontally { it } + scaleOut()
                         ) {
                             ParagraphJumpPanel(
-                                currentIndex = matchPosition?.currentIndex,
+                                position = matchPosition,
                                 totalCount = matches.size,
                                 onJumpToPosition = { showJumpDialog = true },
                                 onPrevious = { jumpToMatch(matchPosition?.previousIndex) },

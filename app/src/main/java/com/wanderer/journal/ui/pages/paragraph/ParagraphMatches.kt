@@ -24,11 +24,15 @@ internal fun List<ParagraphListEntry>.paragraphMatches(ids: List<Long>): List<Pa
     }
 }
 
-/** 在两个匹配项之间时 currentIndex 为空，上下按钮分别指向两侧最近的匹配项。 */
+/** 首项之前和末项之后的循环跳转目标相同，显示位置时需要区分。 */
+internal enum class MatchBoundary { BEFORE_FIRST, AFTER_LAST }
+
+/** 视口中没有匹配项时 currentIndex 为空，上下按钮分别指向两侧最近的匹配项。 */
 internal data class ParagraphMatchPosition(
     val currentIndex: Int?,
     val previousIndex: Int,
     val nextIndex: Int,
+    val boundary: MatchBoundary? = null,
 )
 
 /** 列表坐标 0 位于顶栏下方，不把粘在上方的日期头部当成滚动起点。 */
@@ -60,5 +64,11 @@ internal fun List<ParagraphMatch>.matchPosition(
         currentIndex = current,
         previousIndex = if (previous < 0) lastIndex else previous,
         nextIndex = if (next == size) 0 else next,
+        boundary = when {
+            current != null -> null
+            insertion == 0 -> MatchBoundary.BEFORE_FIRST
+            insertion == size -> MatchBoundary.AFTER_LAST
+            else -> null
+        },
     )
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -87,16 +88,16 @@ private val EmotionRangePanelMargin = 16.dp
 /**
  * 匹配项跳转面板：匹配项计数、上一项与下一项。
  *
- * @param currentIndex 当前匹配项下标，视口中没有匹配项时为空
+ * @param position 当前匹配项或相邻跳转目标，无匹配结果时为空
  * @param totalCount 匹配项总数
  * @param onJumpToPosition 点击计数卡片直接输入跳转位置
  * @param onPrevious 上一项
  * @param onNext 下一项
  */
 @Composable
-fun ParagraphJumpPanel(
+internal fun ParagraphJumpPanel(
     modifier: Modifier = Modifier,
-    currentIndex: Int?,
+    position: ParagraphMatchPosition?,
     totalCount: Int,
     onJumpToPosition: () -> Unit,
     onPrevious: () -> Unit,
@@ -106,22 +107,47 @@ fun ParagraphJumpPanel(
         modifier = modifier
             .navigationBarsPadding()
             .padding(end = Interval.SidePadding, bottom = Interval.DefaultPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         PressableCard(
             onClick = { onJumpToPosition() },
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
-            Text(
-                text = when {
-                    totalCount <= 0 -> stringResource(R.string.not_applicable)
-                    currentIndex == null -> "—/$totalCount"
-                    else -> "${currentIndex + 1}/$totalCount"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp)
-            )
+            val label = when {
+                position == null -> stringResource(R.string.not_applicable)
+                position.currentIndex != null -> "${position.currentIndex + 1}/$totalCount"
+                position.boundary == MatchBoundary.BEFORE_FIRST ->
+                    stringResource(R.string.search_match_before_first)
+                position.boundary == MatchBoundary.AFTER_LAST ->
+                    stringResource(R.string.search_match_after_last)
+                else -> stringResource(
+                    R.string.search_match_between,
+                    position.previousIndex + 1,
+                    position.nextIndex + 1
+                )
+            }
+            val showTotal = position != null && position.currentIndex == null
+            Column(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = label,
+                    style = if (showTotal) MaterialTheme.typography.titleSmall
+                        else MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center
+                )
+                if (showTotal) {
+                    Text(
+                        text = stringResource(R.string.search_match_total, totalCount),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
         }
 
         FilledTonalIconButton(onClick = onPrevious, enabled = totalCount > 0) {
