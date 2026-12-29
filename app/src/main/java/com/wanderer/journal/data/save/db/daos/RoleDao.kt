@@ -9,7 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.RoleAliaEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.RoleWithAliaUnionModel
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime

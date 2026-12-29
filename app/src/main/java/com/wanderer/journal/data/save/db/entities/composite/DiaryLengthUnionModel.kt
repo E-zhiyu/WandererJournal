@@ -1,4 +1,4 @@
-package com.wanderer.journal.data.save.db.entities.composite.union
+package com.wanderer.journal.data.save.db.entities.composite
 
 import java.time.LocalDate
 

@@ -9,7 +9,7 @@ import androidx.room.Update
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.EmotionTagEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.UsedEmotionTagUnionModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao

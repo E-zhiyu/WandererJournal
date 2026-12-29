@@ -37,7 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.RoleWithAliaUnionModel
 import com.wanderer.journal.ui.components.DeletableListCard
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab

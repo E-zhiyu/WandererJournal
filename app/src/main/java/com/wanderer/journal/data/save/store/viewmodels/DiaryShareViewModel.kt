@@ -11,7 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.DiaryShare
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
-import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.diaryShareStore
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.rich.RoleRichText

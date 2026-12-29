@@ -18,7 +18,7 @@ import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.db.services.RoleService

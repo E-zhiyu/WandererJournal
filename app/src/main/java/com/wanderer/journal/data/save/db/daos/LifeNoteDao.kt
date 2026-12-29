@@ -8,7 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
 import com.wanderer.journal.data.save.db.entities.LifeNoteHistoryEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.LifeNoteWithCountUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.LifeNoteWithCountUnionModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao

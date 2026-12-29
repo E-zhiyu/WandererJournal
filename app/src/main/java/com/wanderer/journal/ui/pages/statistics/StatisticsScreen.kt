@@ -90,7 +90,7 @@ import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStat
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
-import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey

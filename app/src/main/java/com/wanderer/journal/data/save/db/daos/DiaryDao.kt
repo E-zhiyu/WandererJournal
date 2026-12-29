@@ -6,8 +6,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.DiaryContentUnionModel
-import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.DiaryContentUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime

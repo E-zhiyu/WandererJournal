@@ -107,7 +107,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.viewmodels.DiaryDraftViewModel
 import com.wanderer.journal.data.save.store.viewmodels.DiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryDraftViewModel

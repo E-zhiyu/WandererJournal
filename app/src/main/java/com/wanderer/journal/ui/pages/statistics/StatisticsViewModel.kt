@@ -14,8 +14,8 @@ import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.DiaryLengthUnionModel
-import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.UsedEmotionTagUnionModel
 import com.wanderer.journal.data.save.db.services.DiaryService
 import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.ParagraphService

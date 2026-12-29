@@ -9,7 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.data.save.db.entities.EmotionTagEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.UsedEmotionTagUnionModel
 import com.wanderer.journal.data.save.db.services.EmotionTagService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

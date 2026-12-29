@@ -9,7 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
 import com.wanderer.journal.data.save.db.entities.RoleEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.RoleWithAliaUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.RoleWithAliaUnionModel
 import com.wanderer.journal.data.save.db.services.RoleService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

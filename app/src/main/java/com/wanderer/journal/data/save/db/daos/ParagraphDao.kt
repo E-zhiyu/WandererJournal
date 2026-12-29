@@ -14,7 +14,7 @@ import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 

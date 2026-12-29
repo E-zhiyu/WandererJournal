@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.data.save.db.entities.composite.union.UsedEmotionTagUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.UsedEmotionTagUnionModel
 import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.ui.components.DeletableListCard
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold

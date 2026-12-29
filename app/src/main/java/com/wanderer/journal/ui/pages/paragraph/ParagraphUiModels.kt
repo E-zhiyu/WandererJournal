@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
-import com.wanderer.journal.data.save.db.entities.composite.union.ParagraphUnionModel
+import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.helpers.text.toRoman
 import java.time.LocalDate
 import java.time.LocalTime
