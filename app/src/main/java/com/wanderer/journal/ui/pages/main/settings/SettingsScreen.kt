@@ -55,6 +55,10 @@ import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
+import com.wanderer.journal.ui.components.settings.SettingClickableItem
+import com.wanderer.journal.ui.components.settings.SettingSpinnerItem
+import com.wanderer.journal.ui.components.settings.SettingSwitchItem
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import com.wanderer.journal.ui.theme.supportsDynamicColor
 import kotlinx.coroutines.launch

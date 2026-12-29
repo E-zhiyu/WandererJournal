@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.main.settings
+package com.wanderer.journal.ui.components.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

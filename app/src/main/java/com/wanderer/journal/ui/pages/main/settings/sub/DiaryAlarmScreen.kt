@@ -47,10 +47,10 @@ import com.wanderer.journal.helpers.isAutoStartDefined
 import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
-import com.wanderer.journal.ui.pages.main.settings.SettingCategoryTitle
-import com.wanderer.journal.ui.pages.main.settings.SettingClickableItem
-import com.wanderer.journal.ui.pages.main.settings.SettingSwitchItem
-import com.wanderer.journal.ui.pages.main.settings.TipTitle
+import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
+import com.wanderer.journal.ui.components.settings.SettingClickableItem
+import com.wanderer.journal.ui.components.settings.SettingSwitchItem
+import com.wanderer.journal.ui.components.settings.TipTitle
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
