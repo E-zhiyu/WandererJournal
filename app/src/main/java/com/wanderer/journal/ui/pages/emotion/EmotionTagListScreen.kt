@@ -123,7 +123,7 @@ fun EmotionTagListScreen(
             IconButton(onClick = { showHelp = true }) {
                 Icon(
                     painterResource(R.drawable.outline_help_24),
-                    stringResource(R.string.btn_of_explanation),
+                    stringResource(R.string.a11y_emotion_tag_help),
                 )
             }
         },

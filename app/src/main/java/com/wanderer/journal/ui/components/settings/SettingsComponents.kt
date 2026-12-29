@@ -29,7 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
@@ -95,6 +102,7 @@ fun SettingClickableItem(
     PressableCard(
         onClick = { onClick() },
         onLongClick = if (onLongClick == null) null else { _ -> onLongClick() },
+        onLongClickLabel = if (onLongClick != null) stringResource(R.string.to_settings) else null,
         modifier = modifier,
         normalRadius = normalRadius,
     ) {
@@ -127,11 +135,19 @@ fun SettingSwitchItem(
 ) {
     PressableCard(
         onClick = { onCheckedChange(!checked) },
-        modifier = modifier,
+        modifier = modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        },
         normalRadius = normalRadius,
     ) {
         SettingRow(icon, title, subtitle) {
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            // 整行提供名称、状态和切换操作，开关本身仍可触摸。
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }
@@ -153,6 +169,7 @@ fun <T> SettingSpinnerItem(
     var pointOffset by remember { mutableStateOf(Offset.Zero) }
 
     PressableCard(
+        onClickLabel = stringResource(R.string.a11y_show_options),
         onClick = { offset ->
             pointOffset = offset
             expanded = true

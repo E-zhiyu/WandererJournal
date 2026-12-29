@@ -33,6 +33,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.wanderer.journal.auxiliary.classes.Radius
 import dev.chrisbanes.haze.HazeInput
@@ -43,7 +48,9 @@ import dev.chrisbanes.haze.blur.hazeBlur
  * 带有按压效果的卡片
  *
  * @param onClick 点击监听
- * @param onLongClick 长按监听，设置为 `null` 时不相应长按动作
+ * @param onLongClick 长按监听，设置为 `null` 时不响应长按动作
+ * @param onClickLabel 读屏时提示点击操作，卡片内已有的标题无需重复
+ * @param onLongClickLabel 读屏时提示长按操作
  * @param normalRadius 未按下时的圆角大小（左上、右上、左下、右下）
  * @param pressedCorner 按下时的圆角大小
  * @param colors 卡片背景颜色
@@ -53,6 +60,8 @@ fun PressableCard(
     modifier: Modifier = Modifier,
     onClick: (Offset) -> Unit,
     onLongClick: ((Offset) -> Unit)? = null,
+    onClickLabel: String? = null,
+    onLongClickLabel: String? = null,
     normalRadius: Array<Dp> = Radius.SingleArray,
     pressedCorner: Dp = Radius.Large, // 按下时统一变成的大圆角大小
     colors: CardColors = CardDefaults.cardColors(),
@@ -119,6 +128,20 @@ fun PressableCard(
             }
             .clip(animatedShape)
             .hoverable(interactionSource)
+            // 自定义手势不会生成无障碍操作。读屏点击没有触点，菜单以卡片原点定位。
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                this.onClick(label = onClickLabel) {
+                    onClick(Offset.Zero)
+                    true
+                }
+                onLongClick?.let { action ->
+                    this.onLongClick(label = onLongClickLabel) {
+                        action(Offset.Zero)
+                        true
+                    }
+                }
+            }
             .indication(interactionSource, ripple())    // 绘制按压涟漪
             .pointerInput(Unit) {
                 detectTapGestures(

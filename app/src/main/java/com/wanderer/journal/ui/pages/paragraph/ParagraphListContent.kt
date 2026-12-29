@@ -59,6 +59,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -299,7 +306,26 @@ fun ParagraphCard(
         }
         var expanded by remember { mutableStateOf(false) }
 
+        // 色点的含义随段落一起朗读，避免用图标描述覆盖段落正文。
+        val privacy = ParagraphPrivacyType.entries.getOrNull(model.paragraph.privacyType)
+        val privacyState = if (privacy != null && privacy != ParagraphPrivacyType.PUBLIC) {
+            stringResource(R.string.a11y_paragraph_privacy, stringResource(privacy.titleRes))
+        } else null
         PressableCard(
+            modifier = Modifier.semantics {
+                if (isMutiChoice) {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState(isSelected)
+                } else if (privacyState != null) {
+                    stateDescription = privacyState
+                }
+            },
+            onClickLabel = when {
+                isMutiChoice -> null
+                contentVisible -> stringResource(R.string.a11y_paragraph_menu)
+                else -> stringResource(R.string.a11y_reveal_paragraph)
+            },
+            onLongClickLabel = stringResource(R.string.a11y_paragraph_menu),
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(
                 containerColor = animatedColor,
@@ -350,6 +376,7 @@ fun ParagraphCard(
                     if (isMutiChoice) {
                         val paragraphId = model.paragraph.paragraphId
                         Checkbox(
+                            modifier = Modifier.clearAndSetSemantics {},
                             checked = isSelected,
                             onCheckedChange = {
                                 onSelected(it, paragraphId)
@@ -551,13 +578,18 @@ private fun ParagraphMediaPreview(
                                 geometry.measure(uriString, it.boundsInRoot(), imageAspect)
                             }
                             // 点缩略图是「展开看图」，点卡片其它地方才是弹出操作菜单
-                            .clickable {
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.a11y_open_media)
+                            ) {
                                 onOpenMedia(position, uris, geometry.sharedElementFrom(uriString))
                             }
                     ) {
                         AsyncImage(
                             model = uri,
-                            contentDescription = stringResource(R.string.preview_of_media_file),
+                            contentDescription = stringResource(
+                                R.string.a11y_media_position, position + 1, uris.size
+                            ),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                             error = painterResource(R.drawable.outline_error_24),

@@ -120,11 +120,12 @@ fun AboutScreen(
             SettingItemCard(
                 title = stringResource(id = R.string.author_name),
                 subtitle = stringResource(id = R.string.author_of_app),
+                onClickLabel = stringResource(R.string.a11y_author_profile),
                 normalRadius = Radius.SingleArray,
                 leadingContent = {
                     Image(
                         painter = painterResource(id = R.drawable.author),
-                        contentDescription = "Author Head",
+                        contentDescription = null,
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
@@ -185,10 +186,12 @@ fun SettingItemCard(
     subtitle: String,
     normalRadius: Array<Dp> = Radius.SingleArray,
     leadingContent: (@Composable () -> Unit)? = null,
+    onClickLabel: String? = null,
     onClick: () -> Unit
 ) {
     PressableCard(
         onClick = { _ -> onClick() },
+        onClickLabel = onClickLabel,
         modifier = Modifier.fillMaxWidth(),
         normalRadius = normalRadius
     ) {

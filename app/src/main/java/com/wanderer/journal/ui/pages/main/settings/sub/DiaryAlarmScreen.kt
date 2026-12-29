@@ -151,22 +151,17 @@ fun DiaryAlarmScreen(
                 FlowRow {
                     val sortedTime = alarmSettings.alarmTimeList.sorted()
                     sortedTime.forEach { seconds ->
+                        val time = String.format(
+                            LocalLocale.current.platformLocale,
+                            "%02d:%02d",
+                            seconds / 3600,
+                            (seconds / 60) % 60
+                        )
                         InputChip(
                             modifier = Modifier.padding(horizontal = Interval.ChipPadding),
                             selected = false,
                             onClick = {},
-                            label = {
-                                val hour = seconds / 3600
-                                val minute = (seconds / 60) % 60
-                                Text(
-                                    String.format(
-                                        LocalLocale.current.platformLocale,
-                                        "%02d:%02d",
-                                        hour,
-                                        minute
-                                    )
-                                )
-                            },
+                            label = { Text(time) },
                             trailingIcon = {
                                 IconButton(
                                     modifier = Modifier.size(Size.bodySmallIcon),
@@ -175,7 +170,7 @@ fun DiaryAlarmScreen(
                                     Icon(
                                         modifier = Modifier.size(Size.bodySmallIcon),
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.delete_alarm_time)
+                                        contentDescription = stringResource(R.string.delete_alarm_time, time)
                                     )
                                 }
                             }

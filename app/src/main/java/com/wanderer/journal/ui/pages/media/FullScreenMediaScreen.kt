@@ -44,6 +44,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -265,7 +267,7 @@ fun FullScreenMediaScreen(
                         ) {
                             Icon(
                                 painterResource(R.drawable.outline_download_24),
-                                contentDescription = stringResource(R.string.btn_save),
+                                contentDescription = stringResource(R.string.save_to_album),
                             )
                         }
                     }
@@ -291,7 +293,7 @@ fun FullScreenMediaScreen(
                     ) {
                         Icon(
                             painterResource(R.drawable.outline_info_24),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.a11y_media_details),
                         )
                     }
                 }
@@ -309,7 +311,7 @@ fun FullScreenMediaScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.btn_back),
                             )
                         }
                     },
@@ -335,13 +337,23 @@ fun FullScreenMediaScreen(
         ) { page ->
             val uri = uris.getOrNull(page)
             if (uri != null) {
+                val controlsAction = stringResource(
+                    if (controlsVisible) R.string.a11y_hide_media_controls
+                    else R.string.a11y_show_media_controls
+                )
                 ZoomableAsyncImage(
                     onClick = { controlsVisible = !controlsVisible },
                     model = uri.toUri(),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.a11y_media_position, page + 1, uris.size),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
+                        .semantics {
+                            onClick(label = controlsAction) {
+                                controlsVisible = !controlsVisible
+                                true
+                            }
+                        }
                         .hazeSource(hazeState)
                 )
             }

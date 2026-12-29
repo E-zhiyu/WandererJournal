@@ -111,6 +111,7 @@ fun HomeScreen(
             // 随机提示卡片
             PressableCard(
                 onClick = { _ -> vm.nextTip(tipsArray + xiaomiTips) },
+                onClickLabel = stringResource(R.string.a11y_next_tip),
                 normalRadius = Radius.SingleArray,
                 modifier = Modifier.fillMaxWidth(),
             ) {

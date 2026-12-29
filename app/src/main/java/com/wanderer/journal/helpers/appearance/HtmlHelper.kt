@@ -12,9 +12,11 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /**
  * JS 交互桥梁
@@ -157,6 +159,9 @@ fun generateWebViewImage(
     backgroundWebView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
+            val qrCode = JSONObject.quote(context.getString(R.string.a11y_share_qr_code))
+            val diaryImage = JSONObject.quote(context.getString(R.string.a11y_share_diary_image))
+            view.evaluateJavascript("setImageDescriptions($qrCode, $diaryImage)", null)
             bridge.processNextPart()
         }
     }

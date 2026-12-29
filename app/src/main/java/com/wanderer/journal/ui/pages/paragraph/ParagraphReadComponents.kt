@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -113,6 +114,7 @@ internal fun ParagraphJumpPanel(
         PressableCard(
             modifier = Modifier.animateContentSize(),
             onClick = { onJumpToPosition() },
+            onClickLabel = stringResource(R.string.a11y_jump_to_match),
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
             Box(
@@ -371,7 +373,7 @@ private fun ParagraphSearchField(
                     IconButton(onClick = search::clearText) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close_btn)
+                            contentDescription = stringResource(R.string.a11y_clear_search)
                         )
                     }
                 }
@@ -458,11 +460,11 @@ private fun ParagraphEmotionFilterChip(
                     if (degreeRange != null) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.remove_emotion_filter),
+                            contentDescription = stringResource(R.string.remove_emotion_filter, emotion.name),
                             modifier = Modifier
                                 .size(FilterChipDefaults.IconSize)
                                 .clip(CircleShape)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     sliderVisible = false
                                     onRemove()
                                 }

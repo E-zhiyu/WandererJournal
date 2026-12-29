@@ -183,7 +183,7 @@ fun DiaryScreen(
             }) {
                 Icon(
                     painter = painterResource(R.drawable.outline_date_range_24),
-                    contentDescription = stringResource(R.string.date_skip_btn)
+                    contentDescription = stringResource(R.string.skip_date)
                 )
             }
         },
@@ -194,7 +194,7 @@ fun DiaryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.btn_add)
+                        contentDescription = stringResource(R.string.write_diary)
                     )
                 }
             }
@@ -388,6 +388,8 @@ fun DiaryListItem(
             .padding(top = Interval.AdjacentPadding)
     ) {
         PressableCard(
+            onClickLabel = stringResource(R.string.check_diary),
+            onLongClickLabel = stringResource(R.string.a11y_diary_menu),
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(
                 containerColor = animatedColor,

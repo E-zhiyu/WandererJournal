@@ -1,7 +1,11 @@
 package com.wanderer.journal.auxiliary.enums.types
 
-enum class ParagraphPrivacyType(val title: String) {
-    PUBLIC("公开"),                   // 公开
-    HIDE_CONTENT("不显示内容"),        // 仅隐藏内容，但在列表中可见
-    HIDE_FROM_LIST("从列表中隐藏");    // 在列表中隐藏，需要验证身份后才能显示
+import androidx.annotation.StringRes
+import com.wanderer.journal.R
+
+/** 数据库和备份按枚举序号保存隐私类别，需保持顺序。 */
+enum class ParagraphPrivacyType(@StringRes val titleRes: Int) {
+    PUBLIC(R.string.privacy_type_public),
+    HIDE_CONTENT(R.string.privacy_type_hide_content),
+    HIDE_FROM_LIST(R.string.privacy_type_hide_from_list);
 }

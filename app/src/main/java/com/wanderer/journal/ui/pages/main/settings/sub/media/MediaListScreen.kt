@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -323,7 +324,7 @@ private fun MediaListContent(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.btn_back),
                         )
                     }
                 },
@@ -361,7 +362,7 @@ private fun MediaListContent(
                 ) {
                     SplitButtonLayout(
                         leadingButton = {
-                            SplitButtonDefaults.LeadingButton(onClick = {}) {
+                            SplitButtonDefaults.LeadingButton(onClick = { orderingMenuExpanded = true }) {
                                 Text(stringResource(uiState.ordering.titleRes))
                             }
                         },
@@ -371,7 +372,7 @@ private fun MediaListContent(
                             }) {
                                 Icon(
                                     painter = painterResource(R.drawable.outline_unfold_more_24),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.a11y_media_sort_filter),
                                 )
                             }
 
@@ -532,6 +533,9 @@ private fun MediaGridItem(
                 geometry.measure(uriString, it.boundsInRoot(), imageAspect)
             }
             .combinedClickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.a11y_open_media),
+                onLongClickLabel = stringResource(R.string.a11y_media_menu),
                 onClick = onClick,
                 onLongClick = { menuExpanded = true },
             )
@@ -539,7 +543,7 @@ private fun MediaGridItem(
         // 缩略图一直都在画：它是展开的起点，也是归位的落点
         AsyncImage(
             model = item.info.uri,
-            contentDescription = stringResource(R.string.preview_of_media_file),
+            contentDescription = stringResource(R.string.a11y_media_file, item.info.name),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             error = painterResource(R.drawable.outline_error_24),

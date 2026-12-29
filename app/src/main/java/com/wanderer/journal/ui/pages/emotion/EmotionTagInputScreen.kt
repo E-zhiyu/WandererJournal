@@ -88,7 +88,7 @@ fun EmotionTagInputScreen(
                 if (vm.saving) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                 } else {
-                    Icon(Icons.Filled.Check, stringResource(R.string.btn_save))
+                    Icon(Icons.Filled.Check, stringResource(R.string.a11y_save_emotion_tag))
                 }
             }
         },

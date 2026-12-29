@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -91,6 +93,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -232,10 +238,15 @@ fun ParagraphInputBar(
                         outputTransformation = richTextOutput,
                     )
 
-                    // 段落附属数据入口（发送按钮左侧的链接按钮）
+                    // 同步向读屏服务提供附属数据角标的状态。
+                    val attachmentState = if (!attachment.isEmpty) {
+                        stringResource(R.string.a11y_attachment_configured)
+                    } else null
                     IconButton(
                         onClick = onOpenAttachment,
-                        modifier = Modifier.padding(start = 2.dp)
+                        modifier = Modifier.padding(start = 2.dp).semantics {
+                            if (attachmentState != null) stateDescription = attachmentState
+                        }
                     ) {
                         Box {
                             Icon(
@@ -261,7 +272,9 @@ fun ParagraphInputBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = stringResource(R.string.send_btn)
+                            contentDescription = stringResource(
+                                if (isModifyMode) R.string.a11y_save_paragraph_changes else R.string.send_btn
+                            )
                         )
                     }
                 }
@@ -330,7 +343,7 @@ private fun ModifyModeHeader(
             IconButton(onClick = onExitModify) {
                 Icon(
                     painter = painterResource(R.drawable.outline_close_small_24),
-                    contentDescription = stringResource(R.string.close_btn)
+                    contentDescription = stringResource(R.string.a11y_cancel_paragraph_edit)
                 )
             }
         }
@@ -342,12 +355,14 @@ private fun ModifyModeHeader(
  *
  * @param uri 媒体 Uri，空字符串表示占位预览
  * @param size 缩略图边长
+ * @param index 媒体在已选附件中的下标
  * @param onRemove 移除回调，为 null 时不显示移除按钮
  */
 @Composable
 fun MediaThumbnail(
     uri: Uri,
     size: Dp,
+    index: Int,
     onRemove: (() -> Unit)? = null
 ) {
     Box(modifier = Modifier.size(size)) {
@@ -375,12 +390,12 @@ fun MediaThumbnail(
                     .size(20.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable(onClick = onRemove),
+                    .clickable(role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.close_btn),
+                    contentDescription = stringResource(R.string.a11y_remove_attachment, index + 1),
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -830,6 +845,7 @@ private fun AttachmentMediaPage(
                     MediaThumbnail(
                         uri = uri,
                         size = 84.dp,
+                        index = index,
                         onRemove = { onRemoveMedia(index) }
                     )
                 }
@@ -860,7 +876,7 @@ private fun MediaSourceButton(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -914,7 +930,7 @@ private fun AttachmentEmotionPage(
             IconButton(onClick = onAddEmotionTag) {
                 Icon(
                     painter = painterResource(R.drawable.outline_add_24),
-                    contentDescription = stringResource(R.string.emotion_tag_add)
+                    contentDescription = stringResource(R.string.add_emotion_tag)
                 )
             }
         }
@@ -1054,7 +1070,11 @@ private fun AttachmentLocationPage(
                 .fillMaxWidth()
                 .padding(top = Interval.DefaultPadding)
                 .clip(RoundedCornerShape(Radius.Medium))
-                .clickable { onRecordingChange(!recording) }
+                .toggleable(
+                    value = recording,
+                    role = Role.Switch,
+                    onValueChange = onRecordingChange
+                )
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1071,6 +1091,7 @@ private fun AttachmentLocationPage(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Switch(
+                modifier = Modifier.clearAndSetSemantics {},
                 checked = recording,
                 onCheckedChange = onRecordingChange
             )
@@ -1159,7 +1180,12 @@ private fun LocationOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.Medium))
-            .clickable(enabled = enabled, onClick = onClick)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top
     ) {
@@ -1283,7 +1309,11 @@ private fun AttachmentPrivacyPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.Medium))
-                    .clickable { onAttachmentChange(attachment.copy(privacyType = type.ordinal)) }
+                    .selectable(
+                        selected = attachment.privacyType == type.ordinal,
+                        role = Role.RadioButton,
+                        onClick = { onAttachmentChange(attachment.copy(privacyType = type.ordinal)) }
+                    )
                     .padding(horizontal = 8.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1293,7 +1323,7 @@ private fun AttachmentPrivacyPage(
                 )
                 Column(modifier = Modifier.padding(start = 8.dp)) {
                     Text(
-                        text = type.title,
+                        text = stringResource(type.titleRes),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
@@ -1497,7 +1527,7 @@ internal fun RoleSelectContent(
             IconButton(onClick = onAddRole) {
                 Icon(
                     painter = painterResource(R.drawable.outline_add_24),
-                    contentDescription = stringResource(R.string.btn_add)
+                    contentDescription = stringResource(R.string.add_role)
                 )
             }
         }
@@ -1624,7 +1654,7 @@ private fun RoleSearchField(search: TextFieldState) {
                 IconButton(onClick = search::clearText) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.close_btn)
+                        contentDescription = stringResource(R.string.a11y_clear_search)
                     )
                 }
             }

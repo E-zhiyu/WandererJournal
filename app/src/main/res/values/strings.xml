@@ -3,7 +3,6 @@
     <string name="diary">日记</string>
     <string name="home_page">主页</string>
     <string name="settings">设置</string>
-    <string name="btn_add">添加按钮</string>
     <string name="date">日期</string>
     <string name="paragraph">段落</string>
     <string name="diary_content">日记内容</string>
@@ -12,8 +11,7 @@
     <string name="paragraph_search_hint">搜索日记内容……</string>
     <string name="diary_paragraph">日记段落</string>
     <string name="date_time">日期和时间</string>
-    <string name="send_btn">发送按钮</string>
-    <string name="close_btn">关闭按钮</string>
+    <string name="send_btn">发送段落</string>
     <string name="origin_text">原始文本</string>
     <string name="modify_content">修改内容</string>
     <string name="modify_time">修改时间</string>
@@ -89,16 +87,13 @@
     <string name="diary_statistics">日记统计</string>
     <string name="diary_continuous_count">连续记日记天数</string>
     <string name="max_diary_continuous">最大连续天数</string>
-    <string name="date_skip_btn">日期跳转按钮</string>
     <string name="emotion_type">情绪类型</string>
     <string name="emotion_type_helper">该情绪的大致类别</string>
     <string name="add_media_files">添加媒体文件</string>
     <string name="add_picture_via_camera">使用相机拍照</string>
     <string name="add_picture_via_album">从相册中添加</string>
     <string name="btn_add_media_files">添加媒体文件的按钮</string>
-    <string name="preview_of_media_file">媒体文件预览</string>
     <string name="btn_delete_media">删除媒体按钮</string>
-    <string name="btn_save">保存按钮</string>
     <string name="less">少</string>
     <string name="more">多</string>
     <string name="tuesday">周二</string>
@@ -108,8 +103,8 @@
     <string name="not_applicable">N/A</string>
     <string name="max_character_count">最大日记长度</string>
     <string name="average_character_count">平均日记长度</string>
-    <string name="btn_up">向上滚动按钮</string>
-    <string name="btn_down">向下滚动的按钮</string>
+    <string name="btn_up">跳到上一个匹配段落</string>
+    <string name="btn_down">跳到下一个匹配段落</string>
     <string name="clear_search_history">清除搜索历史</string>
     <string name="filter_diary_paragraph">筛选日记段落</string>
     <string name="clear_filter">清除筛选</string>
@@ -125,7 +120,7 @@
     <string name="add_alarm_time">添加提醒时间</string>
     <string name="share_preview">分享预览</string>
     <string name="share_diary">分享日记</string>
-    <string name="btn_share">分享按钮</string>
+    <string name="btn_share">分享当前媒体文件</string>
     <string name="btn_share_diary">日记分享按钮</string>
     <string name="share_as_image">分享为图片</string>
     <string name="save_to_album">保存到相册</string>
@@ -134,7 +129,7 @@
     <string name="media">媒体</string>
     <string name="include_location">包含位置</string>
     <string name="include_media">包含媒体</string>
-    <string name="skip_date">日期跳转</string>
+    <string name="skip_date">跳转到指定日期</string>
     <string name="role">角色</string>
     <string name="role_search_hint">搜索角色信息……</string>
     <string name="role_search_no_result">没有找到匹配的角色</string>
@@ -177,7 +172,6 @@
     <string name="check_diary">查看日记</string>
     <string name="not_included">未包含</string>
     <string name="confirm_btn">确认按钮</string>
-    <string name="icon_of_auth">身份验证图标</string>
     <string name="click_to_auth">点击屏幕进行身份验证</string>
     <string name="multi_word_search">多词搜索（空格隔开多个词语）</string>
     <string name="multi_word_search_and">同时出现</string>
@@ -234,7 +228,6 @@
     <string name="delete_emotion_tag">删除情绪标签</string>
     <string name="delete_diary">删除日记</string>
     <string name="delete_role">删除角色</string>
-    <string name="btn_of_explanation">功能说明按钮</string>
     <string name="update_check">检测更新</string>
     <string name="select_first_screen">启动页选择</string>
     <string name="HDR">HDR</string>
@@ -257,7 +250,7 @@
     <string name="compressing">正在压缩</string>
     <string name="compressing_message">请稍候……</string>
     <string name="compress_success">压缩成功</string>
-    <string name="refresh">刷新</string>
+    <string name="refresh">刷新媒体列表</string>
     <string name="media_info">媒体详情</string>
     <string name="shot_time_with_colon">拍摄时间：</string>
     <string name="file_info">文件信息：</string>
@@ -265,7 +258,9 @@
     <string name="read_diary">看日记</string>
     <string name="show_or_hide_private_paragraph">显示/隐藏隐私段落</string>
     <string name="switch_privacy_type">切换隐私类别</string>
-    <string name="privacy_type_color_block">隐私类别色块</string>
+    <string name="privacy_type_public">公开</string>
+    <string name="privacy_type_hide_content">不显示内容</string>
+    <string name="privacy_type_hide_from_list">从列表中隐藏</string>
     <string name="btn_of_date_select">日期选择按钮</string>
     <string name="btn_of_show_or_hide_private_paragraph">隐私段落显示或隐藏按钮</string>
     <string name="permission_long_click_tip">可长按进入对应权限的设置界面</string>
@@ -299,7 +294,7 @@
     <string name="alarm_total_switch_subtitle">开启会在指定时间提醒写日记</string>
     <string name="add_alarm_time_subtitle">添加日记提醒时间</string>
     <string name="select_alarm_time">选择提醒时间</string>
-    <string name="delete_alarm_time">删除提醒时间</string>
+    <string name="delete_alarm_time">删除 %1$s 的日记提醒</string>
     <string name="tip_long_click_skip_to_permission_settings">可长按进入权限设置界面</string>
     <string name="tip_alarm_need_autostart">日记提醒功能需要自启动权限</string>
     <string name="backup_and_restore">备份与恢复</string>
@@ -368,7 +363,7 @@
     <string name="privacy_data_answer">A : 本APP不收集任何数据，且使用过程中产生的所有数据都仅保存到本地，您无需担心任何隐私泄露问题。</string>
     <string name="new_version">新版本：</string>
     <string name="paragraph_attachment">段落附属数据</string>
-    <string name="link_btn">段落附属数据按钮</string>
+    <string name="link_btn">设置段落附属数据</string>
     <string name="take_picture">拍照</string>
     <string name="select_from_album">从相册中选择</string>
     <string name="privacy_type">隐私类别</string>
@@ -376,7 +371,7 @@
     <string name="toggle_write_mode">切换到写日记</string>
     <string name="paragraph_content_hidden">内容已隐藏，点击查看</string>
     <string name="emotion_degree">情绪强度</string>
-    <string name="remove_emotion_filter">移出情绪标签筛选</string>
+    <string name="remove_emotion_filter">取消对“%1$s”的筛选</string>
     <string name="emotion_degree_range_helper">只显示该标签等级在 %1$s ~ %2$s 之间的段落</string>
     <string name="emotion_degree_single_helper">只显示该标签等级为 %1$s 的段落</string>
     <string name="no_emotion_tag_selected">还没有选择情绪标签</string>
@@ -395,12 +390,11 @@
     <string name="paragraph_attachments_summary">附属数据：%1$s</string>
     <string name="filter_clear">清除筛选</string>
     <string name="filter_apply_done">完成</string>
-    <string name="emotion_tag_add">添加情绪标签</string>
     <string name="paragraph_input_hint">写点什么……</string>
     <string name="follow_diary_date">跟随日记日期</string>
     <string name="use_send_time">使用发送时间</string>
-    <string name="btn_back">返回按钮</string>
-    <string name="toggle_private_paragraph_visibility">切换隐藏段落的可见性</string>
+    <string name="btn_back">返回</string>
+    <string name="hide_private_paragraph">隐藏隐私段落</string>
     <string name="show_private_paragraph_message">已显示隐私段落。</string>
     <string name="hide_private_paragraph_message">已隐藏隐私段落。</string>
     <string name="show_private_paragraph">显示隐私段落</string>
@@ -427,6 +421,40 @@
     <string name="saved">已保存</string>
     <string name="picture_is_generating_message">正在生成图片……</string>
     <string name="location_do_not_need_newwork">获取地理位置无需互联网连接</string>
+
+    <!-- 无障碍操作与状态 -->
+    <string name="a11y_exit_search">退出搜索</string>
+    <string name="a11y_clear_search">清空搜索内容</string>
+    <string name="a11y_show_options">展开选项</string>
+    <string name="a11y_diary_menu">打开日记操作菜单</string>
+    <string name="a11y_paragraph_menu">打开段落操作菜单</string>
+    <string name="a11y_reveal_paragraph">查看隐藏的段落内容</string>
+    <string name="a11y_paragraph_privacy">隐私类别：%1$s</string>
+    <string name="a11y_next_tip">查看下一条提示</string>
+    <string name="a11y_role_help">查看角色使用说明</string>
+    <string name="a11y_life_note_help">查看人生笔记使用说明</string>
+    <string name="a11y_emotion_tag_help">查看情绪标签使用说明</string>
+    <string name="a11y_save_role">保存角色</string>
+    <string name="a11y_save_life_note">保存人生笔记</string>
+    <string name="a11y_save_emotion_tag">保存情绪标签</string>
+    <string name="a11y_save_paragraph_changes">保存段落修改</string>
+    <string name="a11y_cancel_paragraph_edit">取消编辑段落</string>
+    <string name="a11y_attachment_configured">已设置附属数据</string>
+    <string name="a11y_active_filters">已启用 %1$d 个筛选条件</string>
+    <string name="a11y_jump_to_match">输入序号跳转到匹配段落</string>
+    <string name="a11y_remove_attachment">移除第 %1$d 个媒体附件</string>
+    <string name="a11y_media_details">查看媒体详情</string>
+    <string name="a11y_share_image_preview">日记分享图片预览</string>
+    <string name="a11y_share_qr_code">项目地址二维码</string>
+    <string name="a11y_share_diary_image">日记配图</string>
+    <string name="a11y_media_sort_filter">选择媒体排序和筛选方式</string>
+    <string name="a11y_media_file">媒体文件“%1$s”</string>
+    <string name="a11y_media_position">第 %1$d 个媒体文件，共 %2$d 个</string>
+    <string name="a11y_open_media">全屏查看</string>
+    <string name="a11y_media_menu">打开媒体操作菜单</string>
+    <string name="a11y_show_media_controls">显示媒体工具栏</string>
+    <string name="a11y_hide_media_controls">隐藏媒体工具栏</string>
+    <string name="a11y_author_profile">打开作者的 GitHub 主页</string>
 
     <!-- 数据统计界面 -->
     <string name="memory_pixel_guide_tip">点击可查看当天日记。</string>

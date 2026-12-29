@@ -63,7 +63,7 @@ internal fun TopBarSearchField(
                     query.clearText()
                     requester.requestFocus()
                 }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.clear))
+                    Icon(Icons.Filled.Close, stringResource(R.string.a11y_clear_search))
                 }
             }
         },

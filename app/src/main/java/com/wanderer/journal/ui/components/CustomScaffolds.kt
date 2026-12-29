@@ -170,7 +170,10 @@ fun BlurLargeTopAppBar(
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigateBack != null) {
             IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.btn_back))
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    stringResource(if (searchField != null) R.string.a11y_exit_search else R.string.btn_back)
+                )
             }
         }
     }

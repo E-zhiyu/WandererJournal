@@ -13,9 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
@@ -35,7 +32,6 @@ internal fun DeletableListCard(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var menuPosition by remember { mutableStateOf(Offset.Zero) }
-    val deleteText = stringResource(deleteLabel)
 
     fun showMenu(position: Offset) {
         menuPosition = position
@@ -44,16 +40,8 @@ internal fun DeletableListCard(
 
     Box(modifier = modifier.padding(top = Interval.AdjacentPadding)) {
         PressableCard(
-            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                onClick {
-                    onOpen()
-                    true
-                }
-                onLongClick(label = deleteText) {
-                    showMenu(Offset.Zero)
-                    true
-                }
-            },
+            modifier = Modifier.fillMaxWidth(),
+            onLongClickLabel = stringResource(deleteLabel),
             normalRadius = when {
                 first && last -> Radius.SingleArray
                 first -> Radius.TopArray

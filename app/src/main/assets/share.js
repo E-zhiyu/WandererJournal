@@ -1,3 +1,10 @@
+let diaryImageDescription = '';
+
+function setImageDescriptions(qrCode, diaryImage) {
+    document.querySelector('.project-qrcode').alt = qrCode;
+    diaryImageDescription = diaryImage;
+}
+
 function initDataFromBase64(base64String) {
     // web 端的 window.atob 可以解码 base64，再通过 decodeURIComponent 解决中文乱码
     const jsonString = decodeURIComponent(escape(window.atob(base64String)));
@@ -92,7 +99,7 @@ function buildParagraph(item, newImages) {
 
             const img = document.createElement('img');
             img.className = 'bubble-image-node';
-            img.alt = '日记配图';
+            img.alt = diaryImageDescription;
             img.decoding = 'async';
             // 用 DOM 属性赋值，避免属性逃逸；同时做协议白名单
             img.src = sanitizeUri(uri);

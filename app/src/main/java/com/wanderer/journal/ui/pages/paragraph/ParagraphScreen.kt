@@ -91,6 +91,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -1075,7 +1077,7 @@ private fun ShareImageBottomSheet(
         ) {
             AsyncImage(
                 model = imageFile,
-                contentDescription = stringResource(R.string.preview_of_media_file),
+                contentDescription = stringResource(R.string.a11y_share_image_preview),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 80.dp)
@@ -1202,7 +1204,15 @@ private fun ParagraphTopBar(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        IconButton(onClick = onOpenFilter) {
+                        val filterState = if (filterCount > 0) {
+                            stringResource(R.string.a11y_active_filters, filterCount)
+                        } else null
+                        IconButton(
+                            onClick = onOpenFilter,
+                            modifier = Modifier.semantics {
+                                if (filterState != null) stateDescription = filterState
+                            }
+                        ) {
                             Box {
                                 Icon(
                                     painter = painterResource(R.drawable.outline_filter_alt_24),
@@ -1236,12 +1246,12 @@ private fun ParagraphTopBar(
                         if (paragraphFilter.showHiddenParagraph) {
                             Icon(
                                 painter = painterResource(R.drawable.outline_visibility_24),
-                                contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
+                                contentDescription = stringResource(R.string.hide_private_paragraph)
                             )
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.outline_visibility_off_24),
-                                contentDescription = stringResource(R.string.toggle_private_paragraph_visibility)
+                                contentDescription = stringResource(R.string.show_private_paragraph)
                             )
                         }
                     }
