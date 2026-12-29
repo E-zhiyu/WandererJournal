@@ -34,35 +34,57 @@ internal class FloatingBarMotion(
     private var initialShift = 0f
     private var maxShift = 0f
     private var width = 1
-    private var settling: Job? = null
+    private var fingerOffset = 0f
+    private var indicatorAnimation: Job? = null
     private var paging: Job? = null
 
     fun press(x: Float, width: Int, maxShift: Float) {
-        settling?.cancel()
+        indicatorAnimation?.cancel()
+        val from = indicatorOffset
         downX = x
         initialShift = translationX
         this.maxShift = maxShift
         this.width = width
-        move(x)
+        updateTouch(x)
+        previewOffset = from
+        if (from == fingerOffset) return
+
+        indicatorAnimation = scope.launch {
+            // 目标可在平移中改变。按本帧占剩余进度的比例，从已绘制位置追向最新触点，
+            // 避免用新目标重算已经走过的路程，同时保证末帧抵达手指位置。
+            var previous = 0f
+            animate(0f, 1f, animationSpec = tween(150, easing = LinearOutSlowInEasing)) { t, _ ->
+                val step = if (t >= 1f) 1f else (t - previous) / (1f - previous)
+                previewOffset = lerp(previewOffset, fingerOffset, step)
+                previous = t
+            }
+        }
     }
 
     fun move(x: Float) {
+        updateTouch(x)
+        if (indicatorAnimation?.isActive != true) previewOffset = fingerOffset
+    }
+
+    private fun updateTouch(x: Float) {
         val shift = initialShift + (x - downX) * 2f * maxShift / width
         translationX = shift.coerceIn(-maxShift, maxShift)
         // 扣除底栏的移动量，使选中框中心保持在触点下方。两端保留完整的选中框。
         val localX = x - translationX
         val tabs = MainDestination.entries
-        previewOffset = (localX * tabs.size / width - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
+        fingerOffset = (localX * tabs.size / width - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
         previewTab = mainTabAt(localX, width, direction)
     }
 
     fun finish(commit: Boolean) {
+        // 快速点按时从当前画面衔接吸附动画，不能让按下动画继续写入位置。
+        indicatorAnimation?.cancel()
         val target = if (commit) previewTab else null
         val from = previewOffset
         val shift = translationX
         val pageChange = target?.let { selectPage(it) }
         previewTab = target
-        settling = scope.launch {
+        indicatorAnimation = scope.launch {
             animate(0f, 1f, animationSpec = tween(180, easing = LinearOutSlowInEasing)) { t, _ ->
                 val to = mainTabOffset(target?.toFloat() ?: pagePosition(), direction)
                 previewOffset = lerp(from, to, t)

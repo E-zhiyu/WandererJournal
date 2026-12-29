@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -166,16 +167,14 @@ private fun Modifier.floatingBarGestures(motion: FloatingBarMotion) = pointerInp
                 }
                 val change = event.changes.first()
                 if (change.id != down.id || change.isConsumed) break
+                // 按下后持续跟踪同一根手指，松手时只用横坐标选页，不限制松手区域。
+                commit = change.changedToUp()
                 change.consume()
                 motion.move(change.position.x - inset)
-                if (!change.pressed) {
-                    val slop = viewConfiguration.touchSlop
-                    commit = change.position.y in -slop..(size.height + slop)
-                    break
-                }
+                if (commit) break
             }
         } finally {
-            // 系统取消、多指中断或纵向拖离后松手均不切页。
+            // 系统取消或多指中断时不切页。
             motion.finish(commit)
         }
     }
