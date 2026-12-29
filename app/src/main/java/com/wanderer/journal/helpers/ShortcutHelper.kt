@@ -1,5 +1,6 @@
 package com.wanderer.journal.helpers
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -64,13 +65,15 @@ object ShortcutHelper {
      * 构建在 [ShortcutBuildInfo] 中定义的快捷方式
      *
      * @param context 上下文
+     * @param launcher 当前启用的桌面入口
      */
-    fun buildShortcuts(context: Context) {
+    fun buildShortcuts(context: Context, launcher: ComponentName) {
         val shortcutManager = context.getSystemService(ShortcutManager::class.java) ?: return
 
         val shortcutInfoList = ShortcutBuildInfo.entries.map { info ->
             // 构建基本信息
             val builder = ShortcutInfo.Builder(context, info.id)
+                .setActivity(launcher)
                 .setShortLabel(context.getString(info.shortLabelRes))
                 .setIcon(Icon.createWithResource(context, info.iconRes))
 

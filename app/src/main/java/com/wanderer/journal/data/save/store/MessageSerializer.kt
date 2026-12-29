@@ -40,6 +40,7 @@ object AppSettingSerializer :
     ProtoSerializer<AppSettings>(
         defaultValue = AppSettings.newBuilder()
             .setDynamicColor(true)
+            .setAdaptiveIcon(false)
             .setFirstScreen(FirstScreen.HOME.ordinal)
             .setThemeMode(ThemeMode.FOLLOW_SYSTEM.ordinal)
             .setShowHdr(true)

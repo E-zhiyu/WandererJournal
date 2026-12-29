@@ -17,18 +17,23 @@ import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.BackupFrequency
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.auxiliary.enums.unique.TagStrings
+import com.wanderer.journal.data.save.store.AppSettingSerializer
+import com.wanderer.journal.data.save.store.appSettingStore
 import com.wanderer.journal.data.save.store.autoBackupStore
 import com.wanderer.journal.data.save.store.securityStore
 import com.wanderer.journal.data.save.store.updateStore
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.ShortcutHelper
 import com.wanderer.journal.helpers.file.deleteFile
+import com.wanderer.journal.helpers.launcherIcon
 import com.wanderer.journal.ui.pages.AuthState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
@@ -37,12 +42,26 @@ class WandererJournal : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // 动态注册（通知渠道、快捷方式）
         NotificationHelper.createNotificationChannels(context = this)
-        ShortcutHelper.buildShortcuts(context = this)
 
         // 判断是否为主进程
         if (getProcessName() != packageName) return
+
+        // 冷启动时同步已保存的图标，之后仅在图标设置改变时重新绑定桌面快捷方式。
+        applicationScope.launch {
+            appSettingStore.data
+                .catch { if (it is IOException) emit(AppSettingSerializer.defaultValue) else throw it }
+                .map { it.launcherIcon() }
+                .distinctUntilChanged()
+                .collect { icon ->
+                    try {
+                        val launcher = icon.applyTo(this@WandererJournal)
+                        ShortcutHelper.buildShortcuts(this@WandererJournal, launcher)
+                    } catch (e: RuntimeException) {
+                        Log.e(LogTags.APPLICATION.n(), "同步桌面图标或快捷方式失败", e)
+                    }
+                }
+        }
 
         // 备份配置和 WorkManager 的查询无需阻塞首帧。
         applicationScope.launch { scheduleAutoBackup() }

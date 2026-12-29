@@ -1,13 +1,10 @@
 package com.wanderer.journal.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -16,15 +13,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Dp
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.drawable.toBitmap
-import com.wanderer.journal.R
+import com.wanderer.journal.ui.components.AppIcon
 import kotlin.math.hypot
 
 /**
@@ -41,17 +32,6 @@ fun ExpandingMask(
     iconCornerRadius: Dp,
     modifier: Modifier = Modifier,
 ) {
-    // 获取应用图标
-    val context = LocalContext.current
-    val resource = LocalResources.current
-    val drawable = remember {
-        try {
-            context.packageManager.getApplicationIcon(context.packageName)
-        } catch (_: Exception) {
-            ResourcesCompat.getDrawable(resource, R.mipmap.ic_launcher, context.theme)
-        }
-    }
-
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // 1. 遮罩层（中间挖圆角方洞）
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -79,14 +59,11 @@ fun ExpandingMask(
         }
 
         // 2. 图标（在遮罩之上，随扩张淡出）
-        if (iconAlpha > 0f && drawable != null) {
-            Image(
-                bitmap = drawable.toBitmap(config = Bitmap.Config.ARGB_8888).asImageBitmap(),
-                contentDescription = null,
+        if (iconAlpha > 0f) {
+            AppIcon(
                 modifier = Modifier
                     .size(iconSize)
-                    .graphicsLayer { alpha = iconAlpha },
-                contentScale = ContentScale.Fit,
+                    .graphicsLayer { alpha = iconAlpha }
             )
         }
     }

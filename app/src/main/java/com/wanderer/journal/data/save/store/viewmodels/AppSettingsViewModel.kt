@@ -39,6 +39,10 @@ class AppSettingsViewModel(
         dataStore.updateData { it.toBuilder().setDynamicColor(dynamicColor).build() }
     }
 
+    fun setAdaptiveIcon(adaptiveIcon: Boolean) = viewModelScope.launch {
+        dataStore.updateData { it.toBuilder().setAdaptiveIcon(adaptiveIcon).build() }
+    }
+
     fun setFirstScreen(firstScreen: Int) = viewModelScope.launch(
         Dispatchers.IO
     ) {

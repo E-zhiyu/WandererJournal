@@ -8,6 +8,7 @@ message AppSettings {
   bool dynamic_color = 2;         // 动态色彩
   int32 first_screen = 3;         // 启动时的第一屏
   bool show_hdr = 4;              // 是否显示 HDR 图片效果
+  bool adaptive_icon = 5;         // 使用壁纸配色的应用图标
 }
 
 // 自动备份设置

@@ -2,7 +2,6 @@ package com.wanderer.journal.ui.pages.main.settings.sub
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,16 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
@@ -47,6 +42,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.RepositoryAddress
 import com.wanderer.journal.helpers.AboutHelper
+import com.wanderer.journal.ui.components.AppIcon
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -60,7 +56,6 @@ fun AboutScreen(
     var showRepoDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val resource = LocalResources.current
 
     // 获取版本名称
     val versionName = remember {
@@ -71,31 +66,17 @@ fun AboutScreen(
         }
     }
 
-    // 获取应用图标
-    val drawable = remember {
-        try {
-            context.packageManager.getApplicationIcon(context.packageName)
-        } catch (_: Exception) {
-            ResourcesCompat.getDrawable(resource, R.mipmap.ic_launcher, context.theme)
-        }
-    }
-
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
         title = stringResource(R.string.about_software)
     ) {
         // App 图标
         item {
-            if (drawable != null) {
-                Image(
-                    bitmap = drawable.toBitmap(config = Bitmap.Config.ARGB_8888)
-                        .asImageBitmap(),
-                    contentDescription = "App Icon",
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(Radius.Large))
-                )
-            }
+            AppIcon(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(Radius.Large))
+            )
         }
 
         // App 名称

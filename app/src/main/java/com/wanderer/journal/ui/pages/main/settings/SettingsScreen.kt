@@ -258,6 +258,18 @@ private fun SettingsContent(
                     onCheckedChange = { appVm.setDynamicColor(it) }
                 )
             }
+
+            item {
+                Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
+                SettingSwitchItem(
+                    title = stringResource(R.string.adaptive_icon),
+                    subtitle = stringResource(R.string.adaptive_icon_subtitle),
+                    icon = ImageVector.vectorResource(R.drawable.outline_app_icon_24),
+                    normalRadius = Radius.MiddleArray,
+                    checked = appSettings.adaptiveIcon,
+                    onCheckedChange = { appVm.setAdaptiveIcon(it) }
+                )
+            }
         }
 
         // 启动界面 (Spinner)

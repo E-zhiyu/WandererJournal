@@ -5,6 +5,8 @@
 
     <color name="color_primary">#0050e1</color>
     <color name="color_primary_container">#dce1ff</color>
+    <color name="launcher_icon_background">@color/color_primary_container</color>
+    <color name="launcher_icon_foreground">@color/color_primary</color>
     <color name="color_on_primary">#ffffff</color>
     <color name="color_primary_night">#b5c4ff</color>
     <color name="color_primary_container_night">#003cad</color>

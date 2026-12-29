@@ -23,6 +23,7 @@
     <string name="theme_mode_dark">深色模式</string>
     <string name="theme_mode_follow_system">跟随系统</string>
     <string name="dynamic_color">动态配色</string>
+    <string name="adaptive_icon">自适应图标</string>
     <string name="diary_count">日记数量</string>
     <string name="paragraph_count">段落数量</string>
     <string name="start_date">日记开始日期</string>
@@ -339,6 +340,7 @@
     <string name="biometric_subtitle">请验证您的身份</string>
     <string name="theme_mode_subtitle">切换深浅色模式</string>
     <string name="dynamic_color_subtitle">将壁纸颜色作为APP主题色</string>
+    <string name="adaptive_icon_subtitle">根据壁纸颜色重绘应用图标</string>
     <string name="select_first_screen_subtitle">选择启动的第一屏</string>
     <string name="auto_update_check_subtitle">应用启动后自动检查更新</string>
     <string name="permissions_settings_subtitle">跳转至权限管理界面</string>

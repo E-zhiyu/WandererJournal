@@ -52,13 +52,33 @@
             android:name=".ui.pages.main.MainActivity"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
-            android:exported="true">
+            android:exported="true" />
+
+        <!-- 只切换桌面入口，通知和快捷方式始终可以直接启动 MainActivity。 -->
+        <activity-alias
+            android:name="${applicationId}.ColorLauncher"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".ui.pages.main.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name="${applicationId}.AdaptiveLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_adaptive"
+            android:roundIcon="@mipmap/ic_launcher_adaptive"
+            android:targetActivity=".ui.pages.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"

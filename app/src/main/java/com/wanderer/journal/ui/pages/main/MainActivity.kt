@@ -53,9 +53,11 @@ import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
+import com.wanderer.journal.helpers.launcherIcon
 import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.FloatingNavigationBar
+import com.wanderer.journal.ui.components.LocalAppIcon
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
@@ -93,7 +95,9 @@ class MainActivity : FragmentActivity() {
                 themeMode = ThemeMode.fromOrdinal(settings.themeMode),
                 dynamicColor = settings.dynamicColor
             ) {
-                MainScreen(initialSettings)
+                CompositionLocalProvider(LocalAppIcon provides settings.launcherIcon()) {
+                    MainScreen(initialSettings)
+                }
             }
         }
     }
