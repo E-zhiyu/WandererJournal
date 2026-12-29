@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统启动画面的图标与桌面图标保持一致，由 MainActivity 通过 SplashScreen.setSplashScreenTheme 选择。 -->
+    <style name="Theme.WandererJournal.Splash.Color" parent="Theme.WandererJournal">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+
+    <style name="Theme.WandererJournal.Splash.Adaptive" parent="Theme.WandererJournal">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_adaptive</item>
+    </style>
+</resources>

@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.main
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -89,6 +90,14 @@ class MainActivity : FragmentActivity() {
         setContent {
             val settings = dsAppSettingsViewModel().appSettings.collectAsStateWithLifecycle().value
                 ?: return@setContent
+            // 系统启动画面在进程启动前绘制，这里按当前图标设置持久化对应的启动画面主题，供下次冷启动使用。
+            LaunchedEffect(settings.launcherIcon()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    this@MainActivity.splashScreen.setSplashScreenTheme(
+                        settings.launcherIcon().splashTheme
+                    )
+                }
+            }
             // 导航的起始页只在启动时确定，主题则持续跟随设置。
             val initialSettings = remember { settings }
             MaterialAppTheme(

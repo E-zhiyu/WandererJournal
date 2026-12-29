@@ -9,15 +9,24 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.PackageManager.DONT_KILL_APP
 import android.os.Build
 import androidx.annotation.DrawableRes
+import androidx.annotation.StyleRes
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 
 internal fun AppSettings.launcherIcon(sdk: Int = Build.VERSION.SDK_INT): LauncherIcon =
     if (adaptiveIcon && sdk >= Build.VERSION_CODES.S) LauncherIcon.ADAPTIVE else LauncherIcon.COLOR
 
-internal enum class LauncherIcon(private val alias: String, @param:DrawableRes val resource: Int) {
-    COLOR("ColorLauncher", R.mipmap.ic_launcher),
-    ADAPTIVE("AdaptiveLauncher", R.mipmap.ic_launcher_adaptive);
+internal enum class LauncherIcon(
+    private val alias: String,
+    @param:DrawableRes val resource: Int,
+    @param:StyleRes val splashTheme: Int,
+) {
+    COLOR("ColorLauncher", R.mipmap.ic_launcher, R.style.Theme_WandererJournal_Splash_Color),
+    ADAPTIVE(
+        "AdaptiveLauncher",
+        R.mipmap.ic_launcher_adaptive,
+        R.style.Theme_WandererJournal_Splash_Adaptive
+    );
 
     private fun component(context: Context) = ComponentName(context, "${context.packageName}.$alias")
 
@@ -33,7 +42,7 @@ internal enum class LauncherIcon(private val alias: String, @param:DrawableRes v
                 COLOR to COMPONENT_ENABLED_STATE_DISABLED
             )
         }
-        return desired.filter { (icon, state) -> currentState(icon) != state }
+        return desired.filter { [icon, state] -> currentState(icon) != state }
     }
 
     /** 同步系统入口并返回快捷方式应绑定的组件。 */
@@ -44,11 +53,11 @@ internal enum class LauncherIcon(private val alias: String, @param:DrawableRes v
         if (changes.isEmpty()) return launcher
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            manager.setComponentEnabledSettings(changes.map { (icon, state) ->
+            manager.setComponentEnabledSettings(changes.map { [icon, state] ->
                 PackageManager.ComponentEnabledSetting(icon.component(context), state, DONT_KILL_APP)
             })
         } else {
-            changes.forEach { (icon, state) ->
+            changes.forEach { [icon, state] ->
                 manager.setComponentEnabledSetting(icon.component(context), state, DONT_KILL_APP)
             }
         }

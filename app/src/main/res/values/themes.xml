@@ -10,4 +10,9 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
+
+    <!-- Android 12+ 系统启动画面主题，仅供 SplashScreen.setSplashScreenTheme 在运行时按图标设置选择。 -->
+    <style name="Theme.WandererJournal.Splash.Color" parent="Theme.WandererJournal" />
+
+    <style name="Theme.WandererJournal.Splash.Adaptive" parent="Theme.WandererJournal" />
 </resources>
