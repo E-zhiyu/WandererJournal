@@ -41,7 +41,6 @@ interface DiaryDao {
         (SELECT CASE WHEN privacyType = 2 THEN NULL ELSE SUBSTR(content, 1, 30) END
          FROM paragraphs WHERE parentDiaryId = d.diaryId
          ORDER BY createTime, paragraphId LIMIT 1) AS paragraphFragment,
-        EXISTS (SELECT 1 FROM paragraphs WHERE parentDiaryId = d.diaryId) AS hasParagraph,
         (SELECT COALESCE(SUM(LENGTH(content)), 0) FROM paragraphs
          WHERE parentDiaryId = d.diaryId) AS charCount
         FROM diaries d

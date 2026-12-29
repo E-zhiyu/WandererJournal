@@ -55,16 +55,16 @@ import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
-import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
-import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
@@ -374,7 +374,7 @@ fun DiaryListItem(
     }
     val annotated = rememberRichText(
         text = item.paragraphFragment ?: stringResource(
-            if (item.hasParagraph) R.string.diary_preview_protected else R.string.diary_preview_empty
+            if (item.charCount > 0) R.string.diary_preview_protected else R.string.diary_preview_empty
         ),
         rules = roleRules,
     )
