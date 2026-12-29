@@ -296,6 +296,9 @@ private fun rememberScreenEntries(
                         onNavigateShared(media, transition)
                     },
                     enterDate = route.date,
+                    onAddEmotionTag = {
+                        onNavigate(ScreenNavKey.EmotionTagInput())
+                    },
                     initialMode = ParagraphMode.WRITE
                 )
             }
@@ -309,6 +312,9 @@ private fun rememberScreenEntries(
                         onNavigateShared(media, transition)
                     },
                     enterDate = route.date,
+                    onAddEmotionTag = {
+                        onNavigate(ScreenNavKey.EmotionTagInput())
+                    },
                     initialMode = ParagraphMode.READ
                 )
             }

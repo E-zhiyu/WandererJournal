@@ -196,6 +196,7 @@ fun ParagraphRoute(
     onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     enterDate: LocalDate,
     initialMode: ParagraphMode,
+    onAddEmotionTag: () -> Unit = {},
     viewModel: ParagraphViewModel = paragraphViewModel(),
 ) {
     val paragraphs by viewModel.paragraphs.collectAsStateWithLifecycle()
@@ -226,6 +227,7 @@ fun ParagraphRoute(
         },
         roleSearchQuery = viewModel.roleSearchQuery,
         roleSearchResult = roleSearchResult,
+        onAddEmotionTag = onAddEmotionTag,
     )
 }
 
