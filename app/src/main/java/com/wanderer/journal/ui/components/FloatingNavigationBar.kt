@@ -1,7 +1,8 @@
 package com.wanderer.journal.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -39,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wanderer.journal.ui.pages.main.MainDestination
@@ -47,9 +50,11 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import kotlinx.coroutines.launch
 
-/** 以 Pager 为唯一选中状态。外层处理系统避让，只有胶囊内部采样页面背景。 */
+private val BarInset = 4.dp
+private val MaxBarShift = 6.dp
+
+/** 按住底栏时预览手指位置，松手后提交翻页。平时指示器跟随 Pager。 */
 @Composable
 internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState) {
     val tabs = MainDestination.entries
@@ -63,11 +68,13 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     val scope = rememberCoroutineScope()
 
-    fun selectPage(index: Int) {
-        // 手指在同一个标签内移动时，不重复启动翻页动画。
-        if (pagerState.targetPage != index) {
-            scope.launch { pagerState.animateScrollToPage(index) }
-        }
+    val motion = remember(pagerState, direction) {
+        FloatingBarMotion(
+            scope = scope,
+            direction = direction,
+            pagePosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+            animateToPage = { pagerState.animateScrollToPage(it) },
+        )
     }
 
     Box(
@@ -78,6 +85,10 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
+            // 手势坐标系固定在原处，避免底栏自身的移动反过来干扰触点。
+            modifier = Modifier
+                .floatingBarGestures(motion)
+                .graphicsLayer { translationX = motion.translationX },
             shape = CircleShape,
             color = Color.Transparent,
             shadowElevation = 6.dp,
@@ -86,36 +97,35 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
             Row(
                 modifier = Modifier
                     .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
-                    .padding(4.dp)
+                    .padding(BarInset)
                     .width(76.dp * tabs.size)
                     .selectableGroup()
-                    .pointerInput(pagerState, direction) {
-                        detectHorizontalDragGestures { change, _ ->
-                            selectPage(mainTabAt(change.position.x, size.width, direction))
-                        }
-                    }
                     .drawBehind {
-                        // 在绘制阶段读取进度，手指拖动、点击翻页和返回起始页共用一条动画。
-                        val page = pagerState.currentPage + pagerState.currentPageOffsetFraction
                         val tabWidth = size.width / tabs.size
                         drawRoundRect(
                             color = colors.primary.copy(alpha = 0.15f),
-                            topLeft = Offset(mainTabOffset(page, direction) * tabWidth, 0f),
+                            topLeft = Offset(motion.indicatorOffset * tabWidth, 0f),
                             size = Size(tabWidth, size.height),
                             cornerRadius = CornerRadius(size.height / 2f),
                         )
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val highlighted = motion.previewTab ?: pagerState.currentPage
                 tabs.forEachIndexed { index, tab ->
-                    val selected = index == pagerState.currentPage
-                    val tint = if (selected) colors.primary else colors.onSurface
+                    val tint = if (index == highlighted) colors.primary else colors.onSurface
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 56.dp)
                             .clip(CircleShape)
-                            .selectable(selected = selected, role = Role.Tab) { selectPage(index) }
+                            .selectable(
+                                selected = index == pagerState.currentPage,
+                                role = Role.Tab,
+                                interactionSource = null,
+                                indication = null,
+                                onClick = { motion.selectPage(index) },
+                            )
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
@@ -136,14 +146,37 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
     }
 }
 
-/** 返回指示器的物理位置，以单个标签的宽度为单位。 */
-internal fun mainTabOffset(page: Float, direction: LayoutDirection): Float {
-    val last = MainDestination.entries.lastIndex.toFloat()
-    return (if (direction == LayoutDirection.Rtl) last - page else page).coerceIn(0f, last)
-}
-
-internal fun mainTabAt(x: Float, width: Int, direction: LayoutDirection): Int {
-    val tabs = MainDestination.entries
-    val index = (x * tabs.size / width.coerceAtLeast(1)).toInt().coerceIn(tabs.indices)
-    return if (direction == LayoutDirection.Rtl) tabs.lastIndex - index else index
+private fun Modifier.floatingBarGestures(motion: FloatingBarMotion) = pointerInput(motion) {
+    val inset = BarInset.roundToPx()
+    val maxShift = MaxBarShift.toPx()
+    awaitEachGesture {
+        // 先于子项接管触摸，让 selectable 只处理键盘和无障碍点击。
+        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+        down.consume()
+        val width = (size.width - 2 * inset).coerceAtLeast(1)
+        motion.press(down.position.x - inset, width, maxShift)
+        var commit = false
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.size != 1) {
+                    // 第二根手指可能落在另一个标签上，不能让该标签再单独响应点击。
+                    event.changes.forEach { it.consume() }
+                    break
+                }
+                val change = event.changes.first()
+                if (change.id != down.id || change.isConsumed) break
+                change.consume()
+                motion.move(change.position.x - inset)
+                if (!change.pressed) {
+                    val slop = viewConfiguration.touchSlop
+                    commit = change.position.y in -slop..(size.height + slop)
+                    break
+                }
+            }
+        } finally {
+            // 系统取消、多指中断或纵向拖离后松手均不切页。
+            motion.finish(commit)
+        }
+    }
 }
