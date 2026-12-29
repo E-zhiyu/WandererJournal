@@ -244,9 +244,11 @@ fun ParagraphInputBar(
                     } else null
                     IconButton(
                         onClick = onOpenAttachment,
-                        modifier = Modifier.padding(start = 2.dp).semantics {
-                            if (attachmentState != null) stateDescription = attachmentState
-                        }
+                        modifier = Modifier
+                            .padding(start = 2.dp)
+                            .semantics {
+                                if (attachmentState != null) stateDescription = attachmentState
+                            }
                     ) {
                         Box {
                             Icon(
@@ -1139,7 +1141,8 @@ private fun AttachmentLocationPage(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
                 .padding(vertical = Interval.DefaultPadding),
             horizontalArrangement = Arrangement.Center
         ) {
@@ -1402,7 +1405,12 @@ private fun AttachmentDateTimePage(
  * @param onClick 点击回调
  */
 @Composable
-private fun AttachmentValueRow(normalRadius: Array<Dp>, title: String, value: String, onClick: () -> Unit) {
+private fun AttachmentValueRow(
+    normalRadius: Array<Dp>,
+    title: String,
+    value: String,
+    onClick: () -> Unit
+) {
     PressableCard(
         normalRadius = normalRadius,
         onClick = { onClick() }
