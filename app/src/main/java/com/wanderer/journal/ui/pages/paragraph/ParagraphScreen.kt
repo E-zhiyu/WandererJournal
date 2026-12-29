@@ -983,7 +983,7 @@ fun ParagraphScreen(
     }
 
     // 附属数据对话框
-    if (showAttachmentSheet && LocalIsTopNavScreen.current) {
+    if (showAttachmentSheet) {
         ParagraphAttachmentSheet(
             attachment = inputState.attachment,
             emotionTags = emotionTags,
