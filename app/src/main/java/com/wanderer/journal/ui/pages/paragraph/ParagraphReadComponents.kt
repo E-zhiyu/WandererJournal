@@ -111,6 +111,7 @@ internal fun ParagraphJumpPanel(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         PressableCard(
+            modifier = Modifier.animateContentSize(),
             onClick = { onJumpToPosition() },
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
@@ -121,7 +122,7 @@ internal fun ParagraphJumpPanel(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-//                    modifier = Modifier.animateContentSize(),
+                    modifier = Modifier.animateContentSize(),
                     text = position?.formatPosition(totalCount)
                         ?: stringResource(R.string.not_applicable),
                     style = MaterialTheme.typography.titleMedium,
@@ -326,7 +327,7 @@ fun ParagraphFilterSheet(
                 FilterChip(
                     selected = filter.mediaRequired,
                     onClick = { filter = filter.copy(mediaRequired = !filter.mediaRequired) },
-                    label = { Text(text = stringResource(R.string.media)) }
+                    label = { Text(text = stringResource(R.string.include_media)) }
                 )
                 FilterChip(
                     selected = filter.locationRequired,
