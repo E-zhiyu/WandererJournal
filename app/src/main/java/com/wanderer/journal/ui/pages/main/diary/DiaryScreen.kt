@@ -373,7 +373,9 @@ fun DiaryListItem(
         }
     }
     val annotated = rememberRichText(
-        text = item.paragraphFragment,
+        text = item.paragraphFragment ?: stringResource(
+            if (item.hasParagraph) R.string.diary_preview_protected else R.string.diary_preview_empty
+        ),
         rules = roleRules,
     )
 
