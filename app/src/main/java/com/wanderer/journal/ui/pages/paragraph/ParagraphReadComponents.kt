@@ -114,39 +114,19 @@ internal fun ParagraphJumpPanel(
             onClick = { onJumpToPosition() },
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
         ) {
-            val label = when {
-                position == null -> stringResource(R.string.not_applicable)
-                position.currentIndex != null -> "${position.currentIndex + 1}/$totalCount"
-                position.boundary == MatchBoundary.BEFORE_FIRST ->
-                    stringResource(R.string.search_match_before_first)
-                position.boundary == MatchBoundary.AFTER_LAST ->
-                    stringResource(R.string.search_match_after_last)
-                else -> stringResource(
-                    R.string.search_match_between,
-                    position.previousIndex + 1,
-                    position.nextIndex + 1
-                )
-            }
-            val showTotal = position != null && position.currentIndex == null
-            Column(
+            Box(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = label,
-                    style = if (showTotal) MaterialTheme.typography.titleSmall
-                        else MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center
+//                    modifier = Modifier.animateContentSize(),
+                    text = position?.formatPosition(totalCount)
+                        ?: stringResource(R.string.not_applicable),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1
                 )
-                if (showTotal) {
-                    Text(
-                        text = stringResource(R.string.search_match_total, totalCount),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
             }
         }
 
@@ -164,6 +144,21 @@ internal fun ParagraphJumpPanel(
             )
         }
     }
+}
+
+/**
+ * 将段落匹配项的位置转换为文本用于显示
+ *
+ * @param totalCount 匹配项总数
+ */
+private fun ParagraphMatchPosition.formatPosition(totalCount: Int): String {
+    val label = when {
+        currentIndex != null -> (currentIndex + 1).toString()
+        boundary == MatchBoundary.BEFORE_FIRST -> "…1"
+        boundary == MatchBoundary.AFTER_LAST -> "${totalCount}…"
+        else -> "${previousIndex + 1}…${nextIndex + 1}"
+    }
+    return "${label}/${totalCount}"
 }
 
 /**
@@ -197,6 +192,7 @@ fun JumpPositionDialog(
                 maxCount <= 0 -> helpText
                 parseJumpPosition(input, maxCount) == null ->
                     stringResource(R.string.search_jump_position_invalid, maxCount)
+
                 else -> null
             }
         },
