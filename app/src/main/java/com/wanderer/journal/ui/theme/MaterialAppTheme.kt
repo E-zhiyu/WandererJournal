@@ -1,14 +1,14 @@
 package com.wanderer.journal.ui.theme
 
+import android.app.UiModeManager
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.ChecksSdkIntAtLeast
-import androidx.annotation.ColorRes
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -19,17 +19,18 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
-import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
 
 @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
@@ -50,17 +51,25 @@ fun MaterialAppTheme(
     // 仅在 Compose 树中使用所选明暗模式的资源，不修改 Activity 或系统配置。
     val resources = remember(context, configuration, dark) {
         val config = Configuration(configuration).apply {
-            val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            val night =
+                if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }
         context.createConfigurationContext(config).resources
     }
-    val scheme = remember(context, resources, dark, dynamicColor) {
-        if (dynamicColor && supportsDynamicColor) {
+    val scheme = if (dynamicColor && supportsDynamicColor) {
+        remember(context, resources, dark) {
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            staticColorScheme(resources)
         }
+    } else {
+        val contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            !LocalInspectionMode.current
+        ) {
+            systemContrast()
+        } else {
+            0f
+        }
+        staticColorScheme(dark, contrast)
     }
 
     val activity = LocalActivity.current as? ComponentActivity
@@ -77,13 +86,35 @@ fun MaterialAppTheme(
     CompositionLocalProvider(LocalResources provides resources) {
         MaterialExpressiveTheme(
             colorScheme = animateColorScheme(scheme),
+            typography = AppTypography,
             motionScheme = MotionScheme.expressive(),
             content = content
         )
     }
 }
 
-/** 只过渡配色，保留现有导航栈和页面状态。连续切换时从当前颜色继续。 */
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+@Composable
+private fun systemContrast(): Float {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(UiModeManager::class.java) }
+        ?: return 0f
+    var contrast by remember(manager) { mutableFloatStateOf(manager.contrast) }
+    DisposableEffect(manager) {
+        val listener = UiModeManager.ContrastChangeListener { contrast = it }
+        manager.addContrastChangeListener(context.mainExecutor, listener)
+        contrast = manager.contrast
+        onDispose { manager.removeContrastChangeListener(listener) }
+    }
+    return contrast
+}
+
+/**
+ * 带有渐变动画的配色方案切换函数
+ * 只过渡配色，保留现有导航栈和页面状态。连续切换时从当前颜色继续。
+ *
+ * @param target 切换到的配色方案
+ **/
 @Composable
 private fun animateColorScheme(target: ColorScheme): ColorScheme {
     var current by remember { mutableStateOf(target) }
@@ -98,61 +129,13 @@ private fun animateColorScheme(target: ColorScheme): ColorScheme {
     return current
 }
 
-private fun staticColorScheme(resources: Resources): ColorScheme {
-    fun color(@ColorRes id: Int) = Color(resources.getColor(id, null))
-
-    return ColorScheme(
-        primary = color(R.color.md_theme_primary),
-        onPrimary = color(R.color.md_theme_onPrimary),
-        primaryContainer = color(R.color.md_theme_primaryContainer),
-        onPrimaryContainer = color(R.color.md_theme_onPrimaryContainer),
-        secondary = color(R.color.md_theme_secondary),
-        onSecondary = color(R.color.md_theme_onSecondary),
-        secondaryContainer = color(R.color.md_theme_secondaryContainer),
-        onSecondaryContainer = color(R.color.md_theme_onSecondaryContainer),
-        tertiary = color(R.color.md_theme_tertiary),
-        onTertiary = color(R.color.md_theme_onTertiary),
-        tertiaryContainer = color(R.color.md_theme_tertiaryContainer),
-        onTertiaryContainer = color(R.color.md_theme_onTertiaryContainer),
-        error = color(R.color.md_theme_error),
-        onError = color(R.color.md_theme_onError),
-        errorContainer = color(R.color.md_theme_errorContainer),
-        onErrorContainer = color(R.color.md_theme_onErrorContainer),
-        background = color(R.color.md_theme_background),
-        onBackground = color(R.color.md_theme_onBackground),
-        surface = color(R.color.md_theme_surface),
-        onSurface = color(R.color.md_theme_onSurface),
-        surfaceVariant = color(R.color.md_theme_surfaceVariant),
-        onSurfaceVariant = color(R.color.md_theme_onSurfaceVariant),
-        outline = color(R.color.md_theme_outline),
-        outlineVariant = color(R.color.md_theme_outlineVariant),
-        scrim = color(R.color.md_theme_scrim),
-        surfaceTint = color(R.color.md_theme_primary),
-        inverseSurface = color(R.color.md_theme_inverseSurface),
-        inverseOnSurface = color(R.color.md_theme_inverseOnSurface),
-        inversePrimary = color(R.color.md_theme_inversePrimary),
-        primaryFixed = color(R.color.md_theme_primaryFixed),
-        onPrimaryFixed = color(R.color.md_theme_onPrimaryFixed),
-        primaryFixedDim = color(R.color.md_theme_primaryFixedDim),
-        onPrimaryFixedVariant = color(R.color.md_theme_onPrimaryFixedVariant),
-        secondaryFixed = color(R.color.md_theme_secondaryFixed),
-        onSecondaryFixed = color(R.color.md_theme_onSecondaryFixed),
-        secondaryFixedDim = color(R.color.md_theme_secondaryFixedDim),
-        onSecondaryFixedVariant = color(R.color.md_theme_onSecondaryFixedVariant),
-        tertiaryFixed = color(R.color.md_theme_tertiaryFixed),
-        onTertiaryFixed = color(R.color.md_theme_onTertiaryFixed),
-        tertiaryFixedDim = color(R.color.md_theme_tertiaryFixedDim),
-        onTertiaryFixedVariant = color(R.color.md_theme_onTertiaryFixedVariant),
-        surfaceDim = color(R.color.md_theme_surfaceDim),
-        surfaceBright = color(R.color.md_theme_surfaceBright),
-        surfaceContainerLowest = color(R.color.md_theme_surfaceContainerLowest),
-        surfaceContainerLow = color(R.color.md_theme_surfaceContainerLow),
-        surfaceContainer = color(R.color.md_theme_surfaceContainer),
-        surfaceContainerHigh = color(R.color.md_theme_surfaceContainerHigh),
-        surfaceContainerHighest = color(R.color.md_theme_surfaceContainerHighest),
-    )
-}
-
+/**
+ * 动态配色切换时用于插值
+ *
+ * @param from 原来的配色方案
+ * @param to 切换到的配色方案
+ * @param fraction 插值的进度
+ */
 internal fun interpolateColors(from: ColorScheme, to: ColorScheme, fraction: Float): ColorScheme =
     ColorScheme(
         primary = lerp(from.primary, to.primary, fraction),
@@ -187,20 +170,40 @@ internal fun interpolateColors(from: ColorScheme, to: ColorScheme, fraction: Flo
         primaryFixed = lerp(from.primaryFixed, to.primaryFixed, fraction),
         onPrimaryFixed = lerp(from.onPrimaryFixed, to.onPrimaryFixed, fraction),
         primaryFixedDim = lerp(from.primaryFixedDim, to.primaryFixedDim, fraction),
-        onPrimaryFixedVariant = lerp(from.onPrimaryFixedVariant, to.onPrimaryFixedVariant, fraction),
+        onPrimaryFixedVariant = lerp(
+            from.onPrimaryFixedVariant,
+            to.onPrimaryFixedVariant,
+            fraction
+        ),
         secondaryFixed = lerp(from.secondaryFixed, to.secondaryFixed, fraction),
         onSecondaryFixed = lerp(from.onSecondaryFixed, to.onSecondaryFixed, fraction),
         secondaryFixedDim = lerp(from.secondaryFixedDim, to.secondaryFixedDim, fraction),
-        onSecondaryFixedVariant = lerp(from.onSecondaryFixedVariant, to.onSecondaryFixedVariant, fraction),
+        onSecondaryFixedVariant = lerp(
+            from.onSecondaryFixedVariant,
+            to.onSecondaryFixedVariant,
+            fraction
+        ),
         tertiaryFixed = lerp(from.tertiaryFixed, to.tertiaryFixed, fraction),
         onTertiaryFixed = lerp(from.onTertiaryFixed, to.onTertiaryFixed, fraction),
         tertiaryFixedDim = lerp(from.tertiaryFixedDim, to.tertiaryFixedDim, fraction),
-        onTertiaryFixedVariant = lerp(from.onTertiaryFixedVariant, to.onTertiaryFixedVariant, fraction),
+        onTertiaryFixedVariant = lerp(
+            from.onTertiaryFixedVariant,
+            to.onTertiaryFixedVariant,
+            fraction
+        ),
         surfaceDim = lerp(from.surfaceDim, to.surfaceDim, fraction),
         surfaceBright = lerp(from.surfaceBright, to.surfaceBright, fraction),
-        surfaceContainerLowest = lerp(from.surfaceContainerLowest, to.surfaceContainerLowest, fraction),
+        surfaceContainerLowest = lerp(
+            from.surfaceContainerLowest,
+            to.surfaceContainerLowest,
+            fraction
+        ),
         surfaceContainerLow = lerp(from.surfaceContainerLow, to.surfaceContainerLow, fraction),
         surfaceContainer = lerp(from.surfaceContainer, to.surfaceContainer, fraction),
         surfaceContainerHigh = lerp(from.surfaceContainerHigh, to.surfaceContainerHigh, fraction),
-        surfaceContainerHighest = lerp(from.surfaceContainerHighest, to.surfaceContainerHighest, fraction),
+        surfaceContainerHighest = lerp(
+            from.surfaceContainerHighest,
+            to.surfaceContainerHighest,
+            fraction
+        ),
     )
