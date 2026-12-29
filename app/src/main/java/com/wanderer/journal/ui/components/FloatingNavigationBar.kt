@@ -1,6 +1,8 @@
 package com.wanderer.journal.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -8,16 +10,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
@@ -43,14 +49,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wanderer.journal.ui.pages.main.MainDestination
+import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 private val BarInset = 4.dp
 private val MaxBarShift = 6.dp
@@ -176,6 +186,38 @@ private fun Modifier.floatingBarGestures(motion: FloatingBarMotion) = pointerInp
         } finally {
             // 系统取消或多指中断时不切页。
             motion.finish(commit)
+        }
+    }
+}
+
+/** 独立于数据库和 ViewModel，可在交互式预览中点击底栏或横向翻页。 */
+@Preview(name = "浅色", widthDp = 360, heightDp = 160)
+@Preview(name = "深色", widthDp = 360, heightDp = 160, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "窄屏大字", widthDp = 232, heightDp = 180, fontScale = 2f)
+@Composable
+private fun FloatingNavigationBarPreview() {
+    MaterialAppTheme {
+        val tabs = MainDestination.entries
+        val pager = rememberPagerState(initialPage = MainDestination.HOME.ordinal) { tabs.size }
+        val haze = rememberHazeState()
+        val colors = MaterialTheme.colorScheme
+        Box(Modifier.fillMaxSize().background(colors.surface), contentAlignment = Alignment.BottomCenter) {
+            HorizontalPager(pager, Modifier.fillMaxSize().hazeSource(haze)) { index ->
+                val background = when (tabs[index]) {
+                    MainDestination.DIARY -> colors.primaryContainer
+                    MainDestination.HOME -> colors.secondaryContainer
+                    MainDestination.SETTINGS -> colors.tertiaryContainer
+                }
+                Box(
+                    Modifier.fillMaxSize()
+                        .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 48.dp)
+                        .background(background, RoundedCornerShape(20.dp))
+                        .padding(16.dp)
+                ) {
+                    Text(stringResource(tabs[index].titleRes), color = colors.onSurface)
+                }
+            }
+            FloatingNavigationBar(pager, haze)
         }
     }
 }
