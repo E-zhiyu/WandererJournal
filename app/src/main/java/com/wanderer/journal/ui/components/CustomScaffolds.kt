@@ -24,7 +24,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -86,33 +85,6 @@ fun BlurTopBar(
  * 避免最后一项被底栏遮挡；非主界面情况下默认为 0.dp。
  */
 val LocalBottomBarExtraPadding = staticCompositionLocalOf { 0.dp }
-
-/**
- * 带毛玻璃效果的导航底栏（[NavigationBar]）。
- *
- * 容器背景透明，模糊效果完全由 Haze 绘制，因此内容区域需要铺到底栏下方。
- *
- * @param hazeState 与内容区域模糊源共用的 Haze 状态
- * @param modifier 布局修饰符
- * @param content 导航项内容
- */
-@Composable
-fun BlurNavigationBar(
-    hazeState: HazeState,
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val style = rememberBlurBottomBarStyle()
-    NavigationBar(
-        modifier = modifier.hazeBlur(
-            input = HazeInput.Sources(hazeState),
-            style = style,
-        ),
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        content = content
-    )
-}
 
 /**
  * 带毛玻璃效果的大标题顶栏（[LargeTopAppBar]）。

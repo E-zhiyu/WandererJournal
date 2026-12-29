@@ -12,18 +12,14 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,7 +55,7 @@ import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.installLatestApk
 import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
-import com.wanderer.journal.ui.components.BlurNavigationBar
+import com.wanderer.journal.ui.components.FloatingNavigationBar
 import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
@@ -76,7 +71,6 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-// TODO:改为悬浮底栏
 /**
  * 主界面
  */
@@ -316,42 +310,19 @@ fun MainTabs(
         }
     }
 
-    // 主界面底栏的模糊源：各标签页内容统一注册到同一份 Haze 状态
+    // 仅采集翻页内容，悬浮底栏本身不进入模糊源。
     val hazeState = rememberHazeState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            BlurNavigationBar(hazeState = hazeState) {
-                MainDestination.entries.forEachIndexed { index, destination ->
-                    val selected = pagerState.currentPage == index
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(destination.iconRes),
-                                contentDescription = stringResource(destination.titleRes)
-                            )
-                        },
-                        label = { Text(stringResource(destination.titleRes)) }
-                    )
-                }
-            }
+            FloatingNavigationBar(pagerState, hazeState)
         }
     ) { innerPadding ->
-        // 内容铺满到系统底栏后方，由 Haze 模糊透出；
-        // 滚动内容底部需额外预留底栏（不含系统导航栏避让部分）的高度
-        val extraBottom = (
-                innerPadding.calculateBottomPadding() -
-                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                ).coerceAtLeast(0.dp)
+        // 子页面的 Scaffold 已处理系统安全区，只补上悬浮底栏和底部间距。
+        val systemBottom = ScaffoldDefaults.contentWindowInsets.asPaddingValues()
+            .calculateBottomPadding()
+        val extraBottom = (innerPadding.calculateBottomPadding() - systemBottom).coerceAtLeast(0.dp)
 
         CompositionLocalProvider(LocalBottomBarExtraPadding provides extraBottom) {
             HorizontalPager(

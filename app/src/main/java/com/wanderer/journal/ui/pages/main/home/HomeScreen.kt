@@ -235,8 +235,10 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-            // 底部为悬浮在底栏后方的区域预留高度，避免最后一张卡片被底栏遮挡
-            Spacer(Modifier.height(Interval.DefaultPadding + Interval.ListEdgeContentPadding + LocalBottomBarExtraPadding.current))
+            // 把安全区和底栏留白放在滚动内容末尾，卡片仍能从毛玻璃下方经过。
+            val bottomPadding = innerPadding.calculateBottomPadding() +
+                    LocalBottomBarExtraPadding.current + Interval.DefaultPadding + Interval.ListEdgeContentPadding
+            Spacer(Modifier.height(bottomPadding))
         }
     }
 
