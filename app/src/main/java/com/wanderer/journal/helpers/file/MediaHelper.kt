@@ -20,7 +20,6 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
-import com.wanderer.journal.helpers.appearance.AppearanceHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -105,7 +104,7 @@ data class MediaDetail(
 suspend fun captureWebView(webView: WebView): Bitmap? = withContext(Dispatchers.Main) {
     try {
         val context = webView.context
-        val screenWidthPx = AppearanceHelper.getScreenWidth(context)
+        val screenWidthPx = context.resources.displayMetrics.widthPixels
         val density = context.resources.displayMetrics.density
         Log.d(LogTags.MEDIA_HELPER.n(), "屏幕密度：$density")
         val realHeight = (webView.contentHeight * density).toInt()

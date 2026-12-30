@@ -117,9 +117,9 @@ import com.wanderer.journal.data.save.store.viewmodels.dsDiaryDraftViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.toJson
 import com.wanderer.journal.helpers.BiometricHelper
-import com.wanderer.journal.helpers.appearance.AndroidBridge
-import com.wanderer.journal.helpers.appearance.ImageGenerateListener
-import com.wanderer.journal.helpers.appearance.generateWebViewImage
+import com.wanderer.journal.helpers.AndroidBridge
+import com.wanderer.journal.helpers.ImageGenerateListener
+import com.wanderer.journal.helpers.generateWebViewImage
 import com.wanderer.journal.helpers.file.captureWebView
 import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.deleteFile

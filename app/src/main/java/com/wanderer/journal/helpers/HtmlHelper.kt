@@ -1,4 +1,4 @@
-package com.wanderer.journal.helpers.appearance
+package com.wanderer.journal.helpers
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -120,7 +120,7 @@ fun generateWebViewImage(
     jsonData: List<String>,
     context: Context,
     listener: ImageGenerateListener
-) : AndroidBridge? {
+): AndroidBridge? {
     if (jsonData.isEmpty()) {
         listener.onError("JSON数据为空")
         return null
@@ -142,7 +142,7 @@ fun generateWebViewImage(
     }
 
     // 动态获取当前手机屏幕的真实物理像素宽度 (px)
-    val screenWidthPx = AppearanceHelper.getScreenWidth(context)
+    val screenWidthPx = context.resources.displayMetrics.widthPixels
 
     // 用动态算出的屏幕宽度去强行测绘 WebView
     backgroundWebView.measure(

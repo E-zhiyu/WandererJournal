@@ -32,7 +32,7 @@
 }
 
 # JavaScript 交互桥梁类
--keep class com.wanderer.journal.helpers.appearance.AndroidBridge { *; }
+-keep class com.wanderer.journal.helpers.AndroidBridge { *; }
 
 # 软件更新信息类
 -keep class com.wanderer.journal.helpers.VersionInfo { *; }
