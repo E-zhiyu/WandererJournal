@@ -98,7 +98,6 @@ dependencies {
     implementation(libs.androidx.room.room.ktx)      // Room 的 Kotlin 支持
     implementation(libs.documentfile)                // 用于解析SAF 返回的指向本地文件的 Uri
     implementation(libs.lifecycle.process)           // 生命周期监听
-    implementation(libs.zibin.luban)                 // 图片压缩
     implementation(libs.devicecompat)                // 系统判断
     implementation(libs.xxpermissions)               // 权限申请框架
 

@@ -15,19 +15,15 @@ import android.util.Size
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
+import androidx.core.net.toFile
 import androidx.exifinterface.media.ExifInterface
-import androidx.lifecycle.LifecycleOwner
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import top.zibin.luban.api.Luban
-import top.zibin.luban.api.OnCompressListener
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -38,13 +34,6 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
-import kotlin.coroutines.resume
-
-interface ImageCompressCallback {
-    fun failed(message: String)
-
-    fun succeed()
-}
 
 /**
  * 媒体文件信息
@@ -347,17 +336,16 @@ private fun ContentResolver.readImageSize(uri: Uri, exif: ExifInterface?): Size 
     fun validSize(width: Int, height: Int) =
         if (width > 0 && height > 0) Size(width, height) else null
 
-    val exifSize = exif?.run {
+    // 压缩时完整保留原始 EXIF，标签中的像素尺寸可能仍是拍摄时的值。
+    val size = readImage(uri) { stream ->
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(stream, null, options)
+        validSize(options.outWidth, options.outHeight)
+    } ?: exif?.run {
         validSize(
             getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0),
             getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
         )
-    }
-    // 无 EXIF 的 PNG 等图片仍有尺寸信息。重新打开流，只读图片头，不分配像素缓冲区。
-    val size = exifSize ?: readImage(uri) { stream ->
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeStream(stream, null, options)
-        validSize(options.outWidth, options.outHeight)
     } ?: return Size(0, 0)
 
     return when (exif?.rotationDegrees) {
@@ -399,7 +387,7 @@ private val exifTags by lazy {
 }
 
 /**
- * 从文件中读取 EXIF 数据
+ * 读取 AndroidX 能识别的 EXIF 字段，不用于压缩时的原始元数据迁移。
  */
 suspend fun getExifFromFile(target: File): Map<String, String> =
     withContext(Dispatchers.IO) {
@@ -427,90 +415,36 @@ suspend fun writeExifToFile(target: File, exifMap: Map<String, String>?) =
 // ==================== 图片压缩 ====================
 
 /**
- * 压缩图片并替换原图
- *
- * Luban 是回调式 API，这里用 `suspendCancellableCoroutine` 桥接。
- * 成功时 resume；失败时 resume 对应的错误。
+ * 在同一目录生成可直接替换原图的预览。仅在 [awaitConfirmation] 返回 true 时提交。
+ * 关闭对话框、修改质量或取消协程只会删除本次生成的临时文件。
  */
-suspend fun compressImage(
-    uri: Uri?,
-    context: Context,
-    lifecycleOwner: LifecycleOwner,
-    callback: ImageCompressCallback? = null
-) = withContext(Dispatchers.IO) {
-    // 判断 Uri 类型
-    if (uri == null || ContentResolver.SCHEME_FILE != uri.scheme) {
-        Log.e(LogTags.MEDIA_HELPER.n(), "Uri类型为空或不为file")
-        callback?.failed("无法获取原图文件")
-        return@withContext
-    }
+internal suspend fun compressImage(
+    uri: Uri,
+    quality: Int,
+    awaitConfirmation: suspend (CompressionPreview) -> Boolean
+): Boolean = withContext(Dispatchers.IO) {
+    require(quality in 1..100)
+    val source = uri.toFile()
+    val path = source.toPath()
+    val before = Files.readAttributes(path, BasicFileAttributes::class.java)
+    val candidate = File.createTempFile(".preview-", ".tmp", source.parentFile)
+    try {
+        val preview = prepareCompression(source, candidate, quality)
+        ensureActive()
+        val confirmed = withContext(Dispatchers.Main.immediate) { awaitConfirmation(preview) }
+        if (!confirmed || !preview.isSmaller) return@withContext false
 
-    // 获取输出目录
-    val outputDir = DirectoryPaths.MEDIA_TEMP.getDir(context)
-    if (outputDir == null) {
-        Log.e(LogTags.MEDIA_HELPER.n(), "无法获取压缩图片输出目录")
-        callback?.failed("无法获取图片输出目录")
-        return@withContext
-    }
-
-    // 获取原始文件数据
-    val path = uri.path ?: run {
-        Log.e(LogTags.MEDIA_HELPER.n(), "无法从Uri中获取路径")
-        callback?.failed("无法获取原图文件")
-        return@withContext
-    }
-    val originFile = File(path)
-    val originExifMap = getExifFromFile(originFile)
-    val originSize = Files.readAttributes(
-        originFile.toPath(), BasicFileAttributes::class.java
-    ).size()
-    val originModifiedTime = originFile.lastModified()
-
-    // Luban 的 launch() 要求在带 Looper 的线程调用，
-    // 通过 suspendCancellableCoroutine 切回 Main 触发
-    withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { cont ->
-            Luban.with(context)
-                .load(uri)
-                .bindLifecycle(lifecycleOwner)
-                .setTargetDir(outputDir)
-                .setCompressListener(object : OnCompressListener {
-                    override fun onStart() {
-                    }
-
-                    override fun onSuccess(file: File) {
-                        val newSize = Files.readAttributes(
-                            file.toPath(), BasicFileAttributes::class.java
-                        ).size()
-
-                        if (originSize <= newSize) {
-                            Log.w(LogTags.MEDIA_HELPER.n(), "压缩后大小无变化或者更大")
-                            callback?.failed("图片已无法继续压缩")
-                            cont.resume(Unit)
-                            return
-                        }
-
-                        val copiedPath = Files.copy(
-                            file.toPath(),
-                            originFile.toPath(),
-                            StandardCopyOption.REPLACE_EXISTING
-                        )
-                        if (!copiedPath.toFile().setLastModified(originModifiedTime)) {
-                            Log.w(LogTags.MEDIA_HELPER.n(), "无法恢复原来的最后编辑时间")
-                        }
-                        runBlocking { writeExifToFile(copiedPath.toFile(), originExifMap) }
-
-                        callback?.succeed()
-                        cont.resume(Unit)
-                    }
-
-                    override fun onError(e: Throwable) {
-                        // 清理临时目录是 suspend，需在外部协程处理，这里直接调起
-                        callback?.failed("图片压缩失败")
-                        cont.resume(Unit)
-                    }
-                })
-                .launch()
+        val current = Files.readAttributes(path, BasicFileAttributes::class.java)
+        if (before.size() != current.size() || before.lastModifiedTime() != current.lastModifiedTime() ||
+            before.fileKey() != current.fileKey() || candidate.length() != preview.targetBytes
+        ) {
+            throw IOException("文件已变化，请重新打开压缩预览")
         }
+        Files.setLastModifiedTime(candidate.toPath(), before.lastModifiedTime())
+        ensureActive()
+        Files.move(candidate.toPath(), path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        true
+    } finally {
+        candidate.delete()
     }
 }

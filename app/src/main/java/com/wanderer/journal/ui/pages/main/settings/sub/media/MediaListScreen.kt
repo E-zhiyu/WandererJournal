@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,24 +65,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.helpers.file.ImageCompressCallback
 import com.wanderer.journal.helpers.file.MediaFileInfo
-import com.wanderer.journal.helpers.file.clearMediaTempDir
-import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize
 import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dropdown.SelectableMenuOption
-import com.wanderer.journal.ui.components.dialogs.DialogScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
@@ -97,7 +91,6 @@ import com.wanderer.journal.ui.pages.media.sharedElementFrom
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -107,7 +100,6 @@ fun MediaListScreen(
     viewModel: MediaListViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackHostState = remember { SnackbarHostState() }
 
@@ -116,7 +108,6 @@ fun MediaListScreen(
     var showOnlyUnreferenced by rememberSaveable { mutableStateOf(false) }  // 是否仅显示未关联的媒体
     var compressTarget by remember { mutableStateOf<MediaListItem?>(null) } // 需要压缩的目标
     var deleteTarget by remember { mutableStateOf<MediaListItem?>(null) }   // 需要删除的目标
-    var isCompressing by remember { mutableStateOf(false) }                 // 是否正在压缩
     var errorMessage by remember { mutableStateOf<String?>(null) }          // 错误提示信息
 
     // 从详情退回大图时，列表会先作为隐藏的下层重建。等它真正回到栈顶再扫描目录。
@@ -138,47 +129,7 @@ fun MediaListScreen(
         }
     }
 
-    /**
-     * 开始压缩指定媒体文件。
-     */
     val tipCompressSuccess = stringResource(R.string.compress_success)
-    fun startCompression(target: MediaListItem) {
-        isCompressing = true
-        scope.launch {
-            try {
-                compressImage(
-                    uri = target.info.uri,
-                    context = context,
-                    lifecycleOwner = lifecycleOwner,
-                    callback = object : ImageCompressCallback {
-                        override fun failed(message: String) {
-                            scope.launch {
-                                isCompressing = false
-                                snackHostState.showSnackbar(message)
-                                clearMediaTempDir(context)
-                            }
-                        }
-
-                        override fun succeed() {
-                            scope.launch {
-                                clearMediaTempDir(context)
-                                isCompressing = false
-                                viewModel.refresh()
-                                snackHostState.showSnackbar(tipCompressSuccess)
-                            }
-                        }
-                    },
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                isCompressing = false
-                errorMessage = e.localizedMessage ?: e.toString()
-            } finally {
-                isCompressing = false
-            }
-        }
-    }
 
     /**
      * 打开全屏媒体查看界面。
@@ -203,22 +154,24 @@ fun MediaListScreen(
         onSelectOrdering = viewModel::setOrdering,
         onSetAscending = viewModel::setAscending,
         onOpenMedia = openMedia,
-        onCompressMedia = { if (!isCompressing) compressTarget = it },
+        onCompressMedia = { compressTarget = it },
         onDeleteMedia = { deleteTarget = it },
         snackHostState = snackHostState,
     )
 
-    // 压缩确认对话框
-    compressTarget?.let {
-        MessageDialog(
+    compressTarget?.let { target ->
+        ImageCompressionDialog(
+            file = target.info,
             onDismiss = { compressTarget = null },
-            onConfirm = {
+            onCompressed = {
                 compressTarget = null
-                startCompression(it)
-            },
-            title = stringResource(R.string.compress),
-            message = stringResource(R.string.compress_confirm_message),
-            markdown = true,
+                // 原文件名和时间均不变，清除全屏图片的旧缓存。
+                context.imageLoader.memoryCache?.let { cache ->
+                    cache.keys.filter { it.key == target.info.uri.toString() }.forEach { cache.remove(it) }
+                }
+                viewModel.refresh()
+                scope.launch { snackHostState.showSnackbar(tipCompressSuccess) }
+            }
         )
     }
 
@@ -234,27 +187,6 @@ fun MediaListScreen(
             title = stringResource(R.string.delete_media),
             message = stringResource(R.string.delete_media_message)
         )
-    }
-
-    // 压缩进度对话框
-    if (isCompressing) {
-        DialogScaffold(
-            onDismiss = {},
-            confirmTitle = "",
-            onConfirm = null,
-            cancelTitle = "",
-            onCancel = null,
-            title = stringResource(R.string.compressing),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.compressing_message))
-            }
-        }
     }
 
     // 异常对话框
@@ -514,6 +446,13 @@ private fun MediaGridItem(
     var menuExpanded by remember { mutableStateOf(false) }
 
     val uriString = item.info.uri.toString()
+    val context = LocalContext.current
+    val thumbnail = remember(context, uriString, item.info.size) {
+        ImageRequest.Builder(context)
+            .data(item.info.uri)
+            .memoryCacheKey("media-thumbnail:$uriString:${item.info.size}")
+            .build()
+    }
 
     // 退出全屏时整页要收缩回这一格：位置随布局实时登记（滚动、旋转都跟着更新），
     // 图片比例用来算「缩到多小刚好铺满这一格」。
@@ -542,7 +481,7 @@ private fun MediaGridItem(
     ) {
         // 缩略图一直都在画：它是展开的起点，也是归位的落点
         AsyncImage(
-            model = item.info.uri,
+            model = thumbnail,
             contentDescription = stringResource(R.string.a11y_media_file, item.info.name),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
