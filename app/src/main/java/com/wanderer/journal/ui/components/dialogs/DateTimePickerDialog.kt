@@ -1,6 +1,7 @@
 package com.wanderer.journal.ui.components.dialogs
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -60,8 +61,10 @@ fun DatePickerDialogWithFilter(
             }) { Text(text = stringResource(R.string.confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
-            extraButtons()
+            Row {
+                extraButtons()
+                TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            }
         },
     ) {
         DatePicker(state = datePickerState)
