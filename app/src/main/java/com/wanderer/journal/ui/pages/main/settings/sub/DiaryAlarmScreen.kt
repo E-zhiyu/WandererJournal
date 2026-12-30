@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.pages.main.settings.sub
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,9 +43,9 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.data.save.store.viewmodels.DiaryAlarmViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
+import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
-import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
@@ -148,7 +149,9 @@ fun DiaryAlarmScreen(
             item {
                 Spacer(modifier = Modifier.height(Interval.DefaultPadding))
                 SettingCategoryTitle(stringResource(R.string.alarm_time))
-                FlowRow {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     val sortedTime = alarmSettings.alarmTimeList.sorted()
                     sortedTime.forEach { seconds ->
                         val time = String.format(
@@ -170,7 +173,10 @@ fun DiaryAlarmScreen(
                                     Icon(
                                         modifier = Modifier.size(Size.bodySmallIcon),
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.delete_alarm_time, time)
+                                        contentDescription = stringResource(
+                                            R.string.delete_alarm_time,
+                                            time
+                                        )
                                     )
                                 }
                             }
