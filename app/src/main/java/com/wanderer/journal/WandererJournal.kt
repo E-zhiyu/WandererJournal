@@ -10,7 +10,6 @@ import androidx.datastore.core.IOException
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.work.WorkManager
 import com.wanderer.journal.automation.worker.WorkerScheduler
 import com.wanderer.journal.automation.worker.backup.BackupWorker
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
@@ -36,7 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ExecutionException
 
 class WandererJournal : Application() {
     override fun onCreate() {
@@ -140,24 +138,6 @@ class WandererJournal : Application() {
                 TagStrings.BACKUP_WORKER.t(),
                 BackupWorker::class.java
             )
-
-            // 打印任务状态日志
-            try {
-                val info = WorkManager.getInstance(this)
-                    .getWorkInfosForUniqueWork(TagStrings.BACKUP_WORKER.t())
-                    .get()
-                    .firstOrNull()
-                if (info != null) {
-                    Log.d(LogTags.WORK_STATS.n(), "State: ${info.state}")
-                } else {
-                    Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作")
-                }
-            } catch (e: ExecutionException) {
-                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
-            } catch (e: InterruptedException) {
-                Log.d(LogTags.WORK_STATS.n(), "State: ${BackupWorker::class.java}未正常工作", e)
-                Thread.currentThread().interrupt()
-            }
         }
     }
 
