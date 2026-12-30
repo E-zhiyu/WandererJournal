@@ -88,24 +88,28 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            val settings = dsAppSettingsViewModel().appSettings.collectAsStateWithLifecycle().value
-                ?: return@setContent
-            // 系统启动画面在进程启动前绘制，这里按当前图标设置持久化对应的启动画面主题，供下次冷启动使用。
-            LaunchedEffect(settings.launcherIcon()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    this@MainActivity.splashScreen.setSplashScreenTheme(
-                        settings.launcherIcon().splashTheme
-                    )
+            val settings by dsAppSettingsViewModel().appSettings.collectAsStateWithLifecycle()
+            settings?.let {
+                // 系统启动画面在进程启动前绘制，这里按当前图标设置持久化对应的启动画面主题，供下次冷启动使用。
+                LaunchedEffect(it.launcherIcon()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        this@MainActivity.splashScreen.setSplashScreenTheme(
+                            it.launcherIcon().splashTheme
+                        )
+                    }
                 }
-            }
-            // 导航的起始页只在启动时确定，主题则持续跟随设置。
-            val initialSettings = remember { settings }
-            MaterialAppTheme(
-                themeMode = ThemeMode.fromOrdinal(settings.themeMode),
-                dynamicColor = settings.dynamicColor
-            ) {
-                CompositionLocalProvider(LocalAppIcon provides settings.launcherIcon()) {
-                    MainScreen(initialSettings)
+                // 导航的起始页只在启动时确定，主题则持续跟随设置。
+                val initialSettings = remember { it }
+                MaterialAppTheme(
+                    themeMode = ThemeMode.fromOrdinal(it.themeMode),
+                    dynamicColor = it.dynamicColor
+                ) {
+                    CompositionLocalProvider(LocalAppIcon provides it.launcherIcon()) {
+                        MainScreen(
+                            initialSettings = initialSettings,
+                            currentFirstScreen = it.firstScreen
+                        )
+                    }
                 }
             }
         }
@@ -141,6 +145,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun MainScreen(
     initialSettings: AppSettings,
+    currentFirstScreen: Int,
     updateViewModel: UpdateViewModel = dsUpdateViewModel(),
     securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
@@ -210,6 +215,7 @@ private fun MainScreen(
     // 主屏幕内容
     MainContent(
         appSettings = initialSettings,
+        currentFirstScreen = currentFirstScreen,
         securitySettings = securitySettings,
         splashVisible = splashVisible,
         iconAlpha = iconAlpha,
@@ -273,6 +279,7 @@ private fun MainScreen(
 @Composable
 private fun MainContent(
     appSettings: AppSettings,
+    currentFirstScreen: Int,
     securitySettings: SecuritySettings?,
     splashVisible: Boolean,
     iconAlpha: Animatable<Float, AnimationVector1D>,
@@ -281,7 +288,11 @@ private fun MainContent(
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         // 真实界面（此时 settings 已就绪）
         if (securitySettings != null) {
-            AppNavHost(appSettings = appSettings, securitySettings = securitySettings)
+            AppNavHost(
+                appSettings = appSettings,
+                securitySettings = securitySettings,
+                currentFirstScreen = currentFirstScreen
+            )
         }
 
         // 开屏遮罩
@@ -300,6 +311,7 @@ private fun MainContent(
 @Composable
 fun MainTabs(
     startIndex: Int,
+    currentFirstScreen: Int = startIndex,
     onNavigate: (ScreenNavKey) -> Unit,
     onOpenEmotionTagList: () -> Unit,
     onOpenRoleList: () -> Unit,
@@ -312,14 +324,16 @@ fun MainTabs(
     )
     val scope = rememberCoroutineScope()
 
-    // 先回到最初的界面，然后再返回退出应用。
+    // 先回到当前「开屏界面」设置对应的标签，然后再返回退出应用。
+    // currentFirstScreen 实时跟随 DataStore 设置，修改开屏界面后无需重启即可生效。
     // 用 NavBackHandler：被二级界面盖住时 MainTabs 仍留在组合里供预测性返回预览，
     // 只有它位于栈顶时这个拦截器才生效，不会抢走二级界面的返回事件。
+    val backTargetPage = currentFirstScreen.coerceIn(0, MainDestination.entries.lastIndex)
     NavBackHandler(
-        enabled = pagerState.settledPage != startIndex
+        enabled = pagerState.settledPage != backTargetPage
     ) {
         scope.launch {
-            pagerState.animateScrollToPage(startIndex)
+            pagerState.animateScrollToPage(backTargetPage)
         }
     }
 

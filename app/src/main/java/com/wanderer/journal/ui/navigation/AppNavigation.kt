@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +60,11 @@ private const val NAV_TRANSITION_DURATION = 250
  * 应用级导航容器（Navigation 3）。
  */
 @Composable
-fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
+fun AppNavHost(
+    appSettings: AppSettings,
+    securitySettings: SecuritySettings,
+    currentFirstScreen: Int = appSettings.firstScreen
+) {
     // 返回栈。rememberNavBackStack 会把栈内容写进 SavedState，
     // 进程被回收后重建时能原样恢复（依赖路由上的 @Serializable）。
     val backStack = if (securitySettings.authSwitch) {
@@ -121,6 +126,7 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
     val entries = rememberScreenEntries(
         backStack = backStack,
         appSettings = appSettings,
+        currentFirstScreen = currentFirstScreen,
         onNavigate = navigate,
         onNavigateShared = navigateShared,
         onNavigateBack = navigateBack,
@@ -146,10 +152,12 @@ fun AppNavHost(appSettings: AppSettings, securitySettings: SecuritySettings) {
 private fun rememberScreenEntries(
     backStack: NavBackStack<NavKey>,
     appSettings: AppSettings,
+    currentFirstScreen: Int,
     onNavigate: (ScreenNavKey) -> Unit,
     onNavigateShared: (ScreenNavKey, SharedElementTransition) -> Unit,
     onNavigateBack: () -> Unit,
 ): List<NavEntry<NavKey>> {
+    val latestFirstScreen = rememberUpdatedState(currentFirstScreen)    // 保存最新的开屏界面实现跟随设置项的逻辑
     val provider: (NavKey) -> NavEntry<NavKey> = remember(
         appSettings,
         onNavigate,
@@ -163,6 +171,7 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.MainTabs> {
                 MainTabs(
                     startIndex = appSettings.firstScreen,
+                    currentFirstScreen = latestFirstScreen.value,
                     onNavigate = onNavigate,
                     onOpenEmotionTagList = { onNavigate(ScreenNavKey.EmotionTagList) },
                     onOpenRoleList = { onNavigate(ScreenNavKey.RoleList) },
