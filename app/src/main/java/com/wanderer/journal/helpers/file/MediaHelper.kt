@@ -370,48 +370,6 @@ private fun ExifInterface.originalDateTime(): LocalDateTime? {
     }
 }
 
-// ==================== EXIF 读写 ====================
-
-// 只扫描一次公开的 TAG_* 常量，多个别名可能指向同一个标签。
-private val exifTags by lazy {
-    ExifInterface::class.java.fields
-        .filter { it.name.startsWith("TAG_") && it.type == String::class.java }
-        .mapNotNull { field ->
-            try {
-                field.get(null) as? String
-            } catch (_: IllegalAccessException) {
-                null
-            }
-        }
-        .distinct()
-}
-
-/**
- * 读取 AndroidX 能识别的 EXIF 字段，不用于压缩时的原始元数据迁移。
- */
-suspend fun getExifFromFile(target: File): Map<String, String> =
-    withContext(Dispatchers.IO) {
-        val exif = ExifInterface(target)
-        buildMap {
-            for (tag in exifTags) {
-                exif.getAttribute(tag)?.let { put(tag, it) }
-            }
-        }
-    }
-
-/**
- * 将 EXIF 数据写入到文件中
- */
-suspend fun writeExifToFile(target: File, exifMap: Map<String, String>?) =
-    withContext(Dispatchers.IO) {
-        if (exifMap.isNullOrEmpty()) return@withContext
-
-        ExifInterface(target).run {
-            exifMap.forEach { [tag, value] -> setAttribute(tag, value) }
-            saveAttributes()
-        }
-    }
-
 // ==================== 图片压缩 ====================
 
 /**
