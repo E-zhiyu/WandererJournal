@@ -17,7 +17,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,11 +37,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -66,12 +71,13 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -89,6 +95,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -102,6 +110,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil3.compose.AsyncImage
@@ -1491,6 +1500,41 @@ fun RoleSelectSheet(
 }
 
 /**
+ * Material3 1.5.0 的竖向 Sheet 在 onPostFling 中又返回了子项已消耗的 consumed.x。
+ * 在速度传给 Sheet 前记录横向余量，让系统回弹只处理真正到达边界时剩下的速度。
+ * 每个横向容器单独持有自己的回弹效果，竖向嵌套滚动仍交给 Sheet。
+ */
+private class SheetHorizontalScroll(effect: OverscrollEffect?) : NestedScrollConnection {
+    private var remainingX: Float? = null
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (consumed.x != 0f || available.x != 0f) remainingX = available.x
+        return Velocity.Zero
+    }
+
+    val overscrollEffect = effect?.let { delegate ->
+        object : OverscrollEffect by delegate {
+            override suspend fun applyToFling(
+                velocity: Velocity,
+                performFling: suspend (Velocity) -> Velocity
+            ) {
+                delegate.applyToFling(velocity) { available ->
+                    remainingX = null
+                    val consumed = performFling(available)
+                    remainingX?.let { consumed.copy(x = available.x - it) } ?: consumed
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberSheetHorizontalScroll(): SheetHorizontalScroll {
+    val effect = rememberOverscrollEffect()
+    return remember(effect) { SheetHorizontalScroll(effect) }
+}
+
+/**
  * 角色选择对话框的内容。
  *
  * 抽出来是为了让对话框的外观与内容解耦，方便单独预览。
@@ -1517,11 +1561,7 @@ internal fun RoleSelectContent(
     val searchKeyword = searchQuery.text.toString()
     val searching = searchKeyword.isNotBlank()
 
-    Column(
-        modifier = Modifier
-            .imePadding()
-            .animateContentSize()
-    ) {
+    Column(modifier = Modifier.imePadding()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1555,6 +1595,7 @@ internal fun RoleSelectContent(
         } else {
             // 常用角色
             if (commonRoles.isNotEmpty()) {
+                val commonScroll = rememberSheetHorizontalScroll()
                 Text(
                     text = stringResource(R.string.common_role),
                     style = MaterialTheme.typography.labelMedium,
@@ -1564,15 +1605,14 @@ internal fun RoleSelectContent(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .nestedScroll(commonScroll)
                         .padding(vertical = 6.dp),
+                    overscrollEffect = commonScroll.overscrollEffect,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(horizontal = Interval.DefaultPadding)
                 ) {
                     items(items = commonRoles) { role ->
-                        SuggestionChip(
-                            onClick = { onRoleSelected(role) },
-                            label = { Text(text = role.generateDisplayName()) }
-                        )
+                        RoleChoiceChip(role, onRoleSelected)
                     }
                 }
             }
@@ -1594,33 +1634,21 @@ internal fun RoleSelectContent(
                     }
                 }
 
+                val groupScroll = rememberSheetHorizontalScroll()
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .nestedScroll(groupScroll)
                         .height(400.dp)
                         .padding(top = 8.dp),
-                    overscrollEffect = null
+                    overscrollEffect = groupScroll.overscrollEffect
                 ) { page ->
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                start = Interval.DefaultPadding,
-                                end = Interval.DefaultPadding,
-                                bottom = immersiveSheetBottomInset()
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        roleGroups[page].second.forEach { role ->
-                            SuggestionChip(
-                                onClick = { onRoleSelected(role) },
-                                label = { Text(text = role.generateDisplayName()) }
-                            )
-                        }
-                    }
+                    RoleChoices(
+                        roles = roleGroups[page].second,
+                        onRoleSelected = onRoleSelected,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             } else {
                 Spacer(modifier = Modifier.height(50.dp))
@@ -1708,27 +1736,64 @@ private fun RoleSearchResults(
         return
     }
 
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = maxHeight)
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = Interval.DefaultPadding,
-                end = Interval.DefaultPadding,
-                top = 8.dp,
-                bottom = immersiveSheetBottomInset()
-            ),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    RoleChoices(
+        roles = results,
+        onRoleSelected = onRoleSelected,
+        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(top = 8.dp)
+    )
+}
+
+// 分批保留标签的自然宽度和换行，避免打开弹窗时组合、测量整组角色。
+private const val RolesPerBatch = 12
+
+@Composable
+private fun RoleChoices(
+    roles: List<RoleEntity>,
+    onRoleSelected: (RoleEntity) -> Unit,
+    modifier: Modifier
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = Interval.DefaultPadding,
+            end = Interval.DefaultPadding,
+            bottom = immersiveSheetBottomInset()
+        ),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        results.forEach { role ->
-            SuggestionChip(
-                onClick = { onRoleSelected(role) },
-                label = { Text(text = role.generateDisplayName()) }
-            )
+        items(count = (roles.size + RolesPerBatch - 1) / RolesPerBatch) { batch ->
+            val start = batch * RolesPerBatch
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                for (index in start until minOf(start + RolesPerBatch, roles.size)) {
+                    RoleChoiceChip(roles[index], onRoleSelected)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun RoleChoiceChip(role: RoleEntity, onRoleSelected: (RoleEntity) -> Unit) {
+    val label = remember(role.name, role.displayName) { role.generateDisplayName() }
+    // 纯文字标签直接按文本宽度排版，省去通用 Chip 的固有宽度测量及图标布局。
+    val shape = SuggestionChipDefaults.shape
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = SuggestionChipDefaults.suggestionChipColors().labelColor,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .border(SuggestionChipDefaults.suggestionChipBorder(enabled = true), shape)
+            .clip(shape)
+            .clickable(role = Role.Button) { onRoleSelected(role) }
+            .heightIn(min = SuggestionChipDefaults.Height)
+            .wrapContentHeight()
+            .padding(horizontal = 16.dp)
+    )
 }
 
 /** 选择角色后替换触发弹窗的「@」，若该字符已不存在则插入到光标处。 */
