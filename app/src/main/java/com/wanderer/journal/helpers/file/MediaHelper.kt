@@ -280,12 +280,13 @@ suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
         mediaDir.listFiles { _, name ->
             val extension = getFileExtension(name) ?: return@listFiles false
             val mimeType = mimeTypeMap.getMimeTypeFromExtension(extension.lowercase())
-            mimeType?.startsWith("image/") == true
+            mimeType?.startsWith(prefix = "image/", ignoreCase = true) == true
         }.orEmpty().map { file ->
             ensureActive()
             val uri = Uri.fromFile(file)
             val attrs = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
-            val dateTime = resolver.readExif(uri).mediaDateTime { attrs.lastModifiedTime().toMillis() }
+            val dateTime =
+                resolver.readExif(uri).mediaDateTime { attrs.lastModifiedTime().toMillis() }
             MediaFileInfo(
                 uri = uri,
                 size = attrs.size(),
