@@ -116,10 +116,9 @@ import com.wanderer.journal.data.save.store.viewmodels.DiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryDraftViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.toJson
-import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.AndroidBridge
+import com.wanderer.journal.helpers.BiometricHelper
 import com.wanderer.journal.helpers.ImageGenerateListener
-import com.wanderer.journal.helpers.generateWebViewImage
 import com.wanderer.journal.helpers.file.captureWebView
 import com.wanderer.journal.helpers.file.clearMediaTempDir
 import com.wanderer.journal.helpers.file.deleteFile
@@ -127,6 +126,7 @@ import com.wanderer.journal.helpers.file.detectMimeType
 import com.wanderer.journal.helpers.file.saveBitmapToFile
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
+import com.wanderer.journal.helpers.generateWebViewImage
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.BlurTopBar
@@ -171,7 +171,7 @@ private class MatchJump(val index: Int)
 // 段落输入情况
 private data class InputState(
     val draft: TextFieldState = TextFieldState(),
-    val attachment: ParagraphAttachment,
+    val attachment: ParagraphAttachment = ParagraphAttachment(),
     val modifyingTargetId: Long? = null,
     val originContent: String? = null,
 )
@@ -319,7 +319,7 @@ fun ParagraphScreen(
 
     // ---- 界面状态 ----
     var mode by rememberSaveable { mutableStateOf(initialMode) }
-    var inputState by remember { mutableStateOf(InputState(attachment = ParagraphAttachment(date = LocalDate.now()))) }
+    var inputState by remember { mutableStateOf(InputState()) }
     var revealedParagraphIds by remember { mutableStateOf(emptySet<Long>()) }   // 显示文本内容的非隐私段落编号
 
     // 角色改名后，编辑中的段落或草稿也要使用新引用，避免下一次输入又写回旧名称。
@@ -330,8 +330,12 @@ fun ParagraphScreen(
             val current = TextFieldValue(draft.text.toString(), draft.selection)
             val updated = RoleRichText.refreshMentions(current, roles)
             if (updated != current) {
-                inputState =
-                    inputState.copy(draft = TextFieldState(updated.text, updated.selection))
+                inputState = inputState.copy(
+                    draft = TextFieldState(
+                        initialText = updated.text,
+                        initialSelection = updated.selection
+                    )
+                )
             }
         }
     }
@@ -676,7 +680,7 @@ fun ParagraphScreen(
         } else if (readModeHasFilter) {
             paragraphViewModel.setFilter(ParagraphFilter())
         } else if (writeModeIsModifying) {
-            inputState = InputState(attachment = ParagraphAttachment(date = LocalDate.now()))
+            inputState = InputState()
         }
     }
 
@@ -764,11 +768,7 @@ fun ParagraphScreen(
                     draft = draft,
                     focusRequester = focusRequester,
                     originalContent = inputState.originContent,
-                    onExitModify = {
-                        inputState = InputState(
-                            attachment = ParagraphAttachment(date = LocalDate.now())
-                        )
-                    },
+                    onExitModify = { inputState = InputState() },
                     attachment = inputState.attachment,
                     onOpenAttachment = { showAttachmentSheet = true },
                     onSend = {
