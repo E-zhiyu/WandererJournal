@@ -255,7 +255,7 @@
     <string name="shot_time_with_colon">拍摄时间：</string>
     <string name="file_info">文件信息：</string>
     <string name="media_param_info">媒体参数：</string>
-    <string name="read_diary">看日记</string>
+    <string name="read_diary">读日记</string>
     <string name="show_or_hide_private_paragraph">显示/隐藏隐私段落</string>
     <string name="switch_privacy_type">切换隐私类别</string>
     <string name="privacy_type_public">公开</string>

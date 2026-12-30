@@ -46,9 +46,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Create
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1239,7 +1239,7 @@ private fun ParagraphTopBar(
                     // 日期跳转
                     IconButton(onClick = onShowDateSkipPickerDialog) {
                         Icon(
-                            imageVector = Icons.Default.DateRange,
+                            imageVector = Icons.Outlined.DateRange,
                             contentDescription = stringResource(R.string.skip_date)
                         )
                     }
@@ -1263,15 +1263,17 @@ private fun ParagraphTopBar(
 
                     // 读/写模式切换
                     IconButton(onClick = onToggleMode) {
-                        if (mode.isWrite) {
+                        if (mode.isRead) {
+                            // 读日记时显示笔图像，表示可以切换到写日记
                             Icon(
-                                imageVector = Icons.Default.Create,
-                                contentDescription = stringResource(R.string.toggle_read_mode)
+                                imageVector = Icons.Outlined.Create,
+                                contentDescription = stringResource(R.string.toggle_write_mode)
                             )
                         } else {
+                            // 写日记时显示书图标，表示点击可以切换到读日记
                             Icon(
                                 painter = painterResource(R.drawable.baseline_menu_book_24),
-                                contentDescription = stringResource(R.string.toggle_write_mode)
+                                contentDescription = stringResource(R.string.toggle_read_mode)
                             )
                         }
                     }
