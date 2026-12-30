@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
@@ -23,8 +22,6 @@ internal class FloatingBarMotion(
 ) {
     var translationX by mutableFloatStateOf(0f)
         private set
-    var previewTab by mutableStateOf<Int?>(null)
-        private set
 
     private var previewOffset by mutableFloatStateOf(-1f)
     val indicatorOffset: Float
@@ -34,7 +31,12 @@ internal class FloatingBarMotion(
     private var initialShift = 0f
     private var maxShift = 0f
     private var width = 1
-    private var fingerOffset = 0f
+    private var fingerX = 0f
+    private val fingerOffset: Float
+        get() {
+            val tabs = MainDestination.entries
+            return (fingerX * tabs.size / width - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
+        }
     private var indicatorAnimation: Job? = null
     private var paging: Job? = null
 
@@ -69,21 +71,17 @@ internal class FloatingBarMotion(
     private fun updateTouch(x: Float) {
         val shift = initialShift + (x - downX) * 2f * maxShift / width
         translationX = shift.coerceIn(-maxShift, maxShift)
-        // 扣除底栏的移动量，使选中框中心保持在触点下方。两端保留完整的选中框。
-        val localX = x - translationX
-        val tabs = MainDestination.entries
-        fingerOffset = (localX * tabs.size / width - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
-        previewTab = mainTabAt(localX, width, direction)
+        // 扣除底栏位移，保留连续坐标，仅在松手时决定翻到哪一页。
+        fingerX = x - translationX
     }
 
     fun finish(commit: Boolean) {
         // 快速点按时从当前画面衔接吸附动画，不能让按下动画继续写入位置。
         indicatorAnimation?.cancel()
-        val target = if (commit) previewTab else null
+        val target = if (commit) mainTabAt(fingerX, width, direction) else null
         val from = previewOffset
         val shift = translationX
         val pageChange = target?.let { selectPage(it) }
-        previewTab = target
         indicatorAnimation = scope.launch {
             animate(0f, 1f, animationSpec = tween(180, easing = LinearOutSlowInEasing)) { t, _ ->
                 val to = mainTabOffset(target?.toFloat() ?: pagePosition(), direction)
@@ -93,7 +91,6 @@ internal class FloatingBarMotion(
             // 翻页可能比吸附慢，在 Pager 到位前保持指示器，避免它跳回出发页。
             pageChange?.join()
             previewOffset = -1f
-            previewTab = null
         }
     }
 

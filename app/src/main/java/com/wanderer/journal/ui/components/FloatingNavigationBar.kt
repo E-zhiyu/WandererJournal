@@ -35,11 +35,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
@@ -111,20 +114,12 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
                     .padding(BarInset)
                     .width(76.dp * tabs.size)
                     .selectableGroup()
-                    .drawBehind {
-                        val tabWidth = size.width / tabs.size
-                        drawRoundRect(
-                            color = colors.primary.copy(alpha = 0.15f),
-                            topLeft = Offset(motion.indicatorOffset * tabWidth, 0f),
-                            size = Size(tabWidth, size.height),
-                            cornerRadius = CornerRadius(size.height / 2f),
-                        )
-                    },
+                    // 只隔离图标和文字，避免选中框的混合模式影响下层毛玻璃。
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent { drawTabIndicator(motion.indicatorOffset, tabs.size, colors.primary) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val highlighted = motion.previewTab ?: pagerState.currentPage
                 tabs.forEachIndexed { index, tab ->
-                    val tint = if (index == highlighted) colors.primary else colors.onSurface
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -141,10 +136,14 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                     ) {
-                        Icon(painterResource(tab.iconRes), contentDescription = null, tint = tint)
+                        Icon(
+                            painter = painterResource(tab.iconRes),
+                            contentDescription = null,
+                            tint = colors.onSurface,
+                        )
                         Text(
                             text = stringResource(tab.titleRes),
-                            color = tint,
+                            color = colors.onSurface,
                             style = MaterialTheme.typography.labelSmall,
                             lineHeight = 14.sp,
                             maxLines = 1,
@@ -155,6 +154,18 @@ internal fun FloatingNavigationBar(pagerState: PagerState, hazeState: HazeState)
             }
         }
     }
+}
+
+private fun ContentDrawScope.drawTabIndicator(offset: Float, tabCount: Int, color: Color) {
+    drawContent()
+    val tabWidth = size.width / tabCount
+    val origin = Offset(offset * tabWidth, 0f)
+    val bounds = Size(tabWidth, size.height)
+    val radius = CornerRadius(size.height / 2f)
+
+    // 仅给胶囊内已有的图文像素着色，保留镂空和抗锯齿边缘，再用同一轮廓补上底色。
+    drawRoundRect(color, origin, bounds, radius, blendMode = BlendMode.SrcAtop)
+    drawRoundRect(color.copy(alpha = 0.15f), origin, bounds, radius, blendMode = BlendMode.DstOver)
 }
 
 private fun Modifier.floatingBarGestures(motion: FloatingBarMotion) = pointerInput(motion) {
@@ -196,9 +207,23 @@ private fun Modifier.floatingBarGestures(motion: FloatingBarMotion) = pointerInp
 @Preview(name = "窄屏大字", widthDp = 232, heightDp = 180, fontScale = 2f)
 @Composable
 private fun FloatingNavigationBarPreview() {
+    FloatingNavigationBarSample(initialOffset = 0f)
+}
+
+@Preview(name = "选中框跨越两个图标", widthDp = 360, heightDp = 160)
+@Composable
+private fun FloatingNavigationBarOverlapPreview() {
+    FloatingNavigationBarSample(initialOffset = 0.5f)
+}
+
+@Composable
+private fun FloatingNavigationBarSample(initialOffset: Float) {
     MaterialAppTheme {
         val tabs = MainDestination.entries
-        val pager = rememberPagerState(initialPage = MainDestination.HOME.ordinal) { tabs.size }
+        val pager = rememberPagerState(
+            initialPage = MainDestination.HOME.ordinal,
+            initialPageOffsetFraction = initialOffset,
+        ) { tabs.size }
         val haze = rememberHazeState()
         val colors = MaterialTheme.colorScheme
         Box(Modifier.fillMaxSize().background(colors.surface), contentAlignment = Alignment.BottomCenter) {
