@@ -22,6 +22,7 @@ import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -51,7 +52,7 @@ interface ImageCompressCallback {
  * @property uri              文件 Uri
  * @property size             文件大小，单位 B
  * @property name             文件名
- * @property createdTimeStamp 创建时间的时间戳
+ * @property createdTimeStamp 拍摄时间的毫秒时间戳，无法获取时使用文件最后修改时间
  */
 data class MediaFileInfo(
     val uri: Uri,
@@ -63,7 +64,7 @@ data class MediaFileInfo(
 /**
  * 媒体文件详细信息
  *
- * @param dateTime    创建日期（或最后编辑日期）
+ * @param dateTime    拍摄时间，无法获取时使用文件最后修改时间
  * @param size        文件大小，单位 B
  * @param width       像素宽度
  * @param height      像素高度
@@ -274,18 +275,22 @@ suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
     withContext(Dispatchers.IO) {
         val mediaDir = DirectoryPaths.MEDIA.getDir(context) ?: return@withContext emptyList()
         val mimeTypeMap = MimeTypeMap.getSingleton()
+        val resolver = context.contentResolver
 
         mediaDir.listFiles { _, name ->
             val extension = getFileExtension(name) ?: return@listFiles false
             val mimeType = mimeTypeMap.getMimeTypeFromExtension(extension.lowercase())
             mimeType?.startsWith("image/") == true
         }.orEmpty().map { file ->
+            ensureActive()
+            val uri = Uri.fromFile(file)
             val attrs = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+            val dateTime = resolver.readExif(uri).mediaDateTime { attrs.lastModifiedTime().toMillis() }
             MediaFileInfo(
-                uri = Uri.fromFile(file),
+                uri = uri,
                 size = attrs.size(),
                 name = file.name,
-                createdTimeStamp = attrs.lastModifiedTime().toMillis()
+                createdTimeStamp = TypeConverter.fromLocalDateTime(dateTime) ?: -1L
             )
         }
     }
@@ -298,11 +303,9 @@ suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
 suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
     withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-        val exif = resolver.readImage(uri) { ExifInterface(it) }
+        val exif = resolver.readExif(uri)
         val dimensions = resolver.readImageSize(uri, exif)
-        val dateTime = exif?.originalDateTime() ?: getLastModifyTimeByUri(context, uri)
-            .takeIf { it >= 0 }
-            ?.let(TypeConverter::toLocalDateTime)
+        val dateTime = exif.mediaDateTime { getLastModifyTimeByUri(context, uri) }
 
         val detail = MediaDetail(
             dateTime = dateTime,
@@ -361,6 +364,13 @@ private fun ContentResolver.readImageSize(uri: Uri, exif: ExifInterface?): Size 
         else -> size
     }
 }
+
+private fun ContentResolver.readExif(uri: Uri): ExifInterface? =
+    readImage(uri) { ExifInterface(it) }
+
+// 列表和详情共用同一取时规则，只有缺少有效拍摄时间时才查询修改时间。
+private inline fun ExifInterface?.mediaDateTime(lastModified: () -> Long): LocalDateTime? =
+    this?.originalDateTime() ?: TypeConverter.toLocalDateTime(lastModified().takeIf { it >= 0 })
 
 private fun ExifInterface.originalDateTime(): LocalDateTime? {
     val value = getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: return null
