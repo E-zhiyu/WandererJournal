@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,13 +74,13 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.text.shortenFileSize
-import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import com.wanderer.journal.ui.components.dialogs.MessageDialog
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dropdown.SelectableMenuOption
-import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
-import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -159,6 +158,7 @@ fun MediaListScreen(
         snackHostState = snackHostState,
     )
 
+    // 压缩对话框，包含压缩质量设置
     compressTarget?.let { target ->
         ImageCompressionDialog(
             file = target.info,
@@ -167,7 +167,8 @@ fun MediaListScreen(
                 compressTarget = null
                 // 原文件名和时间均不变，清除全屏图片的旧缓存。
                 context.imageLoader.memoryCache?.let { cache ->
-                    cache.keys.filter { it.key == target.info.uri.toString() }.forEach { cache.remove(it) }
+                    cache.keys.filter { it.key == target.info.uri.toString() }
+                        .forEach { cache.remove(it) }
                 }
                 viewModel.refresh()
                 scope.launch { snackHostState.showSnackbar(tipCompressSuccess) }
@@ -294,7 +295,9 @@ private fun MediaListContent(
                 ) {
                     SplitButtonLayout(
                         leadingButton = {
-                            SplitButtonDefaults.LeadingButton(onClick = { orderingMenuExpanded = true }) {
+                            SplitButtonDefaults.LeadingButton(onClick = {
+                                orderingMenuExpanded = true
+                            }) {
                                 Text(stringResource(uiState.ordering.titleRes))
                             }
                         },
