@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import android.util.Size
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
@@ -31,12 +32,11 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.lang.reflect.Field
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.time.LocalDateTime
-import java.util.Locale
+import java.time.format.DateTimeParseException
 import kotlin.coroutines.resume
 
 interface ImageCompressCallback {
@@ -254,23 +254,15 @@ suspend fun isHdrImage(context: Context, imageUri: Uri?): Boolean =
         }
         imageUri ?: return@withContext false
 
-        var inputStream: InputStream? = null
-        var bitmap: Bitmap? = null
-        try {
-            inputStream = context.contentResolver.openInputStream(imageUri)
-                ?: return@withContext false
-
+        context.contentResolver.openInputStream(imageUri)?.use { stream ->
             val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-            bitmap = BitmapFactory.decodeStream(inputStream, null, options)
-
-            bitmap?.hasGainmap() == true
-        } finally {
-            bitmap?.recycle()
+            val bitmap = BitmapFactory.decodeStream(stream, null, options) ?: return@use false
             try {
-                inputStream?.close()
-            } catch (_: IOException) {
+                bitmap.hasGainmap()
+            } finally {
+                bitmap.recycle()
             }
-        }
+        } ?: false
     }
 
 // ==================== 读取媒体目录 ====================
@@ -280,166 +272,132 @@ suspend fun isHdrImage(context: Context, imageUri: Uri?): Boolean =
  */
 suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
     withContext(Dispatchers.IO) {
-        val result = mutableListOf<MediaFileInfo>()
-        val mediaDir = DirectoryPaths.MEDIA.getDir(context)
-        if (mediaDir == null || !mediaDir.exists() || !mediaDir.isDirectory) {
-            return@withContext result
-        }
-
+        val mediaDir = DirectoryPaths.MEDIA.getDir(context) ?: return@withContext emptyList()
         val mimeTypeMap = MimeTypeMap.getSingleton()
 
-        val childFiles = mediaDir.listFiles { _, name ->
+        mediaDir.listFiles { _, name ->
             val extension = getFileExtension(name) ?: return@listFiles false
-            val mimeType = mimeTypeMap.getMimeTypeFromExtension(extension.lowercase(Locale.ROOT))
+            val mimeType = mimeTypeMap.getMimeTypeFromExtension(extension.lowercase())
             mimeType?.startsWith("image/") == true
-        } ?: return@withContext result
-
-        for (file in childFiles) {
+        }.orEmpty().map { file ->
             val attrs = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
-            val size = attrs.size()
-            val creationTimestamp = attrs.lastModifiedTime().toMillis()
-            val fileName = file.name
-            val uri = Uri.fromFile(file)
-            result.add(MediaFileInfo(uri, size, fileName, creationTimestamp))
+            MediaFileInfo(
+                uri = Uri.fromFile(file),
+                size = attrs.size(),
+                name = file.name,
+                createdTimeStamp = attrs.lastModifiedTime().toMillis()
+            )
         }
-
-        result
     }
 
 // ==================== 媒体详情 ====================
 
 /**
- * 获取媒体文件的详细数据
+ * 获取媒体详情，宽高按图片的显示方向返回。
  */
 suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
     withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
+        val exif = resolver.readImage(uri) { ExifInterface(it) }
+        val dimensions = resolver.readImageSize(uri, exif)
+        val dateTime = exif?.originalDateTime() ?: getLastModifyTimeByUri(context, uri)
+            .takeIf { it >= 0 }
+            ?.let(TypeConverter::toLocalDateTime)
 
-        val fileSize = getFileSizeByUri(context, uri)
-        val fileName = getFileNameByUri(context, uri)
+        val detail = MediaDetail(
+            dateTime = dateTime,
+            size = getFileSizeByUri(context, uri),
+            width = dimensions.width,
+            height = dimensions.height,
+            fileName = getFileNameByUri(context, uri)
+        )
+        if (exif == null) return@withContext detail
 
-        var detail = MediaDetail()
-        try {
-            resolver.openInputStream(uri)?.use { inputStream ->
-                val exif = ExifInterface(inputStream)
-
-                // --- 拍摄时间 / 修改时间 ---
-                val timeStr = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-                val time = if (timeStr != null) {
-                    LocalDateTime.parse(timeStr, CustomDateTimeFormatter.DateTimeSecond)
-                } else {
-                    val lastModified = getLastModifyTimeByUri(context, uri)
-                    TypeConverter.toLocalDateTime(lastModified)
-                }
-
-                // --- 像素尺寸 ---
-                var wi = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
-                var hei = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
-
-                val orientation = exif.getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
-                )
-                if (orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
-                    orientation == ExifInterface.ORIENTATION_ROTATE_270
-                ) {
-                    val temp = wi
-                    wi = hei
-                    hei = temp
-                }
-
-                // --- 拍摄设备 ---
-                val make = exif.getAttribute(ExifInterface.TAG_MAKE)
-                val model = exif.getAttribute(ExifInterface.TAG_MODEL)
-                val device = if (model != null) {
-                    if (make != null) "$model, $make" else model
-                } else {
-                    null
-                }
-
-                // --- 光圈 ---
-                val aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0)
-
-                // --- 快门速度 ---
-                val exposureTime = exif.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)
-                val exp = if (exposureTime != null) {
-                    exposureTime.toDoubleOrNull() ?: -1.0
-                } else -1.0
-
-                // --- ISO ---
-                val iso = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0)
-
-                // --- 焦距 ---
-                val focalLength = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0)
-
-                // --- 闪光灯 ---
-                val flash = exif.getAttributeInt(ExifInterface.TAG_FLASH, -1)
-                val flashFired = flash != -1 && (flash and 0x1) != 0
-
-                // 地理位置
-                val latitude: Double?
-                val longitude: Double?
-                val latLongArray = exif.latLong
-                if (latLongArray != null) {
-                    latitude = latLongArray[0]
-                    longitude = latLongArray[1]
-                } else {
-                    latitude = null
-                    longitude = null
-                }
-
-                detail = MediaDetail(
-                    dateTime = time,
-                    size = fileSize,
-                    width = wi,
-                    height = hei,
-                    fileName = fileName,
-                    device = device,
-                    aperture = aperture,
-                    shutter = exp,
-                    iso = iso,
-                    focalLength = focalLength,
-                    isFlashUsed = flashFired,
-                    latitude = latitude,
-                    longitude = longitude
-                )
-            }
-        } catch (e: IOException) {
-            // 读取 EXIF 失败时使用已获取的默认值
-            Log.w(LogTags.MEDIA_HELPER.n(), "读取 EXIF 失败：${e.message}")
+        val device = exif.getAttribute(ExifInterface.TAG_MODEL)?.let { model ->
+            listOfNotNull(model, exif.getAttribute(ExifInterface.TAG_MAKE)).joinToString(", ")
         }
+        val flash = exif.getAttributeInt(ExifInterface.TAG_FLASH, 0)
+        val location = exif.latLong
 
-        detail
+        detail.copy(
+            device = device,
+            aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0),
+            shutter = exif.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, -1.0),
+            iso = exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0),
+            focalLength = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0),
+            isFlashUsed = (flash and ExifInterface.FLAG_FLASH_FIRED.toInt()) != 0,
+            latitude = location?.get(0),
+            longitude = location?.get(1)
+        )
     }
 
+private inline fun <T> ContentResolver.readImage(uri: Uri, read: (InputStream) -> T): T? =
+    try {
+        openInputStream(uri)?.use(read)
+    } catch (e: IOException) {
+        Log.w(LogTags.MEDIA_HELPER.n(), "读取图片信息失败", e)
+        null
+    }
+
+private fun ContentResolver.readImageSize(uri: Uri, exif: ExifInterface?): Size {
+    fun validSize(width: Int, height: Int) =
+        if (width > 0 && height > 0) Size(width, height) else null
+
+    val exifSize = exif?.run {
+        validSize(
+            getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0),
+            getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
+        )
+    }
+    // 无 EXIF 的 PNG 等图片仍有尺寸信息。重新打开流，只读图片头，不分配像素缓冲区。
+    val size = exifSize ?: readImage(uri) { stream ->
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(stream, null, options)
+        validSize(options.outWidth, options.outHeight)
+    } ?: return Size(0, 0)
+
+    return when (exif?.rotationDegrees) {
+        90, 270 -> Size(size.height, size.width)
+        else -> size
+    }
+}
+
+private fun ExifInterface.originalDateTime(): LocalDateTime? {
+    val value = getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: return null
+    return try {
+        LocalDateTime.parse(value, CustomDateTimeFormatter.DateTimeSecond)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
+
 // ==================== EXIF 读写 ====================
+
+// 只扫描一次公开的 TAG_* 常量，多个别名可能指向同一个标签。
+private val exifTags by lazy {
+    ExifInterface::class.java.fields
+        .filter { it.name.startsWith("TAG_") && it.type == String::class.java }
+        .mapNotNull { field ->
+            try {
+                field.get(null) as? String
+            } catch (_: IllegalAccessException) {
+                null
+            }
+        }
+        .distinct()
+}
 
 /**
  * 从文件中读取 EXIF 数据
  */
 suspend fun getExifFromFile(target: File): Map<String, String> =
     withContext(Dispatchers.IO) {
-        /**
-         * 获取所有 EXIF 的标签
-         */
-        fun getAllExifTags(): List<String> {
-            val tags = mutableListOf<String>()
-            val fields: Array<Field> = ExifInterface::class.java.fields
-            for (field in fields) {
-                try {
-                    val value = field.get(null)
-                    if (value is String) tags.add(value)
-                } catch (_: IllegalAccessException) {
-                }
+        val exif = ExifInterface(target)
+        buildMap {
+            for (tag in exifTags) {
+                exif.getAttribute(tag)?.let { put(tag, it) }
             }
-            return tags
         }
-
-        val sourceExif = ExifInterface(target)
-        val exifMap = mutableMapOf<String, String>()
-        for (tag in getAllExifTags()) {
-            sourceExif.getAttribute(tag)?.let { exifMap[tag] = it }
-        }
-        exifMap
     }
 
 /**
@@ -449,11 +407,10 @@ suspend fun writeExifToFile(target: File, exifMap: Map<String, String>?) =
     withContext(Dispatchers.IO) {
         if (exifMap.isNullOrEmpty()) return@withContext
 
-        val targetExif = ExifInterface(target)
-        for ((key, value) in exifMap) {
-            targetExif.setAttribute(key, value)
+        ExifInterface(target).run {
+            exifMap.forEach { [tag, value] -> setAttribute(tag, value) }
+            saveAttributes()
         }
-        targetExif.saveAttributes()
     }
 
 // ==================== 图片压缩 ====================
