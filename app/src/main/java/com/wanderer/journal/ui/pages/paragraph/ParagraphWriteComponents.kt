@@ -17,7 +17,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,6 +83,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -728,12 +731,7 @@ internal fun ParagraphAttachmentContent(
                 .padding(bottom = 8.dp)
         )
 
-        PrimaryScrollableTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            edgePadding = 8.dp,
-            containerColor = Color.Transparent,
-            divider = {}
-        ) {
+        SheetScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
             tabs.forEachIndexed { index, tab ->
                 Tab(
                     selected = pagerState.currentPage == index,
@@ -1504,7 +1502,7 @@ fun RoleSelectSheet(
  * 在速度传给 Sheet 前记录横向余量，让系统回弹只处理真正到达边界时剩下的速度。
  * 每个横向容器单独持有自己的回弹效果，竖向嵌套滚动仍交给 Sheet。
  */
-private class SheetHorizontalScroll(effect: OverscrollEffect?) : NestedScrollConnection {
+internal class SheetHorizontalScroll : NestedScrollConnection {
     private var remainingX: Float? = null
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
@@ -1512,7 +1510,13 @@ private class SheetHorizontalScroll(effect: OverscrollEffect?) : NestedScrollCon
         return Velocity.Zero
     }
 
-    val overscrollEffect = effect?.let { delegate ->
+    @Composable
+    fun rememberEffect(): OverscrollEffect? {
+        val effect = rememberOverscrollEffect()
+        return remember(this, effect) { effect?.let(::wrap) }
+    }
+
+    private fun wrap(delegate: OverscrollEffect): OverscrollEffect =
         object : OverscrollEffect by delegate {
             override suspend fun applyToFling(
                 velocity: Velocity,
@@ -1525,13 +1529,33 @@ private class SheetHorizontalScroll(effect: OverscrollEffect?) : NestedScrollCon
                 }
             }
         }
+
+    data class Factory(
+        val parent: OverscrollFactory,
+        val scroll: SheetHorizontalScroll
+    ) : OverscrollFactory {
+        override fun createOverscrollEffect(): OverscrollEffect =
+            scroll.wrap(parent.createOverscrollEffect())
     }
 }
 
+// PrimaryScrollableTabRow 内部的 horizontalScroll 从局部工厂创建回弹效果。
+// 只在当前标签栏中替换工厂，避免和下方的分页器共用横向余量。
 @Composable
-private fun rememberSheetHorizontalScroll(): SheetHorizontalScroll {
-    val effect = rememberOverscrollEffect()
-    return remember(effect) { SheetHorizontalScroll(effect) }
+private fun SheetScrollableTabRow(selectedTabIndex: Int, tabs: @Composable () -> Unit) {
+    val scroll = remember { SheetHorizontalScroll() }
+    val parent = LocalOverscrollFactory.current
+    val factory = remember(parent, scroll) { parent?.let { SheetHorizontalScroll.Factory(it, scroll) } }
+    CompositionLocalProvider(LocalOverscrollFactory provides factory) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = Modifier.nestedScroll(scroll),
+            edgePadding = 8.dp,
+            containerColor = Color.Transparent,
+            divider = {},
+            tabs = tabs
+        )
+    }
 }
 
 /**
@@ -1595,7 +1619,7 @@ internal fun RoleSelectContent(
         } else {
             // 常用角色
             if (commonRoles.isNotEmpty()) {
-                val commonScroll = rememberSheetHorizontalScroll()
+                val commonScroll = remember { SheetHorizontalScroll() }
                 Text(
                     text = stringResource(R.string.common_role),
                     style = MaterialTheme.typography.labelMedium,
@@ -1607,7 +1631,7 @@ internal fun RoleSelectContent(
                         .fillMaxWidth()
                         .nestedScroll(commonScroll)
                         .padding(vertical = 6.dp),
-                    overscrollEffect = commonScroll.overscrollEffect,
+                    overscrollEffect = commonScroll.rememberEffect(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(horizontal = Interval.DefaultPadding)
                 ) {
@@ -1619,12 +1643,7 @@ internal fun RoleSelectContent(
 
             // 角色分组
             if (roleGroups.isNotEmpty()) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    edgePadding = 8.dp,
-                    containerColor = Color.Transparent,
-                    divider = {}
-                ) {
+                SheetScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
                     roleGroups.forEachIndexed { index, group ->
                         Tab(
                             selected = pagerState.currentPage == index,
@@ -1634,7 +1653,7 @@ internal fun RoleSelectContent(
                     }
                 }
 
-                val groupScroll = rememberSheetHorizontalScroll()
+                val groupScroll = remember { SheetHorizontalScroll() }
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
@@ -1642,7 +1661,7 @@ internal fun RoleSelectContent(
                         .nestedScroll(groupScroll)
                         .height(400.dp)
                         .padding(top = 8.dp),
-                    overscrollEffect = groupScroll.overscrollEffect
+                    overscrollEffect = groupScroll.rememberEffect()
                 ) { page ->
                     RoleChoices(
                         roles = roleGroups[page].second,
