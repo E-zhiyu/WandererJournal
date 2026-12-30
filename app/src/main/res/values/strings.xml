@@ -391,7 +391,7 @@
     <string name="filter_clear">清除筛选</string>
     <string name="filter_apply_done">完成</string>
     <string name="paragraph_input_hint">写点什么……</string>
-    <string name="follow_diary_date">跟随日记日期</string>
+    <string name="use_send_date">使用发送日期</string>
     <string name="use_send_time">使用发送时间</string>
     <string name="btn_back">返回</string>
     <string name="hide_private_paragraph">隐藏隐私段落</string>

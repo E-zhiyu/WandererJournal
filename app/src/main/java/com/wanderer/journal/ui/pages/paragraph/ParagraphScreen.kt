@@ -227,7 +227,10 @@ fun ParagraphRoute(
         },
         roleSearchQuery = viewModel.roleSearchQuery,
         roleSearchResult = roleSearchResult,
-        onAddEmotionTag = onAddEmotionTag,
+        onAddEmotionTag = {
+            focus.clearFocus()
+            onAddEmotionTag()
+        },
     )
 }
 
@@ -1353,8 +1356,7 @@ private fun ParagraphAttachmentMediaPreview() {
                 onPickFromAlbum = {},
                 onAddEmotionTag = {},
                 onPickDate = {},
-                onPickTime = {},
-                initialTab = ParagraphAttachmentTab.MEDIA
+                onPickTime = {}
             )
         }
     }
@@ -1378,7 +1380,7 @@ private fun ParagraphAttachmentEmotionPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.EMOTION
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.EMOTION)
             )
         }
     }
@@ -1407,7 +1409,7 @@ private fun ParagraphAttachmentLocationPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.LOCATION
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.LOCATION)
             )
         }
     }
@@ -1440,7 +1442,7 @@ private fun ParagraphAttachmentLocationRecordedPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.LOCATION,
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.LOCATION),
                 originalLocation = originalLocation
             )
         }
@@ -1474,7 +1476,7 @@ private fun ParagraphAttachmentLocationRecordingPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.LOCATION,
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.LOCATION),
                 originalLocation = originalLocation
             )
         }
@@ -1499,7 +1501,7 @@ private fun ParagraphAttachmentPrivacyPreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.PRIVACY
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.PRIVACY)
             )
         }
     }
@@ -1523,7 +1525,7 @@ private fun ParagraphAttachmentDateTimePreview() {
                 onAddEmotionTag = {},
                 onPickDate = {},
                 onPickTime = {},
-                initialTab = ParagraphAttachmentTab.DATE_TIME
+                pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.DATE_TIME)
             )
         }
     }

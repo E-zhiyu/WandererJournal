@@ -58,7 +58,7 @@ data class ParagraphFilter(
  * @property mediaUris 待发送的媒体文件 Uri 列表
  * @property emotions 情绪标签与强度等级的对应关系
  * @property privacyType 段落的隐私类别
- * @property date 段落所属的日记日期
+ * @property date 段落所属的日记日期，为 null 时使用发送时的日期（处理接近0点时发送的情景）
  * @property time 段落的记录时间，为 null 时使用发送时的时间
  * @property location 段落要保存的位置，前半部分表示是否为精确位置；来源见 [locationMode]
  * @property locationMode 位置来源。修改段落时它初始为 [ParagraphLocationMode.ORIGINAL]（段落本来
@@ -69,7 +69,7 @@ data class ParagraphAttachment(
     val mediaUris: List<Uri> = emptyList(),
     val emotions: Map<Long, Int> = emptyMap(),
     val privacyType: Int = ParagraphPrivacyType.PUBLIC.ordinal,
-    val date: LocalDate,
+    val date: LocalDate? = null,
     val time: LocalTime? = null,
     val location: Pair<Boolean, Location>? = null,
     val locationMode: ParagraphLocationMode =

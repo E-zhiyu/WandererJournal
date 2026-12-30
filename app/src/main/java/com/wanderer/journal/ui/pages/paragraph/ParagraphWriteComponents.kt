@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -132,6 +133,7 @@ import com.wanderer.journal.ui.components.dialogs.TimePickerDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.components.rememberBlurStyle
+import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -423,6 +425,13 @@ fun ParagraphAttachmentSheet(
     onAddEmotionTag: () -> Unit,
     onDismiss: (ParagraphAttachment) -> Unit
 ) {
+    var attachment by remember { mutableStateOf(attachment) }
+    val originalLocation = remember { attachment.location }
+    val pagerState = rememberAttachmentPagerState()
+
+    // 新建情绪标签时保留本次编辑和分页，但移除弹窗窗口，让新页面接收输入和返回手势。
+    if (!LocalIsTopNavScreen.current) return
+
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -430,16 +439,7 @@ fun ParagraphAttachmentSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    val scope = rememberCoroutineScope()
-
-    var attachment by remember { mutableStateOf(attachment) }
-
-    // 位置：开关、位置来源与监听都放在对话框这一层。底部弹窗的内容会被重建（分页位置靠
-    // rememberSaveable 保住，普通 remember 不会），状态放在内容层会连同开关一起被重置。
     val context = LocalContext.current
-
-    // 打开对话框时段落原有的位置（修改段落时会一起带过来），之后不再变化
-    val originalLocation = remember { attachment.location }
 
     // 切到「当前位置」前先确认真的能定位，否则开关会先亮起来、再被失败回调灭回去。
     // 检查放在这里而不是监听回调里，开关在视觉上就不会出现「开了又关」的闪动。
@@ -565,6 +565,7 @@ fun ParagraphAttachmentSheet(
         ParagraphAttachmentContent(
             attachment = attachment,
             emotionTags = emotionTags,
+            pagerState = pagerState,
             onAttachmentChange = { attachment = it },
             onTakePicture = {
                 fun openCamera() {
@@ -610,10 +611,7 @@ fun ParagraphAttachmentSheet(
                         .build()
                 )
             },
-            onAddEmotionTag = {
-                scope.launch { sheetState.hide() }
-                onAddEmotionTag()
-            },
+            onAddEmotionTag = onAddEmotionTag,
             onPickDate = { showDatePicker = true },
             onPickTime = { showTimePicker = true },
             originalLocation = originalLocation,
@@ -643,7 +641,12 @@ fun ParagraphAttachmentSheet(
                 attachment = attachment.copy(date = date)
                 showDatePicker = false
             }
-        )
+        ) {
+            TextButton(onClick = {
+                attachment = attachment.copy(date = null)
+                showDatePicker = false
+            }) { Text(text = stringResource(R.string.clear)) }
+        }
     }
 
     if (showTimePicker) {
@@ -663,6 +666,11 @@ fun ParagraphAttachmentSheet(
     }
 }
 
+@Composable
+internal fun rememberAttachmentPagerState(
+    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA
+): PagerState = rememberPagerState(initialPage = initialTab.ordinal) { ParagraphAttachmentTab.entries.size }
+
 /**
  * 段落附属数据对话框的内容。
  *
@@ -676,7 +684,7 @@ fun ParagraphAttachmentSheet(
  * @param onAddEmotionTag 新建情绪标签
  * @param onPickDate 选择日期
  * @param onPickTime 选择时间
- * @param initialTab 初始显示的分页
+ * @param pagerState 附属数据分页状态
  * @param originalLocation 打开对话框时段落原有的位置，为 null 时没有「原始位置」选项
  * @param onLocationRecordingChange 位置记录开关变更回调
  * @param onLocationModeChange 位置来源变更回调
@@ -692,16 +700,12 @@ internal fun ParagraphAttachmentContent(
     onPickDate: () -> Unit,
     onPickTime: () -> Unit,
     modifier: Modifier = Modifier,
-    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA,
+    pagerState: PagerState = rememberAttachmentPagerState(),
     originalLocation: Pair<Boolean, Location>? = null,
     onLocationRecordingChange: (Boolean) -> Unit = {},
     onLocationModeChange: (ParagraphLocationMode) -> Unit = {}
 ) {
     val tabs = ParagraphAttachmentTab.entries
-    val pagerState = rememberPagerState(
-        initialPage = initialTab.ordinal,
-        pageCount = { tabs.size }
-    )
     val scope = rememberCoroutineScope()
 
     // 底部导航栏由各分页的滚动内容自己让出，见 AttachmentXxxPage
@@ -1382,8 +1386,8 @@ private fun AttachmentDateTimePage(
         AttachmentValueRow(
             normalRadius = Radius.TopArray,
             title = stringResource(R.string.date),
-            value = attachment.date.format(CustomDateTimeFormatter.LocalDate)
-                ?: stringResource(R.string.follow_diary_date),
+            value = attachment.date?.format(CustomDateTimeFormatter.LocalDate)
+                ?: stringResource(R.string.use_send_date),
             onClick = onPickDate
         )
 

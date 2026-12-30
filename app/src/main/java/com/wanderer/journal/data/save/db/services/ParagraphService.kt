@@ -58,6 +58,7 @@ internal class ParagraphService(
         content: String,
         attachment: ParagraphAttachment,
     ): Long = withContext(Dispatchers.IO) {
+        val date = attachment.date ?: LocalDate.now()
         val time = attachment.time ?: LocalTime.now()
         val copied = mutableListOf<Uri>()
         val removed = mutableListOf<Uri>()
@@ -72,7 +73,7 @@ internal class ParagraphService(
             db.withTransaction {
                 val paragraph = ParagraphEntity(
                     paragraphId = paragraphId ?: 0L,
-                    parentDiaryId = diaries.getOrCreateId(attachment.date),
+                    parentDiaryId = diaries.getOrCreateId(date = date),
                     content = content.trim(),
                     createTime = time,
                     privacyType = attachment.privacyType,
