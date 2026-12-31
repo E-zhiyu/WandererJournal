@@ -75,7 +75,7 @@ object AlarmHelper {
     }
 
     /**
-     * 设置日记提醒闹钟
+     * 设置日记提醒闹钟，重复执行会刷新闹钟时间
      *
      * @param context 上下文
      */

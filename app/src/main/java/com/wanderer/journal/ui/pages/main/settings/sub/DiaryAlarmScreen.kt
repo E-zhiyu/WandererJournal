@@ -46,8 +46,8 @@ import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
 import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
-import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.components.settings.SettingClickableItem
 import com.wanderer.journal.ui.components.settings.SettingSwitchItem
@@ -168,7 +168,10 @@ fun DiaryAlarmScreen(
                             trailingIcon = {
                                 IconButton(
                                     modifier = Modifier.size(Size.bodySmallIcon),
-                                    onClick = { vm.removeAlarmTime(seconds) }
+                                    onClick = {
+                                        vm.removeAlarmTime(seconds)
+                                        scope.launch { AlarmHelper.setDiaryAlarm(context = context) }
+                                    }
                                 ) {
                                     Icon(
                                         modifier = Modifier.size(Size.bodySmallIcon),
@@ -218,6 +221,7 @@ fun DiaryAlarmScreen(
                     val seconds = timePickerState.hour * 3600 + timePickerState.minute * 60
                     vm.addAlarmTime(seconds)
                     timePickerVisible = false
+                    scope.launch { AlarmHelper.setDiaryAlarm(context = context) }
                 }) { Text("确定") }
             },
             dismissButton = {
