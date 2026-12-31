@@ -6,14 +6,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.unique.PendingRequestCode
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.NotificationHelper
@@ -28,8 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val TAG = LogTags.DIARY_ALARM_RECEIVER.n()
-
 /**
  * 日记提醒广播接收器。
  *
@@ -39,8 +35,6 @@ private val TAG = LogTags.DIARY_ALARM_RECEIVER.n()
  */
 class DiaryAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d(TAG, "日记提醒接收器已触发")
-
         // 广播接收器的 onReceive 结束后进程随时可能被回收，
         // 因此需要 goAsync 把生命周期延长到协程执行完毕
         val pendingResult = goAsync()
@@ -48,7 +42,6 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
             try {
                 // 没有打开开关直接结束（开关状态来自 DataStore）
                 if (!context.diaryAlarmStore.data.first().switch) {
-                    Log.d(TAG, "日记提醒功能未开启，跳过本次提醒")
                     return@launch
                 }
 
@@ -59,9 +52,8 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
                 AlarmHelper.setDiaryAlarm(context)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                // 广播接收器没有界面，出错时只记录日志
-                Log.e(TAG, "安排下一次日记提醒失败\n${e.message}")
+            } catch (_: Exception) {
+                // 安排提醒失败时结束本次广播。
             } finally {
                 // 释放广播生命周期，通知系统可以回收了
                 pendingResult.finish()
@@ -72,7 +64,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
     /**
      * 检查当天是否写过日记，没写则发送提醒通知。
      *
-     * 查询失败时只记录日志，不影响调用方继续安排下一次提醒。
+     * 查询失败不影响调用方继续安排下一次提醒。
      *
      * @param context 上下文
      */
@@ -80,14 +72,12 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         try {
             val count = ParagraphService(context).countOn(LocalDate.now())
             if (count == 0) {
-                Log.d(TAG, "当天没有日记，正在发送通知……")
                 sendNotification(context)
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            // 广播接收器没有界面，出错时只记录日志
-            Log.e(TAG, "检查当天日记失败\n${e.message}")
+        } catch (_: Exception) {
+            // 跳过本次提醒，继续安排下一次闹钟。
         }
     }
 
@@ -102,7 +92,6 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
                 Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            Log.d(TAG, "没有通知权限，跳过发送提醒通知")
             return
         }
 

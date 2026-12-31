@@ -7,12 +7,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.provider.Settings
-import android.util.Log
 import androidx.annotation.StringRes
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import java.util.Locale
 
 /**
@@ -126,7 +124,6 @@ object LocationHelper {
         listener: CurrentLocationListener
     ): LocationRequestResult {
         checkLocationAvailable(context)?.let { problem ->
-            Log.w(LogTags.LOCATION_HELPER.n(), "无法开始监听位置")
             return LocationRequestResult(messageRes = problem)
         }
 
@@ -141,12 +138,8 @@ object LocationHelper {
         try {
             providers.forEach { provider ->
                 val locationListener = LocationRequestListener(
-                    onUpdate = { location ->
-                        Log.i(LogTags.LOCATION_HELPER.n(), "位置成功更新：${provider}")
-                        listener.onUpdated(location)
-                    },
+                    onUpdate = listener::onUpdated,
                     onDisabled = { disabled ->
-                        Log.w(LogTags.LOCATION_HELPER.n(), "${disabled}关闭")
                         removeAll()
                         listener.onProviderDisabled(disabled)
                     }
@@ -159,14 +152,12 @@ object LocationHelper {
                     locationListener
                 )
             }
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             // 权限在校验之后被撤销时系统会抛这个异常，按权限不足处理
-            Log.e(LogTags.LOCATION_HELPER.n(), "注册位置监听时权限不足", e)
             removeAll()
             return LocationRequestResult(messageRes = R.string.location_permission_required)
         }
 
-        Log.d(LogTags.LOCATION_HELPER.n(), "开始监听位置")
         return LocationRequestResult(listeners)
     }
 
@@ -182,7 +173,6 @@ object LocationHelper {
 
         val manager = context.getSystemService(LocationManager::class.java) ?: return
         listeners.forEach { manager.removeUpdates(it) }
-        Log.d(LogTags.LOCATION_HELPER.n(), "已移除位置监听")
     }
 
     /**

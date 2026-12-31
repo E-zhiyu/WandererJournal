@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Log
 import android.util.Size
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
@@ -20,7 +19,6 @@ import androidx.exifinterface.media.ExifInterface
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.helpers.file.compress.CompressionException
 import com.wanderer.journal.helpers.file.compress.CompressionPreview
@@ -101,13 +99,10 @@ suspend fun captureWebView(webView: WebView): Bitmap? = withContext(Dispatchers.
         val context = webView.context
         val screenWidthPx = context.resources.displayMetrics.widthPixels
         val density = context.resources.displayMetrics.density
-        Log.d(LogTags.MEDIA_HELPER.n(), "屏幕密度：$density")
         val realHeight = (webView.contentHeight * density).toInt()
 
         webView.measure(screenWidthPx, realHeight)
         webView.layout(0, 0, screenWidthPx, realHeight)
-        Log.d(LogTags.MEDIA_HELPER.n(), "宽度：$screenWidthPx")
-        Log.d(LogTags.MEDIA_HELPER.n(), "高度：$realHeight")
 
         val bitmap = createBitmap(screenWidthPx, realHeight)
         val canvas = Canvas(bitmap)
@@ -116,7 +111,6 @@ suspend fun captureWebView(webView: WebView): Bitmap? = withContext(Dispatchers.
 
         bitmap
     } catch (_: OutOfMemoryError) {
-        Log.e(LogTags.MEDIA_HELPER.n(), "内存不足，无法转换为图片")
         null
     }
 }
@@ -136,7 +130,6 @@ suspend fun saveBitmapToFile(context: Context, bitmap: Bitmap): File? =
             }
             imageFile
         } catch (_: IOException) {
-            Log.e(LogTags.MEDIA_HELPER.n(), "无法创建图片")
             null
         }
     }
@@ -332,8 +325,7 @@ suspend fun getMediaDetail(context: Context, uri: Uri): MediaDetail =
 private inline fun <T> ContentResolver.readImage(uri: Uri, read: (InputStream) -> T): T? =
     try {
         openInputStream(uri)?.use(read)
-    } catch (e: IOException) {
-        Log.w(LogTags.MEDIA_HELPER.n(), "读取图片信息失败", e)
+    } catch (_: IOException) {
         null
     }
 

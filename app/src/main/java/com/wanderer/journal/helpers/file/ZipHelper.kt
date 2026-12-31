@@ -2,9 +2,7 @@ package com.wanderer.journal.helpers.file
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
@@ -208,7 +206,6 @@ object ZipHelper {
         // 确保父目录存在
         val parent = outFile.parentFile
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            Log.e(LogTags.ZIP_HELPER.n(), "父目录不存在且无法创建")
             return
         }
 

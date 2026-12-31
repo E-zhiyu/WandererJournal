@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -14,7 +13,6 @@ import com.wanderer.journal.automation.worker.WorkerScheduler
 import com.wanderer.journal.automation.worker.backup.BackupWorker
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.BackupFrequency
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.auxiliary.enums.unique.TagStrings
 import com.wanderer.journal.data.save.store.AppSettingSerializer
 import com.wanderer.journal.data.save.store.appSettingStore
@@ -56,13 +54,13 @@ class WandererJournal : Application() {
                     try {
                         val launcher = icon.applyTo(this@WandererJournal)
                         ShortcutHelper.buildShortcuts(this@WandererJournal, launcher)
-                    } catch (e: RuntimeException) {
-                        Log.e(LogTags.APPLICATION.n(), "同步桌面图标或快捷方式失败", e)
+                    } catch (_: RuntimeException) {
+                        // 本次同步失败时继续监听图标设置。
                     }
                 }
         }
 
-        // 备份配置和 WorkManager 的查询无需阻塞首帧。
+        // 在后台安排自动备份和日记提醒，避免阻塞首帧。
         applicationScope.launch {
             scheduleAutoBackup()    // 安排自动备份
             AlarmHelper.setDiaryAlarm(this@WandererJournal) // 安排日记提醒闹钟
@@ -87,9 +85,7 @@ class WandererJournal : Application() {
                         // 隐藏最近任务
                         hideTaskFromRecents(context, security.excludeRecentTask)
 
-                        Log.d(LogTags.APPLICATION.n(), "触发全局生命周期观察者的onStart()")
                         if (isLifecycleObserverLocked) {
-                            Log.d(LogTags.APPLICATION.n(), "消费掉生命周期观察者的锁")
                             isLifecycleObserverLocked = false // 重新启动时消费掉锁定
                             return@withContext
                         }
@@ -122,8 +118,8 @@ class WandererJournal : Application() {
                 this@WandererJournal.updateStore.updateData {
                     it.toBuilder().setApkUri("").build()
                 }
-            } catch (e: Exception) {
-                Log.e(LogTags.APPLICATION.n(), "删除安装包失败", e)
+            } catch (_: Exception) {
+                // 保留安装包地址，下次启动时重试。
             }
         }
     }
@@ -167,7 +163,6 @@ class WandererJournal : Application() {
          * @param isHidden 是否隐藏
          */
         fun hideTaskFromRecents(context: Context, isHidden: Boolean) {
-            Log.d(LogTags.APPLICATION.n(), "触发最近任务隐藏")
             val am = context.getSystemService(ActivityManager::class.java) ?: return
 
             // 获取任务列表

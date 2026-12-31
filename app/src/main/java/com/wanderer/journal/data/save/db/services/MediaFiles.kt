@@ -3,9 +3,7 @@ package com.wanderer.journal.data.save.db.services
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.daos.MediaDao
 import com.wanderer.journal.helpers.file.deleteFile
 import kotlinx.coroutines.Dispatchers
@@ -30,9 +28,8 @@ internal suspend fun MediaDao.deleteUnreferencedFiles(context: Context, uris: Li
                     if (file.canonicalFile.parentFile == directory) deleteFile(uri, context)
                 }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 记录已提交，文件清理失败不应导致调用方重复发送段落。
-            Log.e(LogTags.FILE_HELPER.n(), "清理未引用的媒体文件失败", e)
         }
     }
 }

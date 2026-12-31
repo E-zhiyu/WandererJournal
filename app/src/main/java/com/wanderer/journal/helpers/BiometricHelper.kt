@@ -1,13 +1,11 @@
 package com.wanderer.journal.helpers
 
 import android.annotation.SuppressLint
-import android.util.Log
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import java.util.concurrent.Executor
 
 object BiometricHelper {
@@ -57,22 +55,18 @@ object BiometricHelper {
         } else {
             val errTip: String = when (result) {
                 BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
-                    Log.e(LogTags.BIOMETRIC_HELPER.n(), "设备不支持生物识别")
                     activity.getString(R.string.biometric_error_no_hardware)
                 }
 
                 BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
-                    Log.e(LogTags.BIOMETRIC_HELPER.n(), "硬件忙或不可用")
                     activity.getString(R.string.biometric_error_hw_unavailable)
                 }
 
                 BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                    Log.e(LogTags.BIOMETRIC_HELPER.n(), "用户未设置指纹或锁屏密码")
                     activity.getString(R.string.biometric_error_none_enrolled)
                 }
 
                 else -> {
-                    Log.e(LogTags.BIOMETRIC_HELPER.n(), "未知错误，无法使用身份验证")
                     activity.getString(R.string.biometric_error_other)
                 }
             }

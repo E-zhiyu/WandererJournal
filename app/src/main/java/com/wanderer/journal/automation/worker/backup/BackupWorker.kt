@@ -2,7 +2,6 @@ package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
@@ -12,7 +11,6 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
@@ -63,7 +61,6 @@ class BackupWorker(
         } else {
             val savedBackupTarget = context.autoBackupStore.data.first().backupDirectory
             if (savedBackupTarget.isEmpty()) {
-                Log.e(LogTags.BACKUP_WORKER.n(), "无法获取备份目标位置")
                 return Result.failure()
             }
 
@@ -71,12 +68,10 @@ class BackupWorker(
             val fileName = generateBackupFileName()
             val backupDir = DocumentFile.fromTreeUri(context, Uri.parse(savedBackupTarget))
             if (backupDir == null) {
-                Log.e(LogTags.BACKUP_WORKER.n(), "无法将目标位置 Uri 转换为 DocumentFile")
                 return Result.failure()
             }
             val backupFile =
                 backupDir.createFile("application/zip", fileName) ?: return Result.failure()
-            Log.d(LogTags.BACKUP_WORKER.n(), "备份文件成功创建")
 
             finalBackupFileUri = backupFile.uri
         }
@@ -102,8 +97,7 @@ class BackupWorker(
             Result.success()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            Log.e(LogTags.BACKUP_WORKER.n(), "备份失败\n${e.message}")
+        } catch (_: Exception) {
             Result.failure()
         } finally {
             // 发送通知

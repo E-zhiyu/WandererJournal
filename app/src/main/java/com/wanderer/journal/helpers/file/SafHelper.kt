@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.wanderer.journal.WandererJournal
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 
 /**
  * 获取打开 SAF 用于选择多个媒体文件的函数
@@ -159,7 +157,7 @@ fun rememberDocumentTreeLauncher(
                         Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(it, takeFlags)
             } catch (_: SecurityException) {
-                Log.e(LogTags.SAF_HELPER.n(), "无法获取持久的 Tree Uri")
+                // 无法持久化权限时仍将本次选择交给调用方。
             }
         }
         currentOnResult(uri)
@@ -215,8 +213,7 @@ private fun getDisplayName(context: Context, uri: Uri): String {
                     if (index != -1) cursor.getString(index)?.takeIf { it.isNotEmpty() } else null
                 } else null
             }
-        } catch (e: Exception) {
-            Log.e(LogTags.SAF_HELPER.n(), "无法获取 Uri 的显示名称", e)
+        } catch (_: Exception) {
             null
         }
     }
@@ -231,8 +228,8 @@ private fun getDisplayName(context: Context, uri: Uri): String {
             DocumentsContract.getTreeDocumentId(uri)
         )
         queryDisplayName(context, documentUri)?.let { return it }
-    } catch (e: Exception) {
-        Log.e(LogTags.SAF_HELPER.n(), "Tree Uri 转换失败", e)
+    } catch (_: Exception) {
+        // 转换失败时使用原始 Uri 的末段作为名称。
     }
 
     return uri.lastPathSegment ?: uri.toString()

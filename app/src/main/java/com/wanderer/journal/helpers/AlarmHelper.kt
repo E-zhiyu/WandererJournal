@@ -5,10 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import com.wanderer.journal.automation.broadcast.DiaryAlarmReceiver
 import com.wanderer.journal.auxiliary.enums.unique.PendingRequestCode
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import kotlinx.coroutines.flow.last
@@ -34,10 +32,6 @@ object AlarmHelper {
     ) {
         // 使用当前时区转换为时间戳
         val timeMillis = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val systemMillis = System.currentTimeMillis()
-        Log.d(LogTags.ALARM_HELPER.n(), "已安排定时任务，时间：$dateTime")
-        Log.d(LogTags.ALARM_HELPER.n(), "安排的任务的时间戳：$timeMillis")
-        Log.d(LogTags.ALARM_HELPER.n(), "系统时间戳：$systemMillis")
 
         // 获取闹钟管理器
         val am = context.getSystemService(AlarmManager::class.java) ?: return
@@ -50,16 +44,8 @@ object AlarmHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (am.canScheduleExactAlarms()) {
-                am.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pi)
-                Log.i(LogTags.ALARM_HELPER.n(), "已设置定时任务")
-            } else {
-                Log.e(LogTags.ALARM_HELPER.n(), "无法设置定时任务")
-            }
-        } else {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             am.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pi)
-            Log.i(LogTags.ALARM_HELPER.n(), "已设置定时任务（旧版本）")
         }
     }
 
@@ -85,9 +71,6 @@ object AlarmHelper {
 
             // 彻底释放这个 PendingIntent
             pendingIntent.cancel()
-            Log.d(LogTags.ALARM_HELPER.n(), "定时任务已成功取消")
-        } else {
-            Log.d(LogTags.ALARM_HELPER.n(), "没有找到匹配的定时任务，无需取消")
         }
     }
 

@@ -1,7 +1,6 @@
 package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
@@ -11,7 +10,6 @@ import com.wanderer.journal.auxiliary.classes.ImportResult
 import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.helpers.ChannelInfo
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.file.ZipHelper
@@ -38,7 +36,6 @@ class RestoreWorker(
 
         // 判断输入参数是否为空
         if (inputUriStr == null) {
-            Log.e(LogTags.RESTORE_WORKER.n(), "无法获取恢复文件的位置")
             return Result.failure()
         }
 
@@ -96,15 +93,13 @@ class RestoreWorker(
                     throw e
                 } catch (e: Exception) {
                     resultFlagList[type.ordinal] = ImportResult.failure(e)
-                    Log.e(LogTags.RESTORE_WORKER.n(), "导入失败：\n${e.message}")
                 }
             }
 
             Result.success()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            Log.e(LogTags.RESTORE_WORKER.n(), "恢复失败：\n${e.message}")
+        } catch (_: Exception) {
             Result.failure()
         } finally {
             // 发送通知

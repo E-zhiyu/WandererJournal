@@ -6,13 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -81,7 +79,6 @@ suspend fun shareFile(context: Context, targetFile: File?, intentType: String) =
     Dispatchers.Main
 ) {
     if (targetFile == null || !targetFile.exists()) {
-        Log.e(LogTags.FILE_HELPER.n(), "分享的文件不存在")
         throw RuntimeException("分享的文件不存在")
     }
 
@@ -122,8 +119,7 @@ suspend fun deleteFile(uri: Uri, context: Context) = withContext(Dispatchers.IO)
             val path = uri.path ?: return@withContext
             val file = File(path)
             if (file.exists()) {
-                val deleted = file.delete()
-                Log.d(LogTags.FILE_HELPER.n(), "File delete: $deleted -> ${file.absolutePath}")
+                file.delete()
             }
         }
 
@@ -131,9 +127,8 @@ suspend fun deleteFile(uri: Uri, context: Context) = withContext(Dispatchers.IO)
             // FileProvider 生成的 content:// 协议临时文件
             try {
                 context.contentResolver.delete(uri, null, null)
-                Log.d(LogTags.FILE_HELPER.n(), "ContentUri delete success: $uri")
             } catch (_: UnsupportedOperationException) {
-                Log.e(LogTags.FILE_HELPER.n(), "ContentUri delete failed: $uri")
+                // 部分文件提供方不支持删除。
             }
         }
     }
@@ -152,7 +147,6 @@ suspend fun copyFile(
     buffer: ByteArray? = null
 ): File? = withContext(Dispatchers.IO) {
     if (targetDir == null || !targetDir.exists()) {
-        Log.e(LogTags.FILE_HELPER.n(), "目标文件夹不存在")
         return@withContext null
     }
 
@@ -348,23 +342,12 @@ suspend fun clearMediaTempDir(context: Context) {
  * 清理某个目录
  */
 suspend fun clearDir(dir: File?) = withContext(Dispatchers.IO) {
-    Log.i(LogTags.DATA_IO_HELPER.n(), "开始清除文件……")
     if (dir == null || !dir.isDirectory || !dir.exists()) {
-        Log.e(LogTags.DATA_IO_HELPER.n(), "非目录对象或目录不存在")
         return@withContext
     }
 
-    val files = dir.listFiles()
-    if (files == null) {
-        Log.e(LogTags.DATA_IO_HELPER.n(), "无法获取文件列表")
-        return@withContext
-    }
-
+    val files = dir.listFiles() ?: return@withContext
     for (file in files) {
-        if (!file.delete()) {
-            Log.w(LogTags.DATA_IO_HELPER.n(), "无法删除文件：${file.name}")
-        }
+        file.delete()
     }
-
-    Log.i(LogTags.DATA_IO_HELPER.n(), "文件清理完毕")
 }

@@ -2,7 +2,6 @@ package com.wanderer.journal.ui.pages
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -40,7 +39,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.store.viewmodels.SecurityViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsSecurityViewModel
 import com.wanderer.journal.helpers.BiometricHelper
@@ -125,7 +123,6 @@ fun AuthScreen(
                     errString: CharSequence
                 ) {
                     isPrompting = false
-                    Log.w(LogTags.AUTH_ACTIVITY.n(), "身份验证出错")
 
                     if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
                         errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED

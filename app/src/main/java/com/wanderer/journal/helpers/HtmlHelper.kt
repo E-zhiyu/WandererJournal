@@ -5,15 +5,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
-import android.util.Log
 import android.view.View
-import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -163,17 +159,6 @@ fun generateWebViewImage(
             val diaryImage = JSONObject.quote(context.getString(R.string.a11y_share_diary_image))
             view.evaluateJavascript("setImageDescriptions($qrCode, $diaryImage)", null)
             bridge.processNextPart()
-        }
-    }
-
-    // 打印 WebView 的日志
-    backgroundWebView.webChromeClient = object : WebChromeClient() {
-        override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-            Log.d(
-                LogTags.SHARE_WEB_VIEW.n(),
-                "${consoleMessage.message()} -- Line ${consoleMessage.lineNumber()} of ${consoleMessage.sourceId()}"
-            )
-            return true
         }
     }
 

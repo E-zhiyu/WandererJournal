@@ -3,8 +3,6 @@ package com.wanderer.journal.automation.broadcast
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.helpers.AlarmHelper
 import kotlinx.coroutines.CancellationException
@@ -13,8 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-private val TAG = LogTags.BOOT_RECEIVER.n()
 
 /**
  * 开机广播接收器。
@@ -25,8 +21,6 @@ private val TAG = LogTags.BOOT_RECEIVER.n()
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (Intent.ACTION_BOOT_COMPLETED != intent.action) return
-
-        Log.i(TAG, "成功监听开机广播")
 
         // 广播接收器的 onReceive 结束后进程随时可能被回收，
         // 因此需要 goAsync 把生命周期延长到协程执行完毕
@@ -40,8 +34,8 @@ class BootReceiver : BroadcastReceiver() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "开机后恢复日记提醒闹钟失败\n${e.message}")
+            } catch (_: Exception) {
+                // 开机恢复失败时，应用启动后仍会重新安排提醒。
             } finally {
                 // 释放广播生命周期，通知系统可以回收了
                 pendingResult.finish()

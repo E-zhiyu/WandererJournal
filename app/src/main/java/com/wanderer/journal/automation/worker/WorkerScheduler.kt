@@ -1,7 +1,6 @@
 package com.wanderer.journal.automation.worker
 
 import android.content.Context
-import android.util.Log
 import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -9,9 +8,7 @@ import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
-import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import java.util.UUID
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 object WorkerScheduler {
@@ -51,21 +48,6 @@ object WorkerScheduler {
             ExistingPeriodicWorkPolicy.UPDATE, // 如果工作已存在就更新
             backupWorkRequest
         )
-
-        // 打印日志
-        try {
-            val info = workManager.getWorkInfosForUniqueWork(tag).get().firstOrNull()
-            if (info != null) {
-                Log.d(LogTags.WORK_STATS.n(), "State: ${info.state}")
-            } else {
-                Log.d(LogTags.WORK_STATS.n(), "State: $workerClass 未正常工作")
-            }
-        } catch (e: ExecutionException) {
-            Log.d(LogTags.WORK_STATS.n(), "State: $workerClass 未正常工作", e)
-        } catch (e: InterruptedException) {
-            Log.d(LogTags.WORK_STATS.n(), "State: $workerClass 未正常工作", e)
-            Thread.currentThread().interrupt() // 恢复中断状态
-        }
     }
 
     /**
