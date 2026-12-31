@@ -14,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+private const val SHARE_TEMPLATE_URL = "file:///android_asset/share_template.html"
+
 /**
  * JS 交互桥梁
  */
@@ -155,15 +157,23 @@ fun generateWebViewImage(
     backgroundWebView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
-            val qrCode = JSONObject.quote(context.getString(R.string.a11y_share_qr_code))
-            val diaryImage = JSONObject.quote(context.getString(R.string.a11y_share_diary_image))
-            view.evaluateJavascript("setImageDescriptions($qrCode, $diaryImage)", null)
-            bridge.processNextPart()
+            if (url != SHARE_TEMPLATE_URL) return
+
+            val strings = JSONObject()
+                .put("languageTag", context.resources.configuration.locales[0].toLanguageTag())
+                .put("title", context.getString(R.string.share_image_title))
+                .put("appName", context.getString(R.string.common_app_name))
+                .put("defaultBottomText", context.getString(R.string.share_bottom_text_default))
+                .put("qrCodeDescription", context.getString(R.string.a11y_share_qr_code))
+                .put("diaryImageDescription", context.getString(R.string.a11y_share_diary_image))
+            view.evaluateJavascript("initShareTemplate($strings)") {
+                bridge.processNextPart()
+            }
         }
     }
 
     // 开始离线加载本地 HTML 模板
-    backgroundWebView.loadUrl("file:///android_asset/share_template.html")
+    backgroundWebView.loadUrl(SHARE_TEMPLATE_URL)
 
     return bridge
 }

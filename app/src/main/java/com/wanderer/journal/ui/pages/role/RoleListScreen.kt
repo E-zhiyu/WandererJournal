@@ -196,6 +196,7 @@ private fun RoleCard(
     val aliases =
         remember(model, separator) { model.roleAliaList.joinToString(separator) { it.alia.trim() } }
 
+    // TODO:可以考虑换为闪光骨架屏
     DeletableListCard(
         first = first,
         last = last,

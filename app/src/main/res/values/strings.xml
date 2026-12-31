@@ -311,6 +311,7 @@
     <!-- 分享 -->
     <string name="share_preview">分享预览</string>
     <string name="share_diary">分享日记</string>
+    <string name="share_image_title">日记分享</string>
     <string name="share_button_content_desc">分享当前媒体文件</string>
     <string name="share_settings">分享设置</string>
     <string name="share_settings_subtitle">跳转至分享设置界面</string>
@@ -323,6 +324,7 @@
     <string name="share_paragraph_location_subtitle">分享日记时包含地理位置信息</string>
     <string name="share_bottom_text_subtitle">设置分享图片的底部文本</string>
     <string name="share_bottom_text_supporting">可在分享日记为图片时看到，留空以使用默认文本</string>
+    <string name="share_bottom_text_default">我忘记了所有悲剧，看到的都是奇迹……</string>
     <string name="share_action">分享</string>
     <string name="share_image_generating_message">正在生成图片……</string>
     <string name="share_image_error_json_empty">JSON数据为空</string>
@@ -628,7 +630,7 @@
         <item>老婆饼没有老婆，“小而美”也不小而美😡</item>
         <item>先有鸡还是先有蛋？先有编译器还是先有代码？🤔</item>
         <item>好！把他们上市！</item>
-        <item>我忘记了所有悲剧，看到的都是奇迹……</item>
+        <item>@string/share_bottom_text_default</item>
     </string-array>
     <string-array name="home_xiaomi_tips">
         <item>两行干碎一加魂，长官我是小米人。</item>

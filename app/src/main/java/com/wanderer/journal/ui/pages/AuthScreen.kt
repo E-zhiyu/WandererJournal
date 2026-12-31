@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,6 +76,7 @@ fun AuthScreen(
     securityViewModel: SecurityViewModel = dsSecurityViewModel()
 ) {
     val context = LocalContext.current
+    val resource = LocalResources.current
     val activity = LocalActivity.current as? FragmentActivity
     val snackHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -129,7 +131,7 @@ fun AuthScreen(
                         errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
                     ) {
                         // 设备无锁屏/不支持生物验证时关闭身份验证，否则用户可能无法进入 APP
-                        showSnack(context.getString(R.string.auth_error_auto_closed, errString, authAutoClosedTip))
+                        showSnack(resource.getString(R.string.auth_error_auto_closed, errString, authAutoClosedTip))
                         securityViewModel.setAuthSwitchOpen(false)
                         onAuthSuccess() // 关闭验证后视为通过，直接进入
                     } else {

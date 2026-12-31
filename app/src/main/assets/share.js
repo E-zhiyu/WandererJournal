@@ -1,8 +1,14 @@
 let diaryImageDescription = '';
 
-function setImageDescriptions(qrCode, diaryImage) {
-    document.querySelector('.project-qrcode').alt = qrCode;
-    diaryImageDescription = diaryImage;
+// 在第一段日记渲染前设置模板文案。后续的自定义页脚可覆盖默认文本。
+function initShareTemplate(strings) {
+    document.documentElement.lang = strings.languageTag;
+    document.title = strings.title;
+    document.querySelector('.header').textContent = strings.title;
+    document.querySelector('.app-name').textContent = strings.appName;
+    document.getElementById('bottom-text').textContent = strings.defaultBottomText;
+    document.querySelector('.project-qrcode').alt = strings.qrCodeDescription;
+    diaryImageDescription = strings.diaryImageDescription;
 }
 
 function initDataFromBase64(base64String) {
