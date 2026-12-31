@@ -41,8 +41,8 @@ class BackupWorker(
         // 获取传入的参数
         val context = applicationContext
         val inputData = inputData
-        val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET.v())
-        val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES.v())
+        val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET.s)
+        val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES.s)
 
         // 收集需要执行的备份任务
         val backupHelpers = if (choices != null) {
@@ -67,9 +67,7 @@ class BackupWorker(
             // 创建备份文件
             val fileName = generateBackupFileName()
             val backupDir = DocumentFile.fromTreeUri(context, Uri.parse(savedBackupTarget))
-            if (backupDir == null) {
-                return Result.failure()
-            }
+                ?: return Result.failure()
             val backupFile =
                 backupDir.createFile("application/zip", fileName) ?: return Result.failure()
 

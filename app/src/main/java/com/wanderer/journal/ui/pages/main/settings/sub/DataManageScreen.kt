@@ -120,8 +120,8 @@ fun DataManageScreen(
         uri?.let {
             val choice = dataTypes.map { type -> selectedTypes.contains(type) }
             val data = Data.Builder()
-                .putBooleanArray(KeyStrings.BACKUP_CHOICES.v(), choice.toBooleanArray())
-                .putString(KeyStrings.BACKUP_TARGET.v(), it.toString())
+                .putBooleanArray(KeyStrings.BACKUP_CHOICES.s, choice.toBooleanArray())
+                .putString(KeyStrings.BACKUP_TARGET.s, it.toString())
                 .build()
             val uuid =
                 WorkerScheduler.executeWorkOnceNow(context, RestoreWorker::class.java, data)
@@ -139,8 +139,8 @@ fun DataManageScreen(
         uri?.let {
             val choice = dataTypes.map { u -> selectedTypes.contains(u) }
             val data = Data.Builder()
-                .putBooleanArray(KeyStrings.BACKUP_CHOICES.v(), choice.toBooleanArray())
-                .putString(KeyStrings.BACKUP_TARGET.v(), it.toString())
+                .putBooleanArray(KeyStrings.BACKUP_CHOICES.s, choice.toBooleanArray())
+                .putString(KeyStrings.BACKUP_TARGET.s, it.toString())
                 .build()
             val uuid = WorkerScheduler.executeWorkOnceNow(context, BackupWorker::class.java, data)
             observeWorker(uuid, context, scope, lifeOwner)
