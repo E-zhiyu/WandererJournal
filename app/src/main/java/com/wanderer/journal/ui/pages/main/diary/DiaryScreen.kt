@@ -55,8 +55,8 @@ import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.DiaryContentUnionModel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
-import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter

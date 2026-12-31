@@ -43,7 +43,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.RepositoryAddress
 import com.wanderer.journal.helpers.AboutHelper
 import com.wanderer.journal.ui.components.AppIcon
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 

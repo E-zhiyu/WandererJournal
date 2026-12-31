@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.components
+package com.wanderer.journal.ui.components.input
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState

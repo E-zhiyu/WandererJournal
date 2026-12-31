@@ -42,9 +42,9 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.services.RoleService
-import com.wanderer.journal.ui.components.FormDropdownField
-import com.wanderer.journal.ui.components.FormTextField
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.input.FormDropdownField
+import com.wanderer.journal.ui.components.input.FormTextField
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog

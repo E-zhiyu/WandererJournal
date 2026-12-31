@@ -59,7 +59,7 @@ import com.wanderer.journal.helpers.readVersionInfoFromRemote
 import com.wanderer.journal.ui.ExpandingMask
 import com.wanderer.journal.ui.components.FloatingNavigationBar
 import com.wanderer.journal.ui.components.LocalAppIcon
-import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
+import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.AppNavHost
 import com.wanderer.journal.ui.navigation.PendingNavigation

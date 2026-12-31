@@ -46,7 +46,7 @@ import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
 import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.components.settings.SettingClickableItem

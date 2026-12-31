@@ -76,7 +76,7 @@ import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.clearDir
 import com.wanderer.journal.helpers.text.shortenFileSize
-import com.wanderer.journal.ui.components.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.dropdown.ActionMenuItem

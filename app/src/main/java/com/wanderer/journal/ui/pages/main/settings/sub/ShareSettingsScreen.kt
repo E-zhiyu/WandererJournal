@@ -30,7 +30,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.store.viewmodels.DiaryShareViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryShareViewModel
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.components.settings.SettingClickableItem
 import com.wanderer.journal.ui.components.settings.SettingSwitchItem

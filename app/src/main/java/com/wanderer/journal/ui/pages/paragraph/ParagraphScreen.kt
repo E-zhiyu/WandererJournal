@@ -129,7 +129,7 @@ import com.wanderer.journal.helpers.file.shareFile
 import com.wanderer.journal.helpers.generateWebViewImage
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.ui.components.BlurTopBar
+import com.wanderer.journal.ui.components.screen.BlurTopBar
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog

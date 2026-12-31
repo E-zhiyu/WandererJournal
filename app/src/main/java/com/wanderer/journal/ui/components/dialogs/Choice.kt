@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.components
+package com.wanderer.journal.ui.components.dialogs
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth

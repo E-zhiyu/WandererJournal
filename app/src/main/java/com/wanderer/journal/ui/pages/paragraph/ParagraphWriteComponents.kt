@@ -138,7 +138,7 @@ import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.protectRichTextTokens
 import com.wanderer.journal.helpers.text.toRoman
-import com.wanderer.journal.ui.components.FilledTextField
+import com.wanderer.journal.ui.components.input.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.TimePickerDialog

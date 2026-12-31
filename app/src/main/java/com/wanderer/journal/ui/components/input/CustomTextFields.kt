@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.components
+package com.wanderer.journal.ui.components.input
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.ui.components.rememberBlurStyle
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur

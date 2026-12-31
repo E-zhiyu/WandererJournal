@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.components
+package com.wanderer.journal.ui.components.screen
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat

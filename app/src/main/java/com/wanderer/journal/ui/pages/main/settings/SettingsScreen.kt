@@ -52,8 +52,8 @@ import com.wanderer.journal.helpers.UpdateCheckResult
 import com.wanderer.journal.helpers.checkUpdate
 import com.wanderer.journal.helpers.downloadLatestFile
 import com.wanderer.journal.helpers.installLatestApk
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
-import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.components.settings.SettingClickableItem

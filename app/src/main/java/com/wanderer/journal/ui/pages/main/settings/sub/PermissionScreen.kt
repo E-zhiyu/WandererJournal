@@ -47,7 +47,7 @@ import com.wanderer.journal.helpers.PermissionDoNotShowAgainEvent
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
 import com.wanderer.journal.helpers.requestAutoStartPermission
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
 import com.wanderer.journal.ui.components.settings.SettingClickableItem
 import com.wanderer.journal.ui.components.settings.TipTitle

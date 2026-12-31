@@ -39,11 +39,11 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.RoleWithAliaUnionModel
 import com.wanderer.journal.ui.components.DeletableListCard
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
-import com.wanderer.journal.ui.components.ScrollToTopOnQueryChange
+import com.wanderer.journal.ui.components.input.ScrollToTopOnQueryChange
 import com.wanderer.journal.ui.components.StickyHeaderPill
-import com.wanderer.journal.ui.components.TopBarSearchField
+import com.wanderer.journal.ui.components.input.TopBarSearchField
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.NavBackHandler

@@ -64,7 +64,7 @@ import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.file.isHdrImage
 import com.wanderer.journal.helpers.file.saveMediaToGallery
 import com.wanderer.journal.helpers.file.shareFile
-import com.wanderer.journal.ui.components.BlurTopAppBar
+import com.wanderer.journal.ui.components.screen.BlurTopAppBar
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle

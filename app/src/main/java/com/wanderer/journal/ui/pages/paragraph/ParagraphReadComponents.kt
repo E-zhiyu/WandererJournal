@@ -73,7 +73,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
-import com.wanderer.journal.ui.components.FilledTextField
+import com.wanderer.journal.ui.components.input.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset

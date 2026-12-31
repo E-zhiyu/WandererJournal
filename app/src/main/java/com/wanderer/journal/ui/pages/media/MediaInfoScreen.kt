@@ -28,7 +28,7 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.MediaDetail
 import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.text.shortenFileSize
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlin.math.roundToLong

@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
-import com.wanderer.journal.ui.components.ShimmerSkeleton
-import com.wanderer.journal.ui.components.SkeletonScope
+import com.wanderer.journal.ui.components.screen.ShimmerSkeleton
+import com.wanderer.journal.ui.components.screen.SkeletonScope
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
 /** 段落列表首次加载时的骨架屏。[bottomPadding] 为输入栏或导航栏预留空间。 */

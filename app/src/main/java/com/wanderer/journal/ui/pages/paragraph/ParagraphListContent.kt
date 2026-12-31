@@ -83,7 +83,7 @@ import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.StickyHeaderPill
-import com.wanderer.journal.ui.components.TopBarListScope
+import com.wanderer.journal.ui.components.screen.TopBarListScope
 import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu

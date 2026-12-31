@@ -30,10 +30,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.entities.LifeNoteEntity
 import com.wanderer.journal.data.save.db.services.LifeNoteService
-import com.wanderer.journal.ui.components.LazyLargeTopAppBarScaffold
+import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
-import com.wanderer.journal.ui.components.ScrollToTopOnQueryChange
-import com.wanderer.journal.ui.components.TopBarSearchField
+import com.wanderer.journal.ui.components.input.ScrollToTopOnQueryChange
+import com.wanderer.journal.ui.components.input.TopBarSearchField
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.navigation.back.NavBackHandler

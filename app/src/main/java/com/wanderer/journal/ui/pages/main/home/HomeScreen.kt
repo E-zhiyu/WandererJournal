@@ -18,8 +18,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
-import com.wanderer.journal.ui.components.BlurLargeTopAppBar
-import com.wanderer.journal.ui.components.LocalBottomBarExtraPadding
+import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.Composable
