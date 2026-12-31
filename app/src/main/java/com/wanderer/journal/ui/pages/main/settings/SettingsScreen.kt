@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -196,6 +197,7 @@ private fun SettingsContent(
     securityVm: SecurityViewModel,
 ) {
     val context = LocalContext.current
+    val resource = LocalResources.current
     val activity = LocalActivity.current as? FragmentActivity
 
     // 各项设置状态
@@ -390,12 +392,12 @@ private fun SettingsContent(
                 normalRadius = Radius.TopArray,
                 onCheckedChange = { targetChecked ->
                     val title = if (targetChecked) {
-                        context.getString(R.string.auth_enable_title)
+                        resource.getString(R.string.auth_enable_title)
                     } else {
-                        context.getString(R.string.auth_disable_title)
+                        resource.getString(R.string.auth_disable_title)
                     }
                     if (activity == null) {
-                        showSnack(context.getString(R.string.auth_activity_unavailable))
+                        showSnack(resource.getString(R.string.auth_activity_unavailable))
                     } else {
                         BiometricHelper.showBiometricPrompt(
                             title = title,
@@ -404,7 +406,7 @@ private fun SettingsContent(
                                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                                     securityVm.setAuthSwitchOpen(targetChecked)
                                     showSnack(
-                                        context.getString(
+                                        resource.getString(
                                             if (targetChecked) R.string.auth_enabled
                                             else R.string.auth_disabled
                                         )
