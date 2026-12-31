@@ -21,6 +21,7 @@ import com.wanderer.journal.data.save.store.appSettingStore
 import com.wanderer.journal.data.save.store.autoBackupStore
 import com.wanderer.journal.data.save.store.securityStore
 import com.wanderer.journal.data.save.store.updateStore
+import com.wanderer.journal.helpers.AlarmHelper
 import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.ShortcutHelper
 import com.wanderer.journal.helpers.file.deleteFile
@@ -62,7 +63,10 @@ class WandererJournal : Application() {
         }
 
         // 备份配置和 WorkManager 的查询无需阻塞首帧。
-        applicationScope.launch { scheduleAutoBackup() }
+        applicationScope.launch {
+            scheduleAutoBackup()    // 安排自动备份
+            AlarmHelper.setDiaryAlarm(this@WandererJournal) // 安排日记提醒闹钟
+        }
 
         // 注册应用级生命周期观察者
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

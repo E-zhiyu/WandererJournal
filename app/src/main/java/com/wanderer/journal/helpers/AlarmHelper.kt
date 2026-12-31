@@ -126,7 +126,7 @@ object AlarmHelper {
             dateTime = nextAlarmTime,
             requestCode = PendingRequestCode.REQUEST_SET_DIARY_ALARM.ordinal,
             intent = toDiaryAlarmReceiver,
-            context
+            context = context
         )
     }
 
