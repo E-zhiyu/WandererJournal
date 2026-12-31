@@ -34,13 +34,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
+import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.compress.CompressionPreview
 import com.wanderer.journal.helpers.file.compress.ImageFormat
-import com.wanderer.journal.helpers.file.MediaFileInfo
+import com.wanderer.journal.helpers.file.compress.compressionErrorRes
 import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
@@ -80,7 +83,7 @@ internal fun ImageCompressionDialog(
     }
 
     val qualityLabel = stringResource(R.string.compress_quality)
-    val failureLabel = stringResource(R.string.compress_error)
+    val qualityValue = stringResource(R.string.compress_quality_value, quality)
 
     var saving by remember(file.uri) {
         mutableStateOf(false)
@@ -90,8 +93,8 @@ internal fun ImageCompressionDialog(
         mutableStateOf<CompressionPreview?>(null)
     }
 
-    var failure by remember(file.uri, compressionQuality) {
-        mutableStateOf<String?>(null)
+    var failureRes by remember(file.uri, compressionQuality) {
+        mutableStateOf<Int?>(null)
     }
 
     val confirmation = remember(file.uri, compressionQuality) {
@@ -102,8 +105,10 @@ internal fun ImageCompressionDialog(
 
     // 仅在实际压缩质量发生变化时重新执行
     LaunchedEffect(file.uri, compressionQuality) {
-        val tempDir = DirectoryPaths.COMPRESS_TEMP.getDir(context = context)
         val saved = try {
+            val tempDir = withContext(Dispatchers.IO) {
+                DirectoryPaths.COMPRESS_TEMP.getDir(context)
+            }
             compressImage(
                 uri = file.uri,
                 quality = compressionQuality,
@@ -115,7 +120,7 @@ internal fun ImageCompressionDialog(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failure = e.localizedMessage ?: failureLabel
+            failureRes = e.compressionErrorRes()
             saving = false
             return@LaunchedEffect
         }
@@ -124,7 +129,7 @@ internal fun ImageCompressionDialog(
             currentOnCompressed()
         } else if (saving) {
             saving = false
-            failure = failureLabel
+            failureRes = R.string.compress_error
         }
     }
 
@@ -155,7 +160,7 @@ internal fun ImageCompressionDialog(
                     Text(qualityLabel)
 
                     Text(
-                        "$quality%",
+                        qualityValue,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -184,25 +189,26 @@ internal fun ImageCompressionDialog(
 
                     modifier = Modifier.semantics {
                         contentDescription = qualityLabel
-                        stateDescription = "$quality%"
+                        stateDescription = qualityValue
                     }
                 )
 
                 val result = preview
+                val errorRes = failureRes
 
                 when {
                     adjusting -> {
                         // 滑动期间不展示旧质量对应的压缩结果
                         Text(
-                            "松手后预览压缩结果",
+                            stringResource(R.string.compress_release_to_preview),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    failure != null -> {
+                    errorRes != null -> {
                         Text(
-                            failure.orEmpty(),
+                            stringResource(errorRes),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -234,7 +240,7 @@ internal fun ImageCompressionDialog(
                         !saving &&
                         !adjusting &&
                         quality == compressionQuality &&
-                        failure == null,
+                        failureRes == null,
                 onClick = {
                     saving = true
                     confirmation.complete(true)
@@ -273,8 +279,8 @@ private fun CompressionResult(result: CompressionPreview) {
     Text(
         text = stringResource(
             R.string.compress_size,
-            if (showBytes) "${result.originalBytes} B" else original,
-            if (showBytes) "${result.targetBytes} B" else target
+            if (showBytes) stringResource(R.string.compress_bytes, result.originalBytes) else original,
+            if (showBytes) stringResource(R.string.compress_bytes, result.targetBytes) else target
         ),
         style = MaterialTheme.typography.titleMedium,
         color = color

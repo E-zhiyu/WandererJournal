@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
+import com.wanderer.journal.R
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -36,7 +37,7 @@ internal suspend fun prepareCompression(
         "image/jpeg" -> ImageFormat.JPEG
         "image/png" -> ImageFormat.PNG
         "image/webp" -> ImageFormat.WEBP
-        else -> throw IOException("暂时只能安全压缩 JPEG、PNG 和静态 WebP 图片，已保留原图")
+        else -> throw CompressionException(R.string.compress_error_unsupported_format)
     }
     val size = compressionSize(bounds.outWidth, bounds.outHeight, quality)
     val encoded = File.createTempFile(".pixels-", ".tmp", source.parentFile)
@@ -49,7 +50,7 @@ internal suspend fun prepareCompression(
         if (result.outMimeType != bounds.outMimeType ||
             result.outWidth != size.width || result.outHeight != size.height
         ) {
-            throw IOException("压缩后的图片格式或尺寸异常，已保留原图")
+            throw CompressionException(R.string.compress_error_invalid_output)
         }
         verifyDecode(candidate, size, hadGainmap)
         val rotation = try {
@@ -66,7 +67,7 @@ internal suspend fun prepareCompression(
             height = if (swap) size.width else size.height
         )
     } catch (e: OutOfMemoryError) {
-        throw IOException("内存不足，请调低压缩质量后重试", e)
+        throw CompressionException(R.string.compress_error_out_of_memory, e)
     } finally {
         encoded.delete()
     }
@@ -75,7 +76,9 @@ internal suspend fun prepareCompression(
 private fun readBounds(file: File): BitmapFactory.Options {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, options)
-    if (options.outWidth <= 0 || options.outHeight <= 0) throw IOException("无法读取图片尺寸")
+    if (options.outWidth <= 0 || options.outHeight <= 0) {
+        throw CompressionException(R.string.compress_error_read_bounds)
+    }
     return options
 }
 
@@ -98,7 +101,8 @@ private suspend fun encode(
     size: CompressionSize
 ): Boolean {
     val options = BitmapFactory.Options().apply { inSampleSize = size.sampleSize }
-    val decoded = BitmapFactory.decodeFile(source.path, options) ?: throw IOException("图片解码失败")
+    val decoded = BitmapFactory.decodeFile(source.path, options)
+        ?: throw CompressionException(R.string.compress_error_decode)
     try {
         currentCoroutineContext().ensureActive()
         // 只重编码主图。原始增益图及其 XMP、MPF 由 writeJpeg 完整迁移，避免二次有损编码。
@@ -109,7 +113,7 @@ private suspend fun encode(
             currentCoroutineContext().ensureActive()
             encoded.outputStream().buffered().use { stream ->
                 if (!scaled.compress(format.encoder(), quality, stream)) {
-                    throw IOException("图片编码失败，已保留原图")
+                    throw CompressionException(R.string.compress_error_encode)
                 }
             }
         } finally {
@@ -128,10 +132,11 @@ private fun verifyDecode(file: File, size: CompressionSize, hadGainmap: Boolean)
             inSampleSize = Integer.highestOneBit(maxOf(size.width, size.height) / 512).coerceAtLeast(1)
         }
     }
-    val decoded = BitmapFactory.decodeFile(file.path, options) ?: throw IOException("压缩结果无法解码")
+    val decoded = BitmapFactory.decodeFile(file.path, options)
+        ?: throw CompressionException(R.string.compress_error_decode_output)
     try {
         if (Build.VERSION.SDK_INT >= 34 && hadGainmap && !decoded.hasGainmap()) {
-            throw IOException("未能保留 HDR 增益图，已保留原图")
+            throw CompressionException(R.string.compress_error_gainmap)
         }
     } finally {
         decoded.recycle()

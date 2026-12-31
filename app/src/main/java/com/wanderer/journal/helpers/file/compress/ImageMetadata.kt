@@ -1,7 +1,7 @@
 package com.wanderer.journal.helpers.file.compress
 
+import com.wanderer.journal.R
 import java.io.File
-import java.io.IOException
 import java.io.RandomAccessFile
 
 internal enum class ImageFormat { JPEG, PNG, WEBP }
@@ -11,7 +11,7 @@ internal data class FilePart(val offset: Long, val length: Long) {
 }
 
 internal fun checkImage(condition: Boolean) {
-    if (!condition) throw IOException("图片结构异常，无法安全保留元数据，已保留原图")
+    if (!condition) throw CompressionException(R.string.compress_error_image_structure)
 }
 
 /**
@@ -80,7 +80,7 @@ internal class ImageWriter(
                 original.readFully(buffer, 0, count)
                 output.readFully(actual, 0, count)
                 if (!buffer.contentEquals(actual)) {
-                    throw IOException("元数据校验失败，已保留原图")
+                    throw CompressionException(R.string.compress_error_metadata)
                 }
                 remaining -= count
             }
@@ -117,7 +117,7 @@ private fun RandomAccessFile.chunks(webp: Boolean): List<Chunk> {
         }
         checkImage(start + size <= end && chunks.size < 100_000)
         if (name == "acTL" || name == "ANIM" || name == "ANMF") {
-            throw IOException("暂不支持压缩动图，已保留原图")
+            throw CompressionException(R.string.compress_error_animated)
         }
         chunks += Chunk(name, FilePart(start, size))
         seek(start + size)
@@ -133,7 +133,7 @@ private fun ImageWriter.writePng() {
     val chunks = original.chunks(webp = false)
     original.seek(24) // IHDR 位深
     if (original.readUnsignedByte() > 8 || chunks.any { it.name == "cICP" }) {
-        throw IOException("无法无损保留这张 PNG 的位深或色彩信息，已保留原图")
+        throw CompressionException(R.string.compress_error_png_color)
     }
     val encoded = pixels.chunks(webp = false)
     output.writeLong(PNG_SIGNATURE)

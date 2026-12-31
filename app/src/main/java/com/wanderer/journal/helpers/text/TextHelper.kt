@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -13,7 +15,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import java.text.DecimalFormat
+import com.wanderer.journal.R
+import java.text.NumberFormat
 
 /**
  * 一条富文本规则：命中任意一条 [patterns] 的文本都按同一种富文本渲染。
@@ -348,35 +351,33 @@ private class KeywordHighlighter(keywords: List<String>) {
 }
 
 
-// 文件大小单位符号
-private val FILE_SIZE_CHAR = arrayOf("", "K", "M", "G", "T")
+private val fileSizeFormats = intArrayOf(
+    R.string.file_size_short_kb,
+    R.string.file_size_short_mb,
+    R.string.file_size_short_gb,
+    R.string.file_size_short_tb
+)
 
 /**
- * 将单位为 B 的文件大小简写为字符串。
- *
- * 该函数从原先的 Java 工具类 `TextHelper.shortenFileSize` 迁移而来，
- * 便于 Compose 界面直接以 Kotlin 顶层函数的方式调用，避免继续依赖 Java 静态方法。
- *
- * @param fileSize 要转换的文件大小（B）
- * @return 简写后的字符串
+ * 按当前界面语言简写文件大小（字节），最多保留一位小数。
  */
+@Composable
 fun shortenFileSize(fileSize: Long): String {
-    val absValue = kotlin.math.abs(fileSize).toDouble()
-    val divisor = 1000
-
+    val locale = LocalLocale.current.platformLocale
+    val formatter = remember(locale) {
+        NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = 1
+            isGroupingUsed = false
+        }
+    }
+    var scaledValue = kotlin.math.abs(fileSize.toDouble())
     var index = 0
-    var scaledValue = absValue
-
-    while (scaledValue >= divisor && index < FILE_SIZE_CHAR.size - 1) {
-        scaledValue /= divisor
+    while (scaledValue >= 1000 && index < fileSizeFormats.size) {
+        scaledValue /= 1000
         index++
     }
-
-    // 有后缀：使用普通格式（# 表示可选，不强制显示小数）
-    val pattern = "#0." + "#".repeat(1)
-    val formatted = DecimalFormat(pattern).format(scaledValue)
-
-    return formatted + FILE_SIZE_CHAR[index]
+    val formatted = formatter.format(scaledValue)
+    return if (index == 0) formatted else stringResource(fileSizeFormats[index - 1], formatted)
 }
 
 /**

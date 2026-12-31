@@ -17,13 +17,16 @@ import android.webkit.WebView
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toFile
 import androidx.exifinterface.media.ExifInterface
+import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.helpers.file.compress.CompressionException
 import com.wanderer.journal.helpers.file.compress.CompressionPreview
 import com.wanderer.journal.helpers.file.compress.prepareCompression
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -375,7 +378,7 @@ private fun ExifInterface.originalDateTime(): LocalDateTime? {
 // ==================== 图片压缩 ====================
 
 /**
- * 在同一目录生成可直接替换原图的预览。仅在 [awaitConfirmation] 返回 true 时提交。
+ * 在 [tempDir] 生成压缩预览。仅在 [awaitConfirmation] 返回 true 时提交。
  * 关闭对话框、修改质量或取消协程只会删除本次生成的临时文件。
  */
 internal suspend fun compressImage(
@@ -386,31 +389,45 @@ internal suspend fun compressImage(
 ): Boolean = withContext(Dispatchers.IO) {
     require(quality in 1..100)
     val source = uri.toFile()
+    withCompressionPreview(source, tempDir) { candidate ->
+        val preview = prepareCompression(source, candidate, quality)
+        this@withContext.ensureActive()
+        val confirmed = withContext(Dispatchers.Main.immediate) { awaitConfirmation(preview) }
+        preview.takeIf { confirmed }
+    }
+}
+
+/** [prepareAndConfirm] 返回已确认的预览，返回 null 表示放弃替换。 */
+internal suspend fun withCompressionPreview(
+    source: File,
+    tempDir: File?,
+    prepareAndConfirm: suspend (File) -> CompressionPreview?
+): Boolean = withContext(Dispatchers.IO) {
+    if (tempDir?.isDirectory != true) {
+        throw CompressionException(R.string.compress_error_temp_dir)
+    }
     val path = source.toPath()
     val before = Files.readAttributes(path, BasicFileAttributes::class.java)
-    if (tempDir == null) return@withContext false
     val candidate = File.createTempFile(".preview-", ".tmp", tempDir)
     try {
-        val preview = prepareCompression(source, candidate, quality)
-        ensureActive()
-        val confirmed = withContext(Dispatchers.Main.immediate) { awaitConfirmation(preview) }
-        if (!confirmed || !preview.isSmaller) return@withContext false
+        val preview = prepareAndConfirm(candidate) ?: return@withContext false
+        if (!preview.isSmaller) return@withContext false
 
         val current = Files.readAttributes(path, BasicFileAttributes::class.java)
         if (before.size() != current.size() || before.lastModifiedTime() != current.lastModifiedTime() ||
             before.fileKey() != current.fileKey() || candidate.length() != preview.targetBytes
         ) {
-            throw IOException("文件已变化，请重新打开压缩预览")
+            throw CompressionException(R.string.compress_error_file_changed)
         }
         Files.setLastModifiedTime(candidate.toPath(), before.lastModifiedTime())
-        ensureActive()
+        currentCoroutineContext().ensureActive()
         Files.move(
             candidate.toPath(),
             path,
             StandardCopyOption.ATOMIC_MOVE,
             StandardCopyOption.REPLACE_EXISTING
         )
-        true
+        return@withContext true
     } finally {
         candidate.delete()
     }

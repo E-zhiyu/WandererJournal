@@ -1,6 +1,6 @@
 package com.wanderer.journal.helpers.file.compress
 
-import java.io.IOException
+import com.wanderer.journal.R
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -120,7 +120,7 @@ private fun relocateMpf(
     checkImage(ifd + 2 + 12 * count <= tiff.limit())
     val tag = (0 until count).map { ifd + 2 + 12 * it }
         .firstOrNull { (tiff.getShort(it).toInt() and 0xffff) == 0xb002 }
-        ?: throw IOException("无法定位多图索引，已保留原图")
+        ?: throw CompressionException(R.string.compress_error_mpf_index)
     val size = tiff.getInt(tag + 4)
     val entries = tiff.getInt(tag + 8)
     checkImage(size >= 16 && size % 16 == 0 && entries in 8..tiff.limit() - size)
