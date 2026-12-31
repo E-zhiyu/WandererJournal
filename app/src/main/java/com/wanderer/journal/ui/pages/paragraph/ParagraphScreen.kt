@@ -3,7 +3,6 @@ package com.wanderer.journal.ui.pages.paragraph
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.res.Configuration
-import android.location.Location
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
@@ -107,6 +106,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.viewmodels.DiaryDraftViewModel
@@ -571,20 +571,6 @@ fun ParagraphScreen(
                     valueTransform = { emotion -> emotion.ref.degree }
                 )
 
-                // 修改附属数据
-                val locationPair = if (model.location == null) {
-                    null
-                } else {
-                    val location = Location(model.location.provider).apply {
-                        latitude = model.location.latitude
-                        longitude = model.location.longitude
-                        model.location.altitude?.let {
-                            altitude = model.location.altitude
-                        }
-                    }
-                    Pair(model.location.isFineLocation, location)
-                }
-
                 inputState = inputState.copy(
                     draft = TextFieldState(model.paragraph.content),
                     modifyingTargetId = model.paragraph.paragraphId,
@@ -595,7 +581,7 @@ fun ParagraphScreen(
                         privacyType = model.paragraph.privacyType,
                         date = model.date,
                         time = model.paragraph.createTime,
-                        location = locationPair
+                        location = model.location
                     )
                 )
 
@@ -1442,17 +1428,11 @@ private fun ParagraphAttachmentLocationPreview() {
 )
 @Composable
 private fun ParagraphAttachmentLocationRecordedPreview() {
-    val location = Location("gps").apply {
-        latitude = 29.68220
-        longitude = 116.00860
-        altitude = 32.5
-    }
-    val originalLocation = Pair(true, location)
     MaterialAppTheme {
         Surface {
             ParagraphAttachmentContent(
                 attachment = previewAttachment.copy(
-                    location = originalLocation,
+                    location = previewLocation,
                     locationMode = ParagraphLocationMode.ORIGINAL
                 ),
                 emotionTags = previewEmotionTags,
@@ -1463,7 +1443,7 @@ private fun ParagraphAttachmentLocationRecordedPreview() {
                 onPickDate = {},
                 onPickTime = {},
                 pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.LOCATION),
-                originalLocation = originalLocation
+                originalLocation = previewLocation
             )
         }
     }
@@ -1476,12 +1456,6 @@ private fun ParagraphAttachmentLocationRecordedPreview() {
 )
 @Composable
 private fun ParagraphAttachmentLocationRecordingPreview() {
-    val location = Location("gps").apply {
-        latitude = 29.68220
-        longitude = 116.00860
-        altitude = 32.5
-    }
-    val originalLocation = Pair(true, location)
     MaterialAppTheme {
         Surface {
             ParagraphAttachmentContent(
@@ -1497,7 +1471,7 @@ private fun ParagraphAttachmentLocationRecordingPreview() {
                 onPickDate = {},
                 onPickTime = {},
                 pagerState = rememberAttachmentPagerState(ParagraphAttachmentTab.LOCATION),
-                originalLocation = originalLocation
+                originalLocation = previewLocation
             )
         }
     }
@@ -1550,6 +1524,15 @@ private fun ParagraphAttachmentDateTimePreview() {
         }
     }
 }
+
+private val previewLocation = LocationEntity(
+    paragraphId = 1L,
+    latitude = 29.68220,
+    longitude = 116.00860,
+    altitude = 32.5,
+    isFineLocation = true,
+    provider = "gps"
+)
 
 private val previewAttachment: ParagraphAttachment = ParagraphAttachment(
     mediaUris = listOf("".toUri(), "".toUri()),

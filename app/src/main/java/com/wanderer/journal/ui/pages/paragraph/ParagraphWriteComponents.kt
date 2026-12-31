@@ -127,6 +127,7 @@ import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
@@ -545,11 +546,12 @@ fun ParagraphAttachmentSheet(
         enabled = attachment.isLocationRecording,
         onLocation = { location ->
             attachment = attachment.copy(
-                location = Pair(
-                    XXPermissions.isGrantedPermission(
+                location = LocationHelper.toParagraphLocation(
+                    location = location,
+                    isFineLocation = XXPermissions.isGrantedPermission(
                         context,
                         PermissionLists.getAccessFineLocationPermission()
-                    ), location
+                    )
                 )
             )
         },
@@ -718,7 +720,7 @@ internal fun ParagraphAttachmentContent(
     onPickTime: () -> Unit,
     modifier: Modifier = Modifier,
     pagerState: PagerState = rememberAttachmentPagerState(),
-    originalLocation: Pair<Boolean, Location>? = null,
+    originalLocation: LocationEntity? = null,
     onLocationRecordingChange: (Boolean) -> Unit = {},
     onLocationModeChange: (ParagraphLocationMode) -> Unit = {}
 ) {
@@ -1069,7 +1071,7 @@ private fun AttachmentEmotionPage(
 @Composable
 private fun AttachmentLocationPage(
     attachment: ParagraphAttachment,
-    originalLocation: Pair<Boolean, Location>?,
+    originalLocation: LocationEntity?,
     onRecordingChange: (Boolean) -> Unit,
     onLocationModeChange: (ParagraphLocationMode) -> Unit
 ) {
@@ -1134,7 +1136,7 @@ private fun AttachmentLocationPage(
             title = stringResource(R.string.location_current),
             description = when {
                 !recording -> stringResource(R.string.location_current_unavailable)
-                attachment.location != null -> formatLocation(attachment.location)
+                attachment.location != null -> LocationHelper.locationToString(LocalResources.current, attachment.location)
                 else -> stringResource(R.string.location_locating)
             },
             selected = mode == ParagraphLocationMode.CURRENT,
@@ -1146,7 +1148,7 @@ private fun AttachmentLocationPage(
         if (originalLocation != null) {
             LocationOptionRow(
                 title = stringResource(R.string.location_original),
-                description = formatLocation(originalLocation),
+                description = LocationHelper.locationToString(LocalResources.current, originalLocation),
                 selected = mode == ParagraphLocationMode.ORIGINAL,
                 onClick = { onLocationModeChange(ParagraphLocationMode.ORIGINAL) }
             )
@@ -1232,23 +1234,6 @@ private fun LocationOptionRow(
             )
         }
     }
-}
-
-/**
- * 把坐标格式化成便于阅读的度分秒文本。
- *
- * @param location 位置，前半部分表示是否为精确位置
- */
-@Composable
-private fun formatLocation(location: Pair<Boolean, Location>): String {
-    val [isFineLocation, value] = location
-    return LocationHelper.locationToString(
-        resources = LocalResources.current,
-        latitude = value.latitude,
-        longitude = value.longitude,
-        altitude = value.altitude.takeIf { value.hasAltitude() },
-        isFineLocation = isFineLocation
-    )
 }
 
 /**

@@ -415,17 +415,9 @@ fun ParagraphCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // 位置文本
-                    model.location?.let {
-                        val locationStr = LocationHelper.locationToString(
-                            LocalResources.current,
-                            it.latitude,
-                            it.longitude,
-                            it.altitude,
-                            it.isFineLocation
-                        )
-
+                    model.location?.let { location ->
                         Text(
-                            text = locationStr,
+                            text = LocationHelper.locationToString(LocalResources.current, location),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.outline,
                             overflow = TextOverflow.Ellipsis,

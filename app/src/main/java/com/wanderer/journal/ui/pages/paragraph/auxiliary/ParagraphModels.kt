@@ -1,9 +1,9 @@
 package com.wanderer.journal.ui.pages.paragraph.auxiliary
 
-import android.location.Location
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.entities.LocationEntity
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -60,7 +60,7 @@ data class ParagraphFilter(
  * @property privacyType 段落的隐私类别
  * @property date 段落所属的日记日期，为 null 时使用发送时的日期（处理接近0点时发送的情景）
  * @property time 段落的记录时间，为 null 时使用发送时的时间
- * @property location 段落要保存的位置，前半部分表示是否为精确位置；来源见 [locationMode]
+ * @property location 段落要保存的位置，缺少海拔时仅海拔字段为 null，来源见 [locationMode]
  * @property locationMode 位置来源。修改段落时它初始为 [ParagraphLocationMode.ORIGINAL]（段落本来
  * 就有位置）或 [ParagraphLocationMode.NONE]，不会自动开始记录当前位置
  */
@@ -71,7 +71,7 @@ data class ParagraphAttachment(
     val privacyType: Int = ParagraphPrivacyType.PUBLIC.ordinal,
     val date: LocalDate? = null,
     val time: LocalTime? = null,
-    val location: Pair<Boolean, Location>? = null,
+    val location: LocationEntity? = null,
     val locationMode: ParagraphLocationMode =
         if (location != null) ParagraphLocationMode.ORIGINAL else ParagraphLocationMode.NONE,
 ) {

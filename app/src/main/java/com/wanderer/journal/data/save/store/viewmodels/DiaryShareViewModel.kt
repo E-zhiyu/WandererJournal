@@ -148,13 +148,7 @@ fun List<ParagraphUnionModel>.toJson(
         if (shareSettings.location && location != null) {
             paragraphJson.put(
                 "location",
-                LocationHelper.locationToString(
-                    resources,
-                    location.latitude,
-                    location.longitude,
-                    location.altitude,
-                    location.isFineLocation
-                )
+                LocationHelper.locationToString(resources, location)
             )
         }
 

@@ -12,6 +12,7 @@ import androidx.annotation.StringRes
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
+import com.wanderer.journal.data.save.db.entities.LocationEntity
 
 /**
  * 地理位置辅助类。
@@ -202,6 +203,35 @@ object LocationHelper {
     private fun enabledProviders(manager: LocationManager): List<String> =
         listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             .filter { manager.isProviderEnabled(it) }
+
+    /** 在收到定位时提取一次数据，预览和保存使用同一份可空海拔。 */
+    fun toParagraphLocation(location: Location, isFineLocation: Boolean): LocationEntity {
+        val altitude = if (location.hasAltitude()) location.altitude else null
+        return LocationEntity(
+            paragraphId = 0L, // 保存段落时填入实际编号
+            latitude = location.latitude,
+            longitude = location.longitude,
+            altitude = reportedAltitude(altitude, location.provider, location.hasVerticalAccuracy()),
+            isFineLocation = isFineLocation,
+            provider = location.provider
+        )
+    }
+
+    /** 仅对新采集的网络定位兼容无垂直精度的占位零值，保留 GPS 零值及负海拔。 */
+    internal fun reportedAltitude(
+        altitude: Double?,
+        provider: String?,
+        hasVerticalAccuracy: Boolean
+    ): Double? = when {
+        altitude == null || !altitude.isFinite() -> null
+        altitude == 0.0 && provider == LocationManager.NETWORK_PROVIDER && !hasVerticalAccuracy -> null
+        else -> altitude
+    }
+
+    fun locationToString(resources: Resources, location: LocationEntity): String =
+        locationToString(
+            resources, location.latitude, location.longitude, location.altitude, location.isFineLocation
+        )
 
     /**
      * 将经纬度和海拔转换为表示坐标的字符串。

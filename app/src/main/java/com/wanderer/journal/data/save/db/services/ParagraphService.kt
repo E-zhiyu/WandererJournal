@@ -13,7 +13,6 @@ import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.daos.escapeForLike
-import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.MediaEntity
 import com.wanderer.journal.data.save.db.entities.ParagraphEntity
 import com.wanderer.journal.helpers.file.copyFile
@@ -94,17 +93,8 @@ internal class ParagraphService(
                 }
 
                 emotionTags.saveParagraphTags(id, attachment.emotions, isNew = paragraphId == null)
-                attachment.location?.let { [fine, location] ->
-                    dao.insertLocation(
-                        LocationEntity(
-                            paragraphId = id,
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                            altitude = location.altitude.takeIf { location.hasAltitude() },
-                            isFineLocation = fine,
-                            provider = location.provider,
-                        )
-                    )
+                attachment.location?.let { location ->
+                    dao.insertLocation(location.copy(paragraphId = id))
                 }
                 mediaDao.insertMedia(copied.map {
                     MediaEntity(
