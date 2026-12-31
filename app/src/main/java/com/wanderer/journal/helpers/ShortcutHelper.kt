@@ -19,7 +19,7 @@ private enum class ShortcutBuildInfo(
     private val intentBuilder: (Context) -> Intent,
 ) {
     WRITE_DIARY(
-        shortLabelRes = R.string.write_diary,
+        shortLabelRes = R.string.diary_write_action,
         id = "write_diary",
         iconRes = R.drawable.outline_ink_pen_24,
         intentBuilder = { context ->
@@ -35,7 +35,7 @@ private enum class ShortcutBuildInfo(
         },
     ),
     READ_DIARY(
-        shortLabelRes = R.string.read_diary,
+        shortLabelRes = R.string.diary_read_action,
         id = "read_diary",
         iconRes = R.drawable.outline_undereye_24,
         intentBuilder = { context ->

@@ -352,10 +352,10 @@ private class KeywordHighlighter(keywords: List<String>) {
 
 
 private val fileSizeFormats = intArrayOf(
-    R.string.file_size_short_kb,
-    R.string.file_size_short_mb,
-    R.string.file_size_short_gb,
-    R.string.file_size_short_tb
+    R.string.media_file_size_short_kb,
+    R.string.media_file_size_short_mb,
+    R.string.media_file_size_short_gb,
+    R.string.media_file_size_short_tb
 )
 
 /**

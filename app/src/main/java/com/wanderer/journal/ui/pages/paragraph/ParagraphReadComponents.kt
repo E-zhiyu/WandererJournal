@@ -134,7 +134,7 @@ internal fun ParagraphJumpPanel(
                 Text(
                     modifier = Modifier.animateContentSize(),
                     text = position?.formatPosition(totalCount)
-                        ?: stringResource(R.string.not_applicable),
+                        ?: stringResource(R.string.common_label_not_applicable),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1
                 )
@@ -144,14 +144,14 @@ internal fun ParagraphJumpPanel(
         FilledTonalIconButton(onClick = onPrevious, enabled = totalCount > 0) {
             Icon(
                 painter = painterResource(R.drawable.outline_keyboard_arrow_up_24),
-                contentDescription = stringResource(R.string.btn_up)
+                contentDescription = stringResource(R.string.search_previous_match_content_desc)
             )
         }
 
         FilledTonalIconButton(onClick = onNext, enabled = totalCount > 0) {
             Icon(
                 painter = painterResource(R.drawable.outline_keyboard_arrow_down_24),
-                contentDescription = stringResource(R.string.btn_down)
+                contentDescription = stringResource(R.string.search_next_match_content_desc)
             )
         }
     }
@@ -189,7 +189,7 @@ fun JumpPositionDialog(
         if (maxCount > 0) R.string.search_jump_position_helper else R.string.search_jump_no_matches
     )
     EditTextDialog(
-        title = stringResource(R.string.jump_to_position),
+        title = stringResource(R.string.search_jump_position_title),
         onDismiss = onDismiss,
         onConfirm = { input -> parseJumpPosition(input, maxCount)?.let(onConfirm) },
         placeholder = if (maxCount > 0) "1 - $maxCount" else "",
@@ -248,7 +248,7 @@ fun ParagraphFilterSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Text(
-            text = stringResource(R.string.filter_diary_paragraph),
+            text = stringResource(R.string.search_filter_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier
                 .fillMaxWidth()
@@ -271,7 +271,7 @@ fun ParagraphFilterSheet(
 
             // 情绪标签
             Text(
-                text = stringResource(R.string.emotion_tag),
+                text = stringResource(R.string.emotion_tag_title),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(
                     start = Interval.DefaultPadding,
@@ -283,7 +283,7 @@ fun ParagraphFilterSheet(
             // 情绪标签 Chip
             if (emotionTags.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.no_emotion_tag),
+                    text = stringResource(R.string.emotion_tag_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(horizontal = Interval.DefaultPadding)
@@ -318,7 +318,7 @@ fun ParagraphFilterSheet(
 
             // 其他筛选条件
             Text(
-                text = stringResource(R.string.others),
+                text = stringResource(R.string.common_label_others),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(
                     start = Interval.DefaultPadding,
@@ -337,14 +337,14 @@ fun ParagraphFilterSheet(
                 FilterChip(
                     selected = filter.mediaRequired,
                     onClick = { filter = filter.copy(mediaRequired = !filter.mediaRequired) },
-                    label = { Text(text = stringResource(R.string.include_media)) }
+                    label = { Text(text = stringResource(R.string.filter_include_media)) }
                 )
                 FilterChip(
                     selected = filter.locationRequired,
                     onClick = {
                         filter = filter.copy(locationRequired = !filter.locationRequired)
                     },
-                    label = { Text(text = stringResource(R.string.include_location)) }
+                    label = { Text(text = stringResource(R.string.filter_include_location)) }
                 )
             }
         }
@@ -372,7 +372,7 @@ private fun ParagraphSearchField(
         FilledTextField(
             state = search,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = stringResource(R.string.paragraph_search_hint),
+            placeholder = stringResource(R.string.search_paragraph_hint),
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
             },
@@ -392,14 +392,14 @@ private fun ParagraphSearchField(
         )
 
         Text(
-            text = stringResource(R.string.multi_word_search),
+            text = stringResource(R.string.search_multi_word_title),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
         )
 
-        val multiWordSearchAnd = stringResource(R.string.multi_word_search_and)
-        val mutiWordSearchOr = stringResource(R.string.multi_word_search_or)
+        val multiWordSearchAnd = stringResource(R.string.search_multi_word_and)
+        val mutiWordSearchOr = stringResource(R.string.search_multi_word_or)
         ButtonGroup(
             overflowIndicator = { menuState ->
                 ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -468,7 +468,7 @@ private fun ParagraphEmotionFilterChip(
                     if (degreeRange != null) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.remove_emotion_filter, emotion.name),
+                            contentDescription = stringResource(R.string.filter_remove_emotion_content_desc, emotion.name),
                             modifier = Modifier
                                 .size(FilterChipDefaults.IconSize)
                                 .clip(CircleShape)
@@ -592,12 +592,12 @@ private fun EmotionDegreeRangePanel(
                 Text(
                     text = if (range.first == range.last) {
                         stringResource(
-                            R.string.emotion_degree_single_helper,
+                            R.string.filter_emotion_degree_single_helper,
                             range.first.toRoman()
                         )
                     } else {
                         stringResource(
-                            R.string.emotion_degree_range_helper,
+                            R.string.filter_emotion_degree_range_helper,
                             range.first.toRoman(), range.last.toRoman()
                         )
                     },

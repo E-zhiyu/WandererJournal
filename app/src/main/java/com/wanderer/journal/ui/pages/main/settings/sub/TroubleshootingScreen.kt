@@ -22,43 +22,43 @@ fun TroubleshootingScreen(
 ) {
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.troubleshooting),
+        title = stringResource(R.string.faq_title),
         useDefaultTopPadding = false
     ) {
         item {
             TroubleshootingItem(
-                questionResId = R.string.floating_notification_question,
-                answerResId = R.string.floating_notification_answer
+                questionResId = R.string.faq_floating_notification_question,
+                answerResId = R.string.faq_floating_notification_answer
             )
         }
         item {
             TroubleshootingItem(
-                questionResId = R.string.power_consumption_question,
-                answerResId = R.string.power_consumption_answer
+                questionResId = R.string.faq_power_consumption_question,
+                answerResId = R.string.faq_power_consumption_answer
             )
         }
         item {
             TroubleshootingItem(
-                questionResId = R.string.privacy_data_question,
-                answerResId = R.string.privacy_data_answer
+                questionResId = R.string.faq_privacy_data_question,
+                answerResId = R.string.faq_privacy_data_answer
             )
         }
         item {
             TroubleshootingItem(
-                questionResId = R.string.data_save_question,
-                answerResId = R.string.data_save_answer
+                questionResId = R.string.faq_data_save_question,
+                answerResId = R.string.faq_data_save_answer
             )
         }
         item {
             TroubleshootingItem(
-                questionResId = R.string.ad_integration_question,
-                answerResId = R.string.ad_integration_answer
+                questionResId = R.string.faq_ad_integration_question,
+                answerResId = R.string.faq_ad_integration_answer
             )
         }
         item {
             TroubleshootingItem(
-                questionResId = R.string.update_question,
-                answerResId = R.string.update_answer
+                questionResId = R.string.faq_update_question,
+                answerResId = R.string.faq_update_answer
             )
         }
     }

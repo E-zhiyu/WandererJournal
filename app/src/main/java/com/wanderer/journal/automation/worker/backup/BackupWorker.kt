@@ -34,7 +34,7 @@ class BackupWorker(
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
-        val notifications = BackupNotifications(applicationContext, R.string.export_data)
+        val notifications = BackupNotifications(applicationContext, R.string.backup_export_title)
         notifications.progress(applicationContext.getString(R.string.backup_exporting))
         return try {
             exportData(applicationContext)

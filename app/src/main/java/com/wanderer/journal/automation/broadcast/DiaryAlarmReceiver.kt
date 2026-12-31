@@ -104,7 +104,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         // 构建通知
         val builder = NotificationCompat.Builder(context, ChannelInfo.DIARY_ALARM.id)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.diary_alarm))
+            .setContentTitle(context.getString(R.string.diary_alarm_title))
             .setContentText(context.getString(R.string.diary_alarm_notification_content))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)

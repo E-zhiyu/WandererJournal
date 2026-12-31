@@ -82,13 +82,13 @@ fun isAutoStartDefined(): Boolean {
  */
 fun requestAutoStartPermission(context: Context) {
     if (!isAutoStartDefined()) {
-        Toast.makeText(context, context.getString(R.string.autostart_not_needed), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.permission_auto_start_not_needed), Toast.LENGTH_SHORT).show()
         return
     }
 
     val intent: Intent
     if (!DeviceOs.isHyperOs() && !DeviceOs.isMiui()) {
-        Toast.makeText(context, context.getString(R.string.autostart_manual_guide), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.permission_auto_start_manual_guide), Toast.LENGTH_SHORT).show()
         intent = Intent(Settings.ACTION_SETTINGS)
     } else {
         intent = Intent()

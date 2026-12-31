@@ -73,7 +73,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
 
     LazyLargeTopAppBarScaffold(
         modifier = Modifier.imePadding(),
-        title = stringResource(if (roleId == null) R.string.add_role else R.string.modify_role),
+        title = stringResource(if (roleId == null) R.string.role_add_title else R.string.role_modify_title),
         onNavigateBack = { if (!vm.saving && !vm.saved) onNavigateBack() },
         isLoading = form == null,
         bottomContentPadding = Interval.DefaultPadding,
@@ -117,7 +117,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                 FormTextField(
                     value = form.name,
                     onChange = { vm.updateForm(form.copy(name = it)) },
-                    label = R.string.name,
+                    label = R.string.common_label_name,
                     hint = R.string.role_name_helper,
                     error = form.nameError,
                     submitted = submitted,
@@ -126,7 +126,7 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                 FormTextField(
                     value = form.displayName,
                     onChange = { vm.updateForm(form.copy(displayName = it)) },
-                    label = R.string.display_name,
+                    label = R.string.role_display_name_label,
                     hint = R.string.role_display_name_helper,
                     error = form.displayNameError,
                     submitted = submitted,
@@ -135,13 +135,13 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
                 FormTextField(
                     value = form.identity,
                     onChange = { vm.updateForm(form.copy(identity = it)) },
-                    label = R.string.identity,
+                    label = R.string.role_identity_label,
                     hint = R.string.role_identity_helper,
                 )
                 FormTextField(
                     value = form.impression,
                     onChange = { vm.updateForm(form.copy(impression = it)) },
-                    label = R.string.impression,
+                    label = R.string.role_impression_label,
                     hint = R.string.role_impression_helper,
                     singleLine = false,
                 )
@@ -187,9 +187,9 @@ fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
     }
     if (vm.missing) {
         MessageDialog(
-            title = stringResource(R.string.modify_role),
+            title = stringResource(R.string.role_modify_title),
             message = stringResource(R.string.role_missing),
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
             onDismiss = onNavigateBack,
         )
@@ -210,7 +210,7 @@ private fun AliasEditor(aliases: List<String>, onAdd: () -> Unit, onRemove: (Str
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.role_alia),
+                text = stringResource(R.string.role_alias_label),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )

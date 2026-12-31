@@ -312,12 +312,12 @@ fun ParagraphScreen(
     }
 
     // 文本资源
-    val biometricTitle = stringResource(R.string.show_private_paragraph)
-    val showPrivateParagraphMessage = stringResource(R.string.show_private_paragraph_message)
-    val hidePrivateParagraphMessage = stringResource(R.string.hide_private_paragraph_message)
-    val copyMessage = stringResource(R.string.copy_paragraph_message)
-    val deleteMessage = stringResource(R.string.delete_paragraph_message)
-    val howToExitMutiChoice = stringResource(R.string.how_to_exit_muti_choice_message)
+    val biometricTitle = stringResource(R.string.paragraph_show_private_action)
+    val showPrivateParagraphMessage = stringResource(R.string.paragraph_show_private_success_message)
+    val hidePrivateParagraphMessage = stringResource(R.string.paragraph_hide_private_success_message)
+    val copyMessage = stringResource(R.string.paragraph_copy_success_message)
+    val deleteMessage = stringResource(R.string.paragraph_delete_success_message)
+    val howToExitMutiChoice = stringResource(R.string.common_multi_choice_exit_message)
 
     // SnackBar显示
     var snackMessage by remember { mutableStateOf<String?>(null) }
@@ -935,7 +935,7 @@ fun ParagraphScreen(
 
     // 分享时图片生成进度的对话框
     shareImageProgress?.let {
-        val pictureIsGeneratingMessage = stringResource(R.string.picture_is_generating_message)
+        val pictureIsGeneratingMessage = stringResource(R.string.share_image_generating_message)
         ProgressDialog(
             current = it.current,
             total = it.total,
@@ -972,8 +972,8 @@ fun ParagraphScreen(
     if (showDeleteDialog) {
         MessageDialog(
             onDismiss = { showDeleteDialog = false },
-            title = stringResource(R.string.delete_paragraph),
-            message = stringResource(R.string.delete_paragraph_dialog_message),
+            title = stringResource(R.string.paragraph_delete_title),
+            message = stringResource(R.string.paragraph_delete_dialog_message),
             onConfirm = {
                 val ids = selectedIds.toSet()
                 scope.launch {
@@ -1131,7 +1131,7 @@ private fun ShareImageBottomSheet(
             ) {
                 Icon(imageVector = Icons.Default.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
-                Text(text = stringResource(R.string.share))
+                Text(text = stringResource(R.string.share_action))
             }
 
             OutlinedButton(
@@ -1155,11 +1155,11 @@ private fun ShareImageBottomSheet(
                 if (!isPictureSaved) {
                     Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
                     Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
-                    Text(text = stringResource(R.string.save_to_album))
+                    Text(text = stringResource(R.string.media_save_to_album))
                 } else {
                     Icon(imageVector = Icons.Default.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
-                    Text(text = stringResource(R.string.saved))
+                    Text(text = stringResource(R.string.common_status_saved))
                 }
             }
         }
@@ -1203,14 +1203,14 @@ private fun ParagraphTopBar(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
+                            contentDescription = stringResource(R.string.common_back_button_content_desc)
                         )
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(
-                                if (mode.isRead) R.string.read_diary else R.string.write_diary
+                                if (mode.isRead) R.string.diary_read_action else R.string.diary_write_action
                             ),
                             style = MaterialTheme.typography.titleLarge
                         )
@@ -1234,7 +1234,7 @@ private fun ParagraphTopBar(
                             Box {
                                 Icon(
                                     painter = painterResource(R.drawable.outline_filter_alt_24),
-                                    contentDescription = stringResource(R.string.filter_diary_paragraph)
+                                    contentDescription = stringResource(R.string.search_filter_title)
                                 )
                                 if (filterCount > 0) {
                                     Box(
@@ -1253,7 +1253,7 @@ private fun ParagraphTopBar(
                     IconButton(onClick = onShowDateSkipPickerDialog) {
                         Icon(
                             imageVector = Icons.Outlined.DateRange,
-                            contentDescription = stringResource(R.string.skip_date)
+                            contentDescription = stringResource(R.string.diary_skip_date_title)
                         )
                     }
 
@@ -1264,12 +1264,12 @@ private fun ParagraphTopBar(
                         if (paragraphFilter.showHiddenParagraph) {
                             Icon(
                                 painter = painterResource(R.drawable.outline_visibility_24),
-                                contentDescription = stringResource(R.string.hide_private_paragraph)
+                                contentDescription = stringResource(R.string.paragraph_hide_private_action)
                             )
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.outline_visibility_off_24),
-                                contentDescription = stringResource(R.string.show_private_paragraph)
+                                contentDescription = stringResource(R.string.paragraph_show_private_action)
                             )
                         }
                     }
@@ -1280,13 +1280,13 @@ private fun ParagraphTopBar(
                             // 读日记时显示笔图像，表示可以切换到写日记
                             Icon(
                                 imageVector = Icons.Outlined.Create,
-                                contentDescription = stringResource(R.string.toggle_write_mode)
+                                contentDescription = stringResource(R.string.diary_toggle_write_mode)
                             )
                         } else {
                             // 写日记时显示书图标，表示点击可以切换到读日记
                             Icon(
                                 painter = painterResource(R.drawable.baseline_menu_book_24),
-                                contentDescription = stringResource(R.string.toggle_read_mode)
+                                contentDescription = stringResource(R.string.diary_toggle_read_mode)
                             )
                         }
                     }

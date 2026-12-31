@@ -396,7 +396,7 @@ internal suspend fun withCompressionPreview(
     prepareAndConfirm: suspend (File) -> CompressionPreview?
 ): Boolean = withContext(Dispatchers.IO) {
     if (tempDir?.isDirectory != true) {
-        throw CompressionException(R.string.compress_error_temp_dir)
+        throw CompressionException(R.string.media_compress_error_temp_dir)
     }
     val path = source.toPath()
     val before = Files.readAttributes(path, BasicFileAttributes::class.java)
@@ -409,7 +409,7 @@ internal suspend fun withCompressionPreview(
         if (before.size() != current.size() || before.lastModifiedTime() != current.lastModifiedTime() ||
             before.fileKey() != current.fileKey() || candidate.length() != preview.targetBytes
         ) {
-            throw CompressionException(R.string.compress_error_file_changed)
+            throw CompressionException(R.string.media_compress_error_file_changed)
         }
         Files.setLastModifiedTime(candidate.toPath(), before.lastModifiedTime())
         currentCoroutineContext().ensureActive()

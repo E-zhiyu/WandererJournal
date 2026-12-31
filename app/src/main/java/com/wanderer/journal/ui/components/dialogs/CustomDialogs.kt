@@ -68,9 +68,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun DialogScaffold(
     onDismiss: () -> Unit,
-    confirmTitle: String = stringResource(R.string.confirm),
+    confirmTitle: String = stringResource(R.string.common_action_confirm),
     onConfirm: (() -> Unit)? = {},
-    cancelTitle: String = stringResource(R.string.cancel),
+    cancelTitle: String = stringResource(R.string.common_action_cancel),
     onCancel: (() -> Unit)? = {},
     title: String,
     scrollable: Boolean = true,
@@ -124,10 +124,10 @@ fun ExceptionDialog(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    val title = stringResource(R.string.error_info)
+    val title = stringResource(R.string.error_dialog_title)
 
     DialogScaffold(
-        confirmTitle = stringResource(R.string.copy_content),
+        confirmTitle = stringResource(R.string.common_action_copy_content),
         onConfirm = if (message.isEmpty()) null else {
             {
                 scope.launch {
@@ -160,9 +160,9 @@ fun ExceptionDialog(
 @Composable
 fun MessageDialog(
     onDismiss: () -> Unit,
-    confirmTitle: String = stringResource(R.string.confirm),
+    confirmTitle: String = stringResource(R.string.common_action_confirm),
     onConfirm: (() -> Unit)? = {},
-    cancelTitle: String = stringResource(R.string.cancel),
+    cancelTitle: String = stringResource(R.string.common_action_cancel),
     onCancel: (() -> Unit)? = {},
     title: String,
     message: String,
@@ -219,8 +219,8 @@ fun EditTextDialog(
     initialValue: String = "",
     placeholder: String = "",
     helpText: String = "",
-    confirmTitle: String = stringResource(R.string.confirm),
-    cancelTitle: String = stringResource(R.string.cancel),
+    confirmTitle: String = stringResource(R.string.common_action_confirm),
+    cancelTitle: String = stringResource(R.string.common_action_cancel),
     singleLine: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     inputFilter: (String) -> String = { it },
@@ -308,8 +308,8 @@ fun PermissionExplanationDialog(
                         permissions = permissionRequest.permissions
                     )
                 },
-                confirmTitle = stringResource(R.string.go_to_request),
-                title = stringResource(R.string.request_permission),
+                confirmTitle = stringResource(R.string.common_action_go_to_request),
+                title = stringResource(R.string.common_action_request_permission),
                 message = permissionRequest.descriptionFun(permissionRequest.permissions),
                 markdown = true,
             )
@@ -339,8 +339,8 @@ fun PermissionExplanationDialog(
                         onRequested = permissionRequest.onRequested
                     )
                 },
-                confirmTitle = stringResource(R.string.go_to_request),
-                title = stringResource(R.string.request_permission),
+                confirmTitle = stringResource(R.string.common_action_go_to_request),
+                title = stringResource(R.string.common_action_request_permission),
                 message = permissionRequest.descriptionFun(listOf(fineLocation, coarseLocation)),
                 markdown = true,
             )
@@ -354,8 +354,8 @@ fun PermissionExplanationDialog(
                     onDismiss()
                     requestAutoStartPermission(context)
                 },
-                confirmTitle = stringResource(R.string.go_to_request),
-                title = stringResource(R.string.request_permission),
+                confirmTitle = stringResource(R.string.common_action_go_to_request),
+                title = stringResource(R.string.common_action_request_permission),
                 message = permissionRequest.descriptionFun(emptyList()),
                 markdown = true,
             )
@@ -381,9 +381,9 @@ fun ProgressDialog(
     current: Int,
     total: Int,
     onDismiss: () -> Unit,
-    confirmTitle: String = stringResource(R.string.confirm),
+    confirmTitle: String = stringResource(R.string.common_action_confirm),
     onConfirm: (() -> Unit)? = {},
-    cancelTitle: String = stringResource(R.string.cancel),
+    cancelTitle: String = stringResource(R.string.common_action_cancel),
     onCancel: (() -> Unit)? = {},
     title: String,
     message: String? = null,

@@ -37,7 +37,7 @@ internal fun ActionMenuItem(
 
 @Composable
 internal fun DeleteMenuItem(
-    @StringRes label: Int = R.string.delete,
+    @StringRes label: Int = R.string.common_action_delete,
     shape: Shape = MenuDefaults.trailingItemShape,
     onClick: () -> Unit,
 ) {

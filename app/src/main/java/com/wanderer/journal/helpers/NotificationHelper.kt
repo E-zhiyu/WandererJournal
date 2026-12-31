@@ -26,13 +26,13 @@ enum class ChannelInfo(
 ) {
     DIARY_ALARM(
         id = "diary_alarm_channel",
-        nameRes = R.string.diary_alarm,
-        descriptionRes = R.string.diary_alarm_channel_description,
+        nameRes = R.string.diary_alarm_title,
+        descriptionRes = R.string.notification_channel_diary_alarm_description,
     ),
     BACKUP_AND_RESTORE(
         id = "backup_channel",
         nameRes = R.string.backup_and_restore,
-        descriptionRes = R.string.backup_channel_description,
+        descriptionRes = R.string.notification_channel_backup_description,
     );
 
     /**

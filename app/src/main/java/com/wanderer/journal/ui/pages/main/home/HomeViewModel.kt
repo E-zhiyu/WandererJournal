@@ -109,7 +109,7 @@ class HomeViewModel(context: Context) : ViewModel() {
         } else {
             val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE")
             val diff = ChronoUnit.DAYS.between(date, LocalDate.now())
-            date.format(formatter) to appContext.getString(R.string.day_count, diff)
+            date.format(formatter) to appContext.getString(R.string.home_day_count, diff)
         }
     }
 

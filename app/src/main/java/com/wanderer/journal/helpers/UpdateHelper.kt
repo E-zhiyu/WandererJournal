@@ -89,7 +89,7 @@ suspend fun checkUpdate(
         }
 
         // 与跳过的版本比较
-        val notDetectedMessage = context.getString(R.string.update_not_detected)
+        val notDetectedMessage = context.getString(R.string.update_not_detected_message)
         if (!isManual && versionInfo.versionCode <= context.updateStore.data.first().skipVersionCode) {
             return UpdateCheckResult.NotDetected(notDetectedMessage)
         }
@@ -108,7 +108,7 @@ suspend fun checkUpdate(
             UpdateCheckResult.NotDetected(notDetectedMessage)
         }
     } catch (_: Exception) {
-        UpdateCheckResult.NotDetected(context.getString(R.string.update_check_err))
+        UpdateCheckResult.NotDetected(context.getString(R.string.update_check_error_message))
     }
 }
 
@@ -230,7 +230,7 @@ fun downloadLatestFile(
         setDescription(
             context.getString(
                 R.string.update_notification_description,
-                context.getString(R.string.app_name)
+                context.getString(R.string.common_app_name)
             )
         )
         setNotificationVisibility(
@@ -257,7 +257,7 @@ fun downloadLatestFile(
                             // 获取下载状态
                             val statusColumn = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
                             if (statusColumn == -1) {
-                                callback(DownloadResult.Failure(context.getString(R.string.apk_download_state_unknow)))
+                                callback(DownloadResult.Failure(context.getString(R.string.update_apk_download_state_unknown)))
                             }
                             val status = cursor.getInt(statusColumn)
 
@@ -266,13 +266,13 @@ fun downloadLatestFile(
                                 val uriColumn =
                                     cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
                                 if (uriColumn == -1) {
-                                    callback(DownloadResult.Failure(context.getString(R.string.apk_position_unknow)))
+                                    callback(DownloadResult.Failure(context.getString(R.string.update_apk_position_unknown)))
                                 }
                                 val fileUriStr = cursor.getString(uriColumn)
                                 val contentUri = downloadManager.getUriForDownloadedFile(downloadId)
                                 callback(DownloadResult.Success(fileUriStr.toUri(), contentUri))
                             } else {
-                                callback(DownloadResult.Failure(context.getString(R.string.apk_download_failed)))
+                                callback(DownloadResult.Failure(context.getString(R.string.update_apk_download_failed)))
                             }
                         } catch (e: Exception) {
                             e.message?.let { callback(DownloadResult.Failure(it)) }

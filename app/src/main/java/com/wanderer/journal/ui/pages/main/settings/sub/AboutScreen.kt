@@ -68,7 +68,7 @@ fun AboutScreen(
 
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.about_software)
+        title = stringResource(R.string.about_title)
     ) {
         // App 图标
         item {
@@ -83,7 +83,7 @@ fun AboutScreen(
         item {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = stringResource(id = R.string.app_name),
+                text = stringResource(id = R.string.common_app_name),
                 style = MaterialTheme.typography.headlineMedium
             )
         }
@@ -107,7 +107,7 @@ fun AboutScreen(
                 shape = Radius.Single
             ) {
                 Text(
-                    text = stringResource(id = R.string.app_description),
+                    text = stringResource(id = R.string.about_app_description),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(Interval.DefaultPadding)
                 )
@@ -118,8 +118,8 @@ fun AboutScreen(
         item {
             Spacer(modifier = Modifier.height(15.dp))
             SettingItemCard(
-                title = stringResource(id = R.string.author_name),
-                subtitle = stringResource(id = R.string.author_of_app),
+                title = stringResource(id = R.string.about_author_name),
+                subtitle = stringResource(id = R.string.about_author_role),
                 onClickLabel = stringResource(R.string.a11y_author_profile),
                 normalRadius = Radius.SingleArray,
                 leadingContent = {
@@ -144,8 +144,8 @@ fun AboutScreen(
         item {
             Spacer(modifier = Modifier.height(15.dp))
             SettingItemCard(
-                title = stringResource(id = R.string.project_address),
-                subtitle = stringResource(id = R.string.click_skip_to_repository),
+                title = stringResource(id = R.string.about_project_address),
+                subtitle = stringResource(id = R.string.about_project_address_hint),
                 normalRadius = Radius.TopArray,
                 onClick = { showRepoDialog = true }
             )
@@ -155,8 +155,8 @@ fun AboutScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingItemCard(
-                title = stringResource(id = R.string.troubleshooting),
-                subtitle = stringResource(id = R.string.help_solve_some_common_problems),
+                title = stringResource(id = R.string.faq_title),
+                subtitle = stringResource(id = R.string.faq_subtitle),
                 normalRadius = Radius.BottomArray,
                 onClick = onNavigateToTroubleshooting
             )
@@ -240,7 +240,7 @@ fun RepositoryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.repository_select_title)) },
+        title = { Text(stringResource(R.string.about_repository_select_title)) },
         text = {
             Column {
                 addresses.forEach { repo ->
@@ -259,7 +259,7 @@ fun RepositoryDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.common_action_cancel))
             }
         }
     )

@@ -13,26 +13,26 @@ sealed class ImportResult {
 
     /** 全部导入成功 */
     data object Success : ImportResult() {
-        override val titleRes: Int = R.string.import_result_success
+        override val titleRes: Int = R.string.restore_import_result_success
     }
 
     /** 数据全部缺失 */
     data object Missed : ImportResult() {
-        override val titleRes: Int = R.string.import_result_missed
+        override val titleRes: Int = R.string.restore_import_result_missed
     }
 
     /** 部分成功 */
     data class PartlySuccess(
         val exceptionList: List<Throwable>,
     ) : ImportResult() {
-        override val titleRes: Int = R.string.import_result_partly_success
+        override val titleRes: Int = R.string.restore_import_result_partly_success
     }
 
     /** 失败 */
     data class Failure(
         val exception: Throwable,
     ) : ImportResult() {
-        override val titleRes: Int = R.string.import_result_failure
+        override val titleRes: Int = R.string.restore_import_result_failure
     }
 
     companion object {

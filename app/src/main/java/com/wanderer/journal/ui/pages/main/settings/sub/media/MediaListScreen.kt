@@ -130,7 +130,7 @@ fun MediaListScreen(
         }
     }
 
-    val tipCompressSuccess = stringResource(R.string.compress_success)
+    val tipCompressSuccess = stringResource(R.string.media_compress_success)
 
     /**
      * 打开全屏媒体查看界面。
@@ -190,8 +190,8 @@ fun MediaListScreen(
                 viewModel.refresh()
                 deleteTarget = null
             },
-            title = stringResource(R.string.delete_media),
-            message = stringResource(R.string.delete_media_message)
+            title = stringResource(R.string.media_delete_title),
+            message = stringResource(R.string.media_delete_message)
         )
     }
 
@@ -262,7 +262,7 @@ private fun MediaListContent(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
+                            contentDescription = stringResource(R.string.common_back_button_content_desc),
                         )
                     }
                 },
@@ -270,7 +270,7 @@ private fun MediaListContent(
                     IconButton(onClick = onRefresh) {
                         Icon(
                             painter = painterResource(R.drawable.outline_refresh_24),
-                            contentDescription = stringResource(R.string.refresh),
+                            contentDescription = stringResource(R.string.media_refresh),
                         )
                     }
                 },
@@ -338,7 +338,7 @@ private fun MediaListContent(
                                 HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
                                 SelectableMenuOption(
                                     selected = uiState.isAscending,
-                                    text = stringResource(R.string.from_small_to_large),
+                                    text = stringResource(R.string.media_order_small_to_large),
                                     icon = ImageVector.vectorResource(R.drawable.outline_arrow_upward_24),
                                     onClick = {
                                         orderingMenuExpanded = false
@@ -348,7 +348,7 @@ private fun MediaListContent(
                                 )
                                 SelectableMenuOption(
                                     selected = !uiState.isAscending,
-                                    text = stringResource(R.string.from_large_to_small),
+                                    text = stringResource(R.string.media_order_large_to_small),
                                     icon = ImageVector.vectorResource(R.drawable.outline_arrow_downward_24),
                                     onClick = {
                                         orderingMenuExpanded = false
@@ -362,7 +362,7 @@ private fun MediaListContent(
                                 )
                                 SelectableMenuOption(
                                     selected = showOnlyUnreferenced,
-                                    text = stringResource(R.string.filter_unlinked_media),
+                                    text = stringResource(R.string.media_filter_unlinked_title),
                                     icon = ImageVector.vectorResource(R.drawable.outline_link_off_24),
                                     onClick = {
                                         orderingMenuExpanded = false
@@ -406,9 +406,9 @@ private fun MediaListContent(
                         Text(
                             text = stringResource(
                                 if (showOnlyUnreferenced) {
-                                    R.string.no_unlinked_media
+                                    R.string.media_no_unlinked_message
                                 } else {
-                                    R.string.no_media
+                                    R.string.media_empty
                                 }
                             ),
                             style = MaterialTheme.typography.bodyLarge,
@@ -515,7 +515,7 @@ private fun MediaGridItem(
                 shape = RoundedCornerShape(Radius.Small),
             ) {
                 Text(
-                    text = stringResource(R.string.media_not_linked),
+                    text = stringResource(R.string.media_unlinked_label),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 )
@@ -547,7 +547,7 @@ private fun MediaGridItem(
             onDismissRequest = { menuExpanded = false },
         ) {
             ActionMenuItem(
-                label = R.string.compress,
+                label = R.string.media_compress_title,
                 icon = ImageVector.vectorResource(R.drawable.outline_compress_24),
                 shape = MenuDefaults.leadingItemShape,
             ) {

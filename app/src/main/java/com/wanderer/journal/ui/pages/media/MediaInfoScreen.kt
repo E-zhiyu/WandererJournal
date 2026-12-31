@@ -103,13 +103,13 @@ private fun MediaInfoContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = stringResource(R.string.shot_time_with_colon),
+                    text = stringResource(R.string.media_shot_time_label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
                     text = detail.dateTime?.format(CustomDateTimeFormatter.DateTimeMediaDetail)
-                        ?: stringResource(R.string.not_applicable),
+                        ?: stringResource(R.string.common_label_not_applicable),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -122,7 +122,7 @@ private fun MediaInfoContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = stringResource(R.string.file_info),
+                    text = stringResource(R.string.media_file_info_label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -131,7 +131,7 @@ private fun MediaInfoContent(
                 ) {
                     // 文件名
                     Text(
-                        text = detail.fileName ?: stringResource(R.string.not_applicable),
+                        text = detail.fileName ?: stringResource(R.string.common_label_not_applicable),
                         style = MaterialTheme.typography.bodyMedium,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
@@ -208,7 +208,7 @@ private fun MediaInfoContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = stringResource(R.string.shot_location),
+                        text = stringResource(R.string.media_shot_location_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )

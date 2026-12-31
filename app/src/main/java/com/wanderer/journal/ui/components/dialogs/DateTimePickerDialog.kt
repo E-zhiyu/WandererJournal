@@ -58,12 +58,12 @@ fun DatePickerDialogWithFilter(
                     TypeConverter.toLocalDate(it)?.let { date -> onConfirm(date) }
                 }
                 onDismiss()
-            }) { Text(text = stringResource(R.string.confirm)) }
+            }) { Text(text = stringResource(R.string.common_action_confirm)) }
         },
         dismissButton = {
             Row {
                 extraButtons()
-                TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+                TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.common_action_cancel)) }
             }
         },
     ) {
@@ -94,7 +94,7 @@ fun TimePickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.select_time)) },
+        title = { Text(text = stringResource(R.string.common_select_time)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TimePicker(state = timePickerState)
@@ -105,11 +105,11 @@ fun TimePickerDialog(
                 onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute))
                 onDismiss()
             }) {
-                Text(text = stringResource(R.string.confirm))
+                Text(text = stringResource(R.string.common_action_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.common_action_cancel)) }
             extraButtons()
         }
     )

@@ -186,7 +186,7 @@ fun AuthScreen(
             )
             Spacer(Modifier.height(50.dp))
             Text(
-                text = stringResource(R.string.click_to_auth),
+                text = stringResource(R.string.auth_click_prompt),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.outline
             )

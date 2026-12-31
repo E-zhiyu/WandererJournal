@@ -125,14 +125,14 @@ fun PermissionScreen(
 
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.permissions_settings),
+        title = stringResource(R.string.permission_settings_title),
         snackHostState = { SnackbarHost(snackHostState) }
     ) {
         // 相机权限
         item {
             SettingClickableItem(
-                title = stringResource(R.string.camera_permission),
-                subtitle = stringResource(R.string.camera_permission_subtitle),
+                title = stringResource(R.string.permission_camera_title),
+                subtitle = stringResource(R.string.permission_camera_subtitle),
                 arrowText = permissionStates?.let { if (permissionStates!!.camera) grantedText else notGrantedText },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
@@ -164,8 +164,8 @@ fun PermissionScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.notification_permission),
-                subtitle = stringResource(R.string.notification_permission_subtitle),
+                title = stringResource(R.string.permission_notification_title),
+                subtitle = stringResource(R.string.permission_notification_subtitle),
                 arrowText = permissionStates?.let { if (permissionStates!!.notification) grantedText else notGrantedText },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
@@ -194,12 +194,12 @@ fun PermissionScreen(
             item {
                 Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
                 SettingClickableItem(
-                    title = stringResource(R.string.auto_start_permission),
-                    subtitle = stringResource(R.string.auto_start_permission_subtitle),
+                    title = stringResource(R.string.permission_auto_start_title),
+                    subtitle = stringResource(R.string.permission_auto_start_subtitle),
                     onClick = {
                         permissionRequest = PermissionRequest.AutoStart(
                             descriptionFun = {
-                                context.getString(R.string.permission_autostart_description)
+                                context.getString(R.string.permission_auto_start_description)
                             }
                         )
                     },
@@ -217,11 +217,11 @@ fun PermissionScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.ignore_battery_optimization),
-                subtitle = stringResource(R.string.ignore_battery_optimization_subtitle),
+                title = stringResource(R.string.permission_battery_optimization_title),
+                subtitle = stringResource(R.string.permission_battery_optimization_subtitle),
                 arrowText = permissionStates?.let {
-                    if (permissionStates!!.battery) context.getString(R.string.battery_state_ignored)
-                    else context.getString(R.string.battery_state_not_ignored)
+                    if (permissionStates!!.battery) context.getString(R.string.permission_battery_state_ignored)
+                    else context.getString(R.string.permission_battery_state_not_ignored)
                 },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
@@ -253,8 +253,8 @@ fun PermissionScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.alarm_permission),
-                subtitle = stringResource(R.string.alarm_permission_subtitle),
+                title = stringResource(R.string.permission_alarm_title),
+                subtitle = stringResource(R.string.permission_alarm_subtitle),
                 arrowText = permissionStates?.let { if (permissionStates!!.alarm) grantedText else notGrantedText },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
@@ -288,13 +288,13 @@ fun PermissionScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.location_permission),
-                subtitle = stringResource(R.string.location_permission_subtitle),
+                title = stringResource(R.string.permission_location_title),
+                subtitle = stringResource(R.string.permission_location_subtitle),
                 arrowText = permissionStates?.let {
                     if (permissionStates!!.fineLocation) {
-                        context.getString(R.string.location_state_fine)
+                        context.getString(R.string.permission_location_state_fine)
                     } else if (permissionStates!!.coarseLocation) {
-                        context.getString(R.string.location_state_coarse)
+                        context.getString(R.string.permission_location_state_coarse)
                     } else {
                         notGrantedText
                     }
@@ -302,7 +302,7 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Location(
                         hasFineLocation = {
-                            sendSnackMessage(scope, context.getString(R.string.location_fine_granted))
+                            sendSnackMessage(scope, context.getString(R.string.permission_location_fine_granted))
                         },
                         descriptionFun = {
                             context.getString(R.string.permission_location_description)
@@ -313,11 +313,11 @@ fun PermissionScreen(
                             if (noGranted && !noDenied) {
                                 sendSnackMessage(scope, context.getString(R.string.permission_denied))
                             } else if (noDenied && !noGranted) {
-                                sendSnackMessage(scope, context.getString(R.string.location_fine_granted))
+                                sendSnackMessage(scope, context.getString(R.string.permission_location_fine_granted))
                             } else {
                                 sendSnackMessage(
                                     scope,
-                                    context.getString(R.string.location_coarse_granted)
+                                    context.getString(R.string.permission_location_coarse_granted)
                                 )
                             }
                         },
@@ -349,7 +349,7 @@ fun PermissionScreen(
 
         item {
             Spacer(modifier = Modifier.height(Interval.DefaultPadding))
-            TipTitle(title = stringResource(R.string.tip_long_click_skip_to_permission_settings))
+            TipTitle(title = stringResource(R.string.permission_long_click_skip_tip))
         }
     }
 
@@ -389,7 +389,7 @@ private fun PermissionDeniedDialog(
         modifier = Modifier.padding(top = 40.dp, bottom = 40.dp),
         onDismissRequest = onDismissRequest,
         title = {
-            Text(stringResource(R.string.request_permission))
+            Text(stringResource(R.string.common_action_request_permission))
         },
         text = {
             Column(modifier = Modifier.verticalScroll(scrollState)) {
@@ -400,14 +400,14 @@ private fun PermissionDeniedDialog(
             TextButton(
                 onClick = onConfirm
             ) {
-                Text(stringResource(R.string.to_settings))
+                Text(stringResource(R.string.common_action_to_settings))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest
             ) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.common_action_cancel))
             }
         }
     )

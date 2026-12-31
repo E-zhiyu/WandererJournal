@@ -102,7 +102,7 @@ fun SettingClickableItem(
     PressableCard(
         onClick = { onClick() },
         onLongClick = if (onLongClick == null) null else { _ -> onLongClick() },
-        onLongClickLabel = if (onLongClick != null) stringResource(R.string.to_settings) else null,
+        onLongClickLabel = if (onLongClick != null) stringResource(R.string.common_action_to_settings) else null,
         modifier = modifier,
         normalRadius = normalRadius,
     ) {

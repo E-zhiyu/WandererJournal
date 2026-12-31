@@ -282,7 +282,7 @@ internal fun DeletableListCard(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    @StringRes deleteLabel: Int = R.string.delete,
+    @StringRes deleteLabel: Int = R.string.common_action_delete,
     content: @Composable () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }

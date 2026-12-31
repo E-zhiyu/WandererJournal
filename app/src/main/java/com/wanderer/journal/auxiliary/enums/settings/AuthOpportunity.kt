@@ -7,10 +7,10 @@ enum class AuthOpportunity(
     private val second: Int,
     @param:StringRes val titleRes: Int,
 ) {
-    EVERY_TIME(second = 0, titleRes = R.string.auth_opportunity_every_time),
-    SECOND_10(second = 10, titleRes = R.string.auth_opportunity_10_seconds),
-    SECOND_30(second = 30, titleRes = R.string.auth_opportunity_30_seconds),
-    SECOND_60(second = 60, titleRes = R.string.auth_opportunity_60_seconds);
+    EVERY_TIME(second = 0, titleRes = R.string.settings_auth_opportunity_every_time),
+    SECOND_10(second = 10, titleRes = R.string.settings_auth_opportunity_10_seconds),
+    SECOND_30(second = 30, titleRes = R.string.settings_auth_opportunity_30_seconds),
+    SECOND_60(second = 60, titleRes = R.string.settings_auth_opportunity_60_seconds);
 
     /**
      * 获取间隔时间

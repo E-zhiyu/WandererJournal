@@ -80,7 +80,7 @@ fun LifeNoteInputScreen(
 
     LazyLargeTopAppBarScaffold(
         modifier = Modifier.imePadding(),
-        title = stringResource(if (lifeNoteId == null) R.string.add_life_note else R.string.modify_life_note),
+        title = stringResource(if (lifeNoteId == null) R.string.life_note_add_title else R.string.life_note_modify_title),
         onNavigateBack = { if (!vm.saving) onNavigateBack() },
         listState = listState,
         isLoading = form == null,
@@ -118,7 +118,7 @@ fun LifeNoteInputScreen(
             item(key = "history") {
                 HorizontalDivider(Modifier.padding(vertical = Interval.DefaultPadding))
                 Text(
-                    text = stringResource(R.string.modify_history_record),
+                    text = stringResource(R.string.life_note_history_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -147,18 +147,18 @@ fun LifeNoteInputScreen(
 
     pendingDelete?.let { record ->
         MessageDialog(
-            title = stringResource(R.string.delete_life_note_history),
+            title = stringResource(R.string.life_note_delete_history_title),
             message = stringResource(R.string.life_note_history_delete_message),
-            confirmTitle = stringResource(R.string.delete),
+            confirmTitle = stringResource(R.string.common_action_delete),
             onConfirm = { vm.deleteHistory(record) },
             onDismiss = { pendingDelete = null },
         )
     }
     if (vm.missing) {
         MessageDialog(
-            title = stringResource(R.string.modify_life_note),
+            title = stringResource(R.string.life_note_modify_title),
             message = stringResource(R.string.life_note_missing),
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
             onDismiss = onNavigateBack,
         )

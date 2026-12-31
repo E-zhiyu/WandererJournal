@@ -118,7 +118,7 @@ fun generateWebViewImage(
     listener: ImageGenerateListener
 ): AndroidBridge? {
     if (jsonData.isEmpty()) {
-        listener.onError(context.getString(R.string.image_error_json_empty))
+        listener.onError(context.getString(R.string.share_image_error_json_empty))
         return null
     }
     listener.onLoadingStart()

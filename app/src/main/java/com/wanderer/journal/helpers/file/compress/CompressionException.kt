@@ -14,6 +14,6 @@ internal class CompressionException(
 @StringRes
 internal fun Exception.compressionErrorRes(): Int = when (this) {
     is CompressionException -> messageRes
-    is AtomicMoveNotSupportedException -> R.string.compress_error_replace
-    else -> R.string.compress_error
+    is AtomicMoveNotSupportedException -> R.string.media_compress_error_replace
+    else -> R.string.media_compress_error
 }

@@ -128,11 +128,11 @@ private val MemoryPixelHeight = MonthHeaderHeight + PixelCellSize * 7
 /** 记忆像素左侧固定显示的星期标签（与周一到周日逐行对应，null 表示留空） */
 private val WeekdayLabelResources = listOf(
     null,
-    R.string.tuesday,
+    R.string.common_weekday_tuesday,
     null,
-    R.string.thursday,
+    R.string.common_weekday_thursday,
     null,
-    R.string.saturday,
+    R.string.common_weekday_saturday,
     null,
 )
 
@@ -220,12 +220,12 @@ private fun StatisticsContent(
         topBar = {
             BlurLargeTopAppBar(
                 hazeState = hazeState,
-                title = { Text(stringResource(R.string.diary_statistics)) },
+                title = { Text(stringResource(R.string.stats_diary_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
+                            contentDescription = stringResource(R.string.common_back_button_content_desc),
                         )
                     }
                 },
@@ -310,7 +310,7 @@ private fun StatisticsList(
                     ) {
                         StatCard(
                             value = uiState.currentContinuousDays.toString(),
-                            title = stringResource(R.string.diary_continuous_count),
+                            title = stringResource(R.string.stats_diary_continuous_count),
                             shape = cornerShape(
                                 topStart = Radius.Large,
                                 topEnd = Radius.Small,
@@ -321,7 +321,7 @@ private fun StatisticsList(
                         )
                         StatCard(
                             value = uiState.maxContinuousDays.toString(),
-                            title = stringResource(R.string.max_diary_continuous),
+                            title = stringResource(R.string.stats_max_diary_continuous),
                             shape = cornerShape(
                                 topStart = Radius.Small,
                                 topEnd = Radius.Large,
@@ -340,9 +340,9 @@ private fun StatisticsList(
                     ) {
                         StatCard(
                             value = uiState.maxDiaryLength
-                                ?.let { stringResource(R.string.character_count, it) }
-                                ?: stringResource(R.string.infinity),
-                            title = stringResource(R.string.max_character_count),
+                                ?.let { stringResource(R.string.stats_character_count, it) }
+                                ?: stringResource(R.string.common_symbol_infinity),
+                            title = stringResource(R.string.stats_max_character_count),
                             shape = cornerShape(
                                 topStart = Radius.Small,
                                 topEnd = Radius.Small,
@@ -353,9 +353,9 @@ private fun StatisticsList(
                         )
                         StatCard(
                             value = uiState.averageDiaryLength
-                                ?.let { stringResource(R.string.character_count, it) }
-                                ?: stringResource(R.string.infinity),
-                            title = stringResource(R.string.average_character_count),
+                                ?.let { stringResource(R.string.stats_character_count, it) }
+                                ?: stringResource(R.string.common_symbol_infinity),
+                            title = stringResource(R.string.stats_average_character_count),
                             shape = cornerShape(
                                 topStart = Radius.Small,
                                 topEnd = Radius.Small,
@@ -742,9 +742,9 @@ private fun MemoryPixelPopupCard(
             )
             Text(
                 text = if (model.diaryLength == 0) {
-                    stringResource(R.string.no_diary)
+                    stringResource(R.string.diary_empty)
                 } else {
-                    stringResource(R.string.diary_length_chars, model.diaryLength)
+                    stringResource(R.string.stats_diary_length_chars, model.diaryLength)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(bottom = if (model.diaryLength == 0) 10.dp else 0.dp),
@@ -754,7 +754,7 @@ private fun MemoryPixelPopupCard(
                     onClick = onSkipToRead,
                     modifier = Modifier.padding(bottom = 2.dp),
                 ) {
-                    Text(stringResource(R.string.check_diary))
+                    Text(stringResource(R.string.diary_check_action))
                 }
             }
         }
@@ -799,14 +799,14 @@ private fun PixelLegend(
             )
             Spacer(modifier = Modifier.width(Interval.TipTextIconPadding))
             Text(
-                text = stringResource(R.string.memory_pixel_guide_tip),
+                text = stringResource(R.string.stats_memory_pixel_guide_tip),
                 color = MaterialTheme.colorScheme.outline,
                 style = MaterialTheme.typography.bodySmall
             )
         }
 
         Text(
-            text = stringResource(R.string.less),
+            text = stringResource(R.string.common_label_less),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(end = 6.dp),
         )
@@ -819,7 +819,7 @@ private fun PixelLegend(
             Spacer(Modifier.width(4.dp))
         }
         Text(
-            text = stringResource(R.string.more),
+            text = stringResource(R.string.common_label_more),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -846,12 +846,12 @@ private fun RoleStatisticsCard(
                 .fillMaxWidth()
                 .padding(15.dp),
         ) {
-            CardTitle(text = stringResource(R.string.role_statistics))
+            CardTitle(text = stringResource(R.string.stats_role_title))
 
             // 常用角色
             if (statistics.commonRoles.isNotEmpty()) {
                 SubTitle(
-                    text = stringResource(R.string.common_role_top_5),
+                    text = stringResource(R.string.stats_common_role_top_5),
                     modifier = Modifier.padding(top = 10.dp),
                 )
                 FlowRow(
@@ -886,7 +886,7 @@ private fun RoleStatisticsCard(
                         label = {
                             Text(
                                 stringResource(
-                                    R.string.chip_count_format,
+                                    R.string.stats_chip_count_format,
                                     stringResource(item.relationship.titleRes),
                                     item.count,
                                 )
@@ -920,11 +920,11 @@ private fun EmotionStatisticsCard(
                 .fillMaxWidth()
                 .padding(15.dp),
         ) {
-            CardTitle(text = stringResource(R.string.emotion_statistics))
+            CardTitle(text = stringResource(R.string.stats_emotion_title))
 
             // 常用情绪标签
             SubTitle(
-                text = stringResource(R.string.common_emotion_tag_top_5),
+                text = stringResource(R.string.stats_common_emotion_tag_top_5),
                 modifier = Modifier.padding(top = 10.dp),
             )
             FlowRow(
@@ -939,7 +939,7 @@ private fun EmotionStatisticsCard(
                         label = {
                             Text(
                                 stringResource(
-                                    R.string.chip_count_format,
+                                    R.string.stats_chip_count_format,
                                     tag.name,
                                     tag.useCount,
                                 )
@@ -951,7 +951,7 @@ private fun EmotionStatisticsCard(
 
             // 使用过的情绪标签种类
             SubTitle(
-                text = stringResource(R.string.used_emotion_tag_type),
+                text = stringResource(R.string.stats_used_emotion_tag_type),
                 modifier = Modifier.padding(top = 10.dp),
             )
             FlowRow(
@@ -964,7 +964,7 @@ private fun EmotionStatisticsCard(
                         label = {
                             Text(
                                 stringResource(
-                                    R.string.chip_count_format,
+                                    R.string.stats_chip_count_format,
                                     stringResource(item.type.titleRes),
                                     item.count,
                                 )
@@ -978,7 +978,7 @@ private fun EmotionStatisticsCard(
             val paragraphStatistics = statistics.paragraphStatistics
             if (paragraphStatistics.maxTagCountInOneParagraph > 0) {
                 val markdown = stringResource(
-                    R.string.emotion_tag_statistics_detail,
+                    R.string.stats_emotion_tag_detail,
                     paragraphStatistics.avgTagCountInOneParagraph,
                     paragraphStatistics.maxTagCountInOneParagraph,
                     paragraphStatistics.avgEmotionDegreeInOneParagraph,
@@ -991,7 +991,7 @@ private fun EmotionStatisticsCard(
                 )
             } else {
                 Text(
-                    text = stringResource(R.string.no_emotion_tag_used),
+                    text = stringResource(R.string.stats_no_emotion_tag_used),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(top = 15.dp),
                 )
@@ -1021,19 +1021,19 @@ private fun ParagraphStatisticsCard(
                 .fillMaxWidth()
                 .padding(15.dp),
         ) {
-            CardTitle(text = stringResource(R.string.paragraph_statistics))
+            CardTitle(text = stringResource(R.string.stats_paragraph_title))
 
             ParagraphLengthRow(
-                label = stringResource(R.string.min_paragraph_length),
-                value = statistics?.let { stringResource(R.string.character_count, it.minLength) },
+                label = stringResource(R.string.stats_min_paragraph_length),
+                value = statistics?.let { stringResource(R.string.stats_character_count, it.minLength) },
             )
             ParagraphLengthRow(
-                label = stringResource(R.string.max_paragraph_length),
-                value = statistics?.let { stringResource(R.string.character_count, it.maxLength) },
+                label = stringResource(R.string.stats_max_paragraph_length),
+                value = statistics?.let { stringResource(R.string.stats_character_count, it.maxLength) },
             )
             ParagraphLengthRow(
-                label = stringResource(R.string.avg_paragraph_length),
-                value = statistics?.let { stringResource(R.string.character_count, it.avgLength) },
+                label = stringResource(R.string.stats_average_paragraph_length),
+                value = statistics?.let { stringResource(R.string.stats_character_count, it.avgLength) },
             )
 
             // 段落时间统计
@@ -1045,7 +1045,7 @@ private fun ParagraphStatisticsCard(
                     )
                 } else {
                     Text(
-                        text = stringResource(R.string.no_diary_written_yet),
+                        text = stringResource(R.string.stats_no_diary_written_yet),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(top = 15.dp),
                     )
@@ -1092,51 +1092,51 @@ private fun ParagraphLengthRow(
 @Composable
 private fun paragraphTimeStatisticsText(statistic: ParagraphStatistics): String {
     val builder = StringBuilder()
-    builder.append(stringResource(R.string.paragraph_time_statistics_start, statistic.totalCount))
+    builder.append(stringResource(R.string.stats_paragraph_time_start, statistic.totalCount))
 
     if (statistic.weeHoursCount > 0) {
         builder.append(
-            stringResource(R.string.paragraph_time_statistics_wee_hours, statistic.weeHoursCount)
+            stringResource(R.string.stats_paragraph_time_early_morning, statistic.weeHoursCount)
         )
     }
     if (statistic.forenoonCount > 0) {
         builder.append(
-            stringResource(R.string.paragraph_time_statistics_forenoon, statistic.forenoonCount)
+            stringResource(R.string.stats_paragraph_time_forenoon, statistic.forenoonCount)
         )
     }
     if (statistic.noonCount > 0) {
         builder.append(
-            stringResource(R.string.paragraph_time_statistics_noon, statistic.noonCount)
+            stringResource(R.string.stats_paragraph_time_noon, statistic.noonCount)
         )
     }
     if (statistic.afternoonCount > 0) {
         builder.append(
             stringResource(
-                R.string.paragraph_time_statistics_afternoon,
+                R.string.stats_paragraph_time_afternoon,
                 statistic.afternoonCount
             )
         )
     }
     if (statistic.nightCount > 0) {
         builder.append(
-            stringResource(R.string.paragraph_time_statistics_night, statistic.nightCount)
+            stringResource(R.string.stats_paragraph_time_night, statistic.nightCount)
         )
     }
     if (statistic.midnightCount > 0) {
         builder.append(
-            stringResource(R.string.paragraph_time_statistics_midnight, statistic.midnightCount)
+            stringResource(R.string.stats_paragraph_time_midnight, statistic.midnightCount)
         )
     }
     if (statistic.timeUnknownCount > 0) {
         builder.append(
             stringResource(
-                R.string.paragraph_time_statistics_unknown,
+                R.string.stats_paragraph_time_unknown,
                 statistic.timeUnknownCount
             )
         )
     }
 
-    builder.append(stringResource(R.string.paragraph_time_statistics_end))
+    builder.append(stringResource(R.string.stats_paragraph_time_end))
     return builder.toString()
 }
 

@@ -17,17 +17,17 @@ enum class BackupDataType(
     val fileName: String,
 ) {
     DIARY(
-        titleRes = R.string.backup_data_diary,
+        titleRes = R.string.backup_data_type_diary,
         helperFactory = ::DiaryBackupHelper,
         fileName = "diary.json",
     ),
     ROLE(
-        titleRes = R.string.backup_data_role,
+        titleRes = R.string.backup_data_type_role,
         helperFactory = ::RoleBackupHelper,
         fileName = "role.json",
     ),
     LIFE_NOTE(
-        titleRes = R.string.backup_data_life_note,
+        titleRes = R.string.backup_data_type_life_note,
         helperFactory = ::LifeNoteBackupHelper,
         fileName = "life_note.json",
     );

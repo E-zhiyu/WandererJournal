@@ -96,7 +96,7 @@ fun RoleListScreen(
     val keyword = query.text.toString().trim()
 
     LazyLargeTopAppBarScaffold(
-        title = stringResource(R.string.role),
+        title = stringResource(R.string.role_title),
         onNavigateBack = if (searching) ::closeSearch else onNavigateBack,
         listState = listState,
         hasStickyHeaders = true,
@@ -107,7 +107,7 @@ fun RoleListScreen(
         emptyContent = {
             Text(
                 text = stringResource(
-                    if (keyword.isEmpty()) R.string.no_role else R.string.role_search_no_result
+                    if (keyword.isEmpty()) R.string.role_empty else R.string.role_search_no_result
                 ),
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -136,7 +136,7 @@ fun RoleListScreen(
         },
         floatingActionButton = {
             PressableFab(onClick = { openRole(null) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.add_role))
+                Icon(Icons.Filled.Add, stringResource(R.string.role_add_title))
             }
         },
         snackHostState = { SnackbarHost(snackHost) },
@@ -165,7 +165,7 @@ fun RoleListScreen(
             title = stringResource(R.string.role_help_title),
             message = stringResource(R.string.role_help_message),
             markdown = true,
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
         )
     }
@@ -173,9 +173,9 @@ fun RoleListScreen(
     // 删除对话框
     pendingDelete?.let { role ->
         MessageDialog(
-            title = stringResource(R.string.delete_role),
+            title = stringResource(R.string.role_delete_title),
             message = stringResource(R.string.role_delete_message, role.generateDisplayName()),
-            confirmTitle = stringResource(R.string.delete),
+            confirmTitle = stringResource(R.string.common_action_delete),
             onDismiss = { pendingDelete = null },
             onConfirm = { vm.delete(role) },
         )
@@ -202,7 +202,7 @@ private fun RoleCard(
         onOpen = onEdit,
         onDelete = onDelete,
         modifier = modifier,
-        deleteLabel = R.string.delete_role,
+        deleteLabel = R.string.role_delete_title,
     ) {
         Column(
             modifier = Modifier.padding(

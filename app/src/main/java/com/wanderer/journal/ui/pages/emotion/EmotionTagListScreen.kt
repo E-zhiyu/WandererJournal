@@ -89,7 +89,7 @@ fun EmotionTagListScreen(
     }
 
     LazyLargeTopAppBarScaffold(
-        title = stringResource(R.string.emotion_tag),
+        title = stringResource(R.string.emotion_tag_title),
         onNavigateBack = if (query != null) ::closeSearch else onNavigateBack,
         listState = listState,
         hasStickyHeaders = true,
@@ -99,7 +99,7 @@ fun EmotionTagListScreen(
         isEmpty = groups.isEmpty() && result?.keyword == keyword,
         emptyContent = {
             val message = if (keyword.isEmpty()) {
-                R.string.no_emotion_tag
+                R.string.emotion_tag_empty
             } else {
                 R.string.emotion_tag_search_no_result
             }
@@ -129,7 +129,7 @@ fun EmotionTagListScreen(
         },
         floatingActionButton = {
             PressableFab(onClick = { openTag(null) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.add_emotion_tag))
+                Icon(Icons.Filled.Add, stringResource(R.string.emotion_tag_add_title))
             }
         },
         snackHostState = { SnackbarHost(snackHost) },
@@ -145,7 +145,7 @@ fun EmotionTagListScreen(
                     onOpen = { openTag(model.emotionTag.emotionId) },
                     onDelete = { pendingDelete = model },
                     modifier = Modifier.hazeSource(headerHazeState),
-                    deleteLabel = R.string.delete,
+                    deleteLabel = R.string.common_action_delete,
                 ) {
                     EmotionTagCardContent(model)
                 }
@@ -159,20 +159,20 @@ fun EmotionTagListScreen(
             title = stringResource(R.string.emotion_tag_help_title),
             message = stringResource(R.string.emotion_tag_help_message),
             markdown = true,
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
         )
     }
     pendingDelete?.let { model ->
         val tag = model.emotionTag
         MessageDialog(
-            title = stringResource(R.string.delete_emotion_tag),
+            title = stringResource(R.string.emotion_tag_delete_title),
             message = if (model.useCount == 0) {
                 stringResource(R.string.emotion_tag_delete_unused, tag.name)
             } else {
                 stringResource(R.string.emotion_tag_delete_used, tag.name, model.useCount)
             },
-            confirmTitle = stringResource(R.string.delete),
+            confirmTitle = stringResource(R.string.common_action_delete),
             onDismiss = { pendingDelete = null },
             onConfirm = { vm.delete(tag) },
         )

@@ -66,7 +66,7 @@ fun EmotionTagInputScreen(
 
     LazyLargeTopAppBarScaffold(
         modifier = Modifier.imePadding(),
-        title = stringResource(if (emotionId == null) R.string.add_emotion_tag else R.string.modify_emotion_tag),
+        title = stringResource(if (emotionId == null) R.string.emotion_tag_add_title else R.string.emotion_tag_modify_title),
         onNavigateBack = { if (!vm.saving && !vm.saved) onNavigateBack() },
         isLoading = form == null,
         bottomContentPadding = Interval.DefaultPadding,
@@ -109,7 +109,7 @@ fun EmotionTagInputScreen(
                 FormTextField(
                     value = form.name,
                     onChange = { vm.updateForm(form.copy(name = it)) },
-                    label = R.string.name,
+                    label = R.string.common_label_name,
                     hint = R.string.emotion_tag_name_helper,
                     error = form.nameError,
                     submitted = submitted,
@@ -138,9 +138,9 @@ fun EmotionTagInputScreen(
 
     if (vm.missing) {
         MessageDialog(
-            title = stringResource(R.string.modify_emotion_tag),
+            title = stringResource(R.string.emotion_tag_modify_title),
             message = stringResource(R.string.emotion_tag_missing),
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
             onDismiss = onNavigateBack,
         )

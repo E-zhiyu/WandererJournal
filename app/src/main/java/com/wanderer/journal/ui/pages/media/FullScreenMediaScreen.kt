@@ -246,7 +246,7 @@ fun FullScreenMediaScreen(
                         ) {
                             Icon(
                                 painterResource(R.drawable.outline_share_24),
-                                contentDescription = stringResource(R.string.btn_share),
+                                contentDescription = stringResource(R.string.share_button_content_desc),
                             )
                         }
 
@@ -267,7 +267,7 @@ fun FullScreenMediaScreen(
                         ) {
                             Icon(
                                 painterResource(R.drawable.outline_download_24),
-                                contentDescription = stringResource(R.string.save_to_album),
+                                contentDescription = stringResource(R.string.media_save_to_album),
                             )
                         }
                     }
@@ -311,7 +311,7 @@ fun FullScreenMediaScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.btn_back),
+                                contentDescription = stringResource(R.string.common_back_button_content_desc),
                             )
                         }
                     },
@@ -380,7 +380,7 @@ fun FullScreenMediaScreen(
                     )
                 ) {
                     Text(
-                        text = stringResource(R.string.HDR),
+                        text = stringResource(R.string.media_hdr_title),
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)

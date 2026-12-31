@@ -75,14 +75,14 @@ fun LifeNoteListScreen(
     }
 
     LazyLargeTopAppBarScaffold(
-        title = stringResource(R.string.life_note),
+        title = stringResource(R.string.life_note_title),
         onNavigateBack = if (query != null) ::closeSearch else onNavigateBack,
         listState = listState,
         bottomContentPadding = 88.dp,
         isLoading = result == null,
         isEmpty = notes.isEmpty(),
         emptyContent = {
-            val message = if (query?.text.isNullOrBlank()) R.string.no_life_note
+            val message = if (query?.text.isNullOrBlank()) R.string.life_note_empty
                 else R.string.life_note_search_no_result
             Text(stringResource(message), modifier = Modifier.align(Alignment.Center))
         },
@@ -110,7 +110,7 @@ fun LifeNoteListScreen(
         },
         floatingActionButton = {
             PressableFab(onClick = { openNote(null) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.add_life_note))
+                Icon(Icons.Filled.Add, stringResource(R.string.life_note_add_title))
             }
         },
         snackHostState = { SnackbarHost(snackHost) },
@@ -136,15 +136,15 @@ fun LifeNoteListScreen(
             title = stringResource(R.string.life_note_help_title),
             message = stringResource(R.string.life_note_help_message),
             markdown = true,
-            confirmTitle = stringResource(R.string.close),
+            confirmTitle = stringResource(R.string.common_action_close),
             onCancel = null,
         )
     }
     pendingDelete?.let { note ->
         MessageDialog(
-            title = stringResource(R.string.delete_life_note),
+            title = stringResource(R.string.life_note_delete_title),
             message = stringResource(R.string.life_note_delete_message, note.insight),
-            confirmTitle = stringResource(R.string.delete),
+            confirmTitle = stringResource(R.string.common_action_delete),
             onDismiss = { pendingDelete = null },
             onConfirm = { vm.delete(note) },
         )

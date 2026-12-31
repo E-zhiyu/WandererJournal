@@ -21,7 +21,7 @@ internal fun NotificationSettingsItem(channel: ChannelInfo) {
     val channelName = stringResource(channel.nameRes)
     var visible by remember { mutableStateOf(false) }
     SettingClickableItem(
-        title = stringResource(R.string.notification_display),
+        title = stringResource(R.string.notification_display_title),
         subtitle = stringResource(R.string.notification_display_subtitle, channelName),
         icon = Icons.Outlined.Notifications,
         normalRadius = Radius.SingleArray,
@@ -29,10 +29,10 @@ internal fun NotificationSettingsItem(channel: ChannelInfo) {
     )
     if (visible) {
         MessageDialog(
-            title = stringResource(R.string.notification_display),
+            title = stringResource(R.string.notification_display_title),
             onDismiss = { visible = false },
-            cancelTitle = stringResource(R.string.close),
-            confirmTitle = stringResource(R.string.to_settings),
+            cancelTitle = stringResource(R.string.common_action_close),
+            confirmTitle = stringResource(R.string.common_action_to_settings),
             onConfirm = { NotificationHelper.openSettings(context) },
             message = stringResource(R.string.notification_display_help)
         )

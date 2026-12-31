@@ -26,7 +26,7 @@ class RestoreWorker(
     override suspend fun doWork(): Result {
         // 获取输入的数据
         val context = applicationContext
-        val notifications = BackupNotifications(context, R.string.import_data)
+        val notifications = BackupNotifications(context, R.string.restore_import_title)
         val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET)
         val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES)
 

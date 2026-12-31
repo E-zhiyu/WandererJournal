@@ -120,7 +120,7 @@ private fun relocateMpf(
     checkImage(ifd + 2 + 12 * count <= tiff.limit())
     val tag = (0 until count).map { ifd + 2 + 12 * it }
         .firstOrNull { (tiff.getShort(it).toInt() and 0xffff) == 0xb002 }
-        ?: throw CompressionException(R.string.compress_error_mpf_index)
+        ?: throw CompressionException(R.string.media_compress_error_mpf_index)
     val size = tiff.getInt(tag + 4)
     val entries = tiff.getInt(tag + 8)
     checkImage(size >= 16 && size % 16 == 0 && entries in 8..tiff.limit() - size)

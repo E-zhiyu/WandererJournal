@@ -99,7 +99,7 @@ fun DataManageScreen(
             scope.launch {
                 snackMessageChannel.send(
                     context.getString(
-                        R.string.backup_directory_set,
+                        R.string.backup_directory_set_message,
                         getReadablePathFromSafUri(context, it)
                     )
                 )
@@ -113,7 +113,7 @@ fun DataManageScreen(
     var selectedTypes by remember { mutableStateOf(dataTypes.toSet()) }
 
     // 用于打开文件的 SAF 打开函数
-    val tipImportStarted = stringResource(R.string.tip_import_started)
+    val tipImportStarted = stringResource(R.string.backup_tip_import_started)
     val openDocumentLauncher = rememberDocumentLauncher { uri ->
         uri?.let {
             val choice = dataTypes.map { type -> selectedTypes.contains(type) }
@@ -132,7 +132,7 @@ fun DataManageScreen(
     }
 
     // 用于创建文件的 SAF 打开函数
-    val tipExportStarted = stringResource(R.string.tip_export_started)
+    val tipExportStarted = stringResource(R.string.backup_tip_export_started)
     val createDocumentLauncher = rememberCreateDocumentLauncherManual { uri ->
         uri?.let {
             val choice = dataTypes.map { u -> selectedTypes.contains(u) }
@@ -190,7 +190,7 @@ fun DataManageScreen(
                             generateBackupFileName()
                         )
                     },
-                    title = stringResource(R.string.export_data)
+                    title = stringResource(R.string.backup_export_title)
                 ) {
                     dataTypes.forEach { type ->
                         ComposeCheckedTextView(
@@ -213,7 +213,7 @@ fun DataManageScreen(
                 DialogScaffold(
                     onDismiss = { safRequest = null },
                     onConfirm = { openDocumentLauncher(arrayOf("application/zip")) },
-                    title = stringResource(R.string.import_data)
+                    title = stringResource(R.string.restore_import_title)
                 ) {
                     dataTypes.forEach { type ->
                         ComposeCheckedTextView(
@@ -257,7 +257,7 @@ private fun DataManageContent(
 
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.data_manage),
+        title = stringResource(R.string.backup_data_manage_title),
         useDefaultTopPadding = false,
         snackHostState = { SnackbarHost(snackHostState) }
     ) {
@@ -269,8 +269,8 @@ private fun DataManageContent(
         // 导出数据
         item {
             SettingClickableItem(
-                title = stringResource(R.string.export_data),
-                subtitle = stringResource(R.string.export_data_subtitle),
+                title = stringResource(R.string.backup_export_title),
+                subtitle = stringResource(R.string.backup_export_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_file_export_24),
                 onClick = {
                     openSaf(SafRequest.Export)
@@ -283,8 +283,8 @@ private fun DataManageContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.import_data),
-                subtitle = stringResource(R.string.import_data_subtitle),
+                title = stringResource(R.string.restore_import_title),
+                subtitle = stringResource(R.string.restore_import_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_download_24),
                 onClick = {
                     openSaf(SafRequest.Import)
@@ -295,14 +295,14 @@ private fun DataManageContent(
 
         // 自动备份标题
         item {
-            SettingCategoryTitle(stringResource(R.string.auto_backup))
+            SettingCategoryTitle(stringResource(R.string.backup_auto_title))
         }
 
         // 总开关
         item {
             SettingSwitchItem(
-                title = stringResource(R.string.total_switch),
-                subtitle = stringResource(R.string.auto_backup_switch_subtitle),
+                title = stringResource(R.string.common_label_total_switch),
+                subtitle = stringResource(R.string.backup_auto_switch_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_settings_backup_restore_24),
                 onCheckedChange = { checked ->
                     if (!checked || backupSettings.backupDirectory.isNotEmpty()) {
@@ -319,7 +319,7 @@ private fun DataManageContent(
                             WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER)
                         }
                     } else {
-                        scope.launch { snackMessageChannel.send(context.getString(R.string.backup_directory_required)) }
+                        scope.launch { snackMessageChannel.send(context.getString(R.string.backup_directory_required_message)) }
                     }
                 },
                 normalRadius = Radius.TopArray,
@@ -331,7 +331,7 @@ private fun DataManageContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
-                title = stringResource(id = R.string.backup_frequency),
+                title = stringResource(id = R.string.backup_frequency_title),
                 subtitle = stringResource(R.string.backup_frequency_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_timer_24),
                 normalRadius = Radius.MiddleArray,
@@ -354,7 +354,7 @@ private fun DataManageContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.backup_directory),
+                title = stringResource(R.string.backup_directory_title),
                 subtitle = if (backupSettings.backupDirectory.isEmpty())
                     stringResource(R.string.backup_directory_subtitle)
                 else getReadablePathFromSafUri(
@@ -390,8 +390,8 @@ private fun observeWorker(
 
             // 显示 SnackBar
             val snackMessage = when (workInfo.state) {
-                WorkInfo.State.SUCCEEDED -> context.getString(R.string.tip_worker_succeed)
-                else -> context.getString(R.string.tip_worker_failed)
+                WorkInfo.State.SUCCEEDED -> context.getString(R.string.backup_tip_worker_succeed)
+                else -> context.getString(R.string.backup_tip_worker_failed)
             }
             scope.launch { snackMessageChannel.send(snackMessage) }
         }

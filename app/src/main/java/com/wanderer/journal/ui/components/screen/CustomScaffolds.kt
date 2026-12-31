@@ -173,7 +173,7 @@ fun BlurLargeTopAppBar(
             IconButton(onClick = onNavigateBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    stringResource(if (searchField != null) R.string.a11y_exit_search else R.string.btn_back)
+                    stringResource(if (searchField != null) R.string.a11y_exit_search else R.string.common_back_button_content_desc)
                 )
             }
         }

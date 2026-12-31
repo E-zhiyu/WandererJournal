@@ -99,9 +99,9 @@ fun DiaryAlarmScreen(
             permissions = listOf(missing),
             descriptionFun = {
                 if (needsNotifications) {
-                    context.getString(R.string.alarm_notification_permission_message)
+                    context.getString(R.string.diary_alarm_notification_permission_message)
                 } else {
-                    context.getString(R.string.alarm_exact_permission_message)
+                    context.getString(R.string.diary_alarm_exact_permission_message)
                 }
             },
             onAllGranted = {
@@ -113,7 +113,7 @@ fun DiaryAlarmScreen(
                     enableReminder()
                 } else {
                     scope.launch {
-                        snackMessageChannel.send(context.getString(R.string.alarm_permission_denied))
+                        snackMessageChannel.send(context.getString(R.string.diary_alarm_permission_denied))
                     }
                 }
             },
@@ -128,14 +128,14 @@ fun DiaryAlarmScreen(
 
     LazyLargeTopAppBarScaffold(
         onNavigateBack = onNavigateBack,
-        title = stringResource(R.string.diary_alarm),
+        title = stringResource(R.string.diary_alarm_title),
         snackHostState = { SnackbarHost(snackHostState) }
     ) {
         // 总开关
         item {
             SettingSwitchItem(
-                title = stringResource(R.string.total_switch),
-                subtitle = stringResource(R.string.alarm_total_switch_subtitle),
+                title = stringResource(R.string.common_label_total_switch),
+                subtitle = stringResource(R.string.diary_alarm_total_switch_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_alarm_24),
                 normalRadius = Radius.TopArray,
                 checked = alarmSettings.switch,
@@ -149,8 +149,8 @@ fun DiaryAlarmScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(R.string.add_alarm_time),
-                subtitle = stringResource(R.string.add_alarm_time_subtitle),
+                title = stringResource(R.string.diary_alarm_add_time_title),
+                subtitle = stringResource(R.string.diary_alarm_add_time_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.baseline_add_alarm_24),
                 normalRadius = Radius.BottomArray,
                 onClick = { timePickerVisible = true }
@@ -161,7 +161,7 @@ fun DiaryAlarmScreen(
         if (alarmSettings.alarmTimeList.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(Interval.DefaultPadding))
-                SettingCategoryTitle(stringResource(R.string.alarm_time))
+                SettingCategoryTitle(stringResource(R.string.diary_alarm_time_title))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -189,7 +189,7 @@ fun DiaryAlarmScreen(
                                         modifier = Modifier.size(Size.bodySmallIcon),
                                         imageVector = Icons.Default.Close,
                                         contentDescription = stringResource(
-                                            R.string.delete_alarm_time,
+                                            R.string.diary_alarm_delete_time_content_desc,
                                             time
                                         )
                                     )
@@ -205,7 +205,7 @@ fun DiaryAlarmScreen(
         if (isAutoStartDefined()) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
-                TipTitle(title = stringResource(R.string.tip_alarm_need_autostart))
+                TipTitle(title = stringResource(R.string.diary_alarm_need_autostart_tip))
             }
         }
     }
@@ -233,15 +233,15 @@ fun DiaryAlarmScreen(
                     val seconds = timePickerState.hour * 3600 + timePickerState.minute * 60
                     vm.addAlarmTime(seconds)
                     timePickerVisible = false
-                }) { Text(stringResource(R.string.confirm_ok)) }
+                }) { Text(stringResource(R.string.common_action_ok)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     timePickerVisible = false
-                }) { Text(stringResource(R.string.cancel)) }
+                }) { Text(stringResource(R.string.common_action_cancel)) }
             },
             title = {
-                Text(stringResource(R.string.select_alarm_time))
+                Text(stringResource(R.string.diary_alarm_select_time_title))
             },
         ) {
             TimePicker(state = timePickerState)

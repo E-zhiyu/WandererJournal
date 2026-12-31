@@ -152,7 +152,7 @@ fun DiaryScreen(
     val extraBottom = LocalBottomBarExtraPadding.current
 
     LazyLargeTopAppBarScaffold(
-        title = stringResource(R.string.diary),
+        title = stringResource(R.string.common_nav_diary),
         snackHostState = { SnackbarHost(snackHostState) },
         topbarScrollBehavior = listScrollBehavior,
         listState = listState,
@@ -183,7 +183,7 @@ fun DiaryScreen(
             }) {
                 Icon(
                     painter = painterResource(R.drawable.outline_date_range_24),
-                    contentDescription = stringResource(R.string.skip_date)
+                    contentDescription = stringResource(R.string.diary_skip_date_title)
                 )
             }
         },
@@ -194,7 +194,7 @@ fun DiaryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.write_diary)
+                        contentDescription = stringResource(R.string.diary_write_action)
                     )
                 }
             }
@@ -203,7 +203,7 @@ fun DiaryScreen(
         bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding + 88.dp,
         emptyContent = {
             Text(
-                text = stringResource(R.string.no_diary),
+                text = stringResource(R.string.diary_empty),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -262,7 +262,7 @@ fun DiaryScreen(
         MessageDialog(
             onDismiss = { diaryDeleteRequest = null },
             onConfirm = it.onConfirm,
-            title = stringResource(R.string.delete_diary),
+            title = stringResource(R.string.diary_delete_title),
             message = it.message,
         )
     }
@@ -386,7 +386,7 @@ fun DiaryListItem(
             .padding(top = Interval.AdjacentPadding)
     ) {
         PressableCard(
-            onClickLabel = stringResource(R.string.check_diary),
+            onClickLabel = stringResource(R.string.diary_check_action),
             onLongClickLabel = stringResource(R.string.a11y_diary_menu),
             normalRadius = normalRadius,
             colors = CardDefaults.cardColors(
@@ -430,7 +430,7 @@ fun DiaryListItem(
 
                 Spacer(modifier = Modifier.width(20.dp))
                 Text(
-                    text = stringResource(R.string.character_count, item.charCount),
+                    text = stringResource(R.string.stats_character_count, item.charCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -444,7 +444,7 @@ fun DiaryListItem(
             onDismissRequest = { expanded = false },
         ) {
             ActionMenuItem(
-                label = R.string.modify_date,
+                label = R.string.diary_modify_date_title,
                 icon = Icons.Outlined.DateRange,
                 shape = MenuDefaults.leadingItemShape,
             ) {

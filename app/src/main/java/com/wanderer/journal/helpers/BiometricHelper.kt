@@ -21,7 +21,7 @@ object BiometricHelper {
     fun showBiometricPrompt(
         activity: FragmentActivity,
         title: String,
-        subTitle: String = activity.getString(R.string.biometric_subtitle),
+        subTitle: String = activity.getString(R.string.auth_biometric_subtitle),
         callback: BiometricPrompt.AuthenticationCallback
     ) {
         // 获取主线程执行器
@@ -54,19 +54,19 @@ object BiometricHelper {
         } else {
             val errTip: String = when (result) {
                 BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
-                    activity.getString(R.string.biometric_error_no_hardware)
+                    activity.getString(R.string.auth_biometric_error_no_hardware)
                 }
 
                 BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
-                    activity.getString(R.string.biometric_error_hw_unavailable)
+                    activity.getString(R.string.auth_biometric_error_hw_unavailable)
                 }
 
                 BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                    activity.getString(R.string.biometric_error_none_enrolled)
+                    activity.getString(R.string.auth_biometric_error_none_enrolled)
                 }
 
                 else -> {
-                    activity.getString(R.string.biometric_error_other)
+                    activity.getString(R.string.auth_biometric_error_other)
                 }
             }
             callback.onAuthenticationError(result, errTip)

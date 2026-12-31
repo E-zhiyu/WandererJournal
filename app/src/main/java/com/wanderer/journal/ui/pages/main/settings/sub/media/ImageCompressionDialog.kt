@@ -82,8 +82,8 @@ internal fun ImageCompressionDialog(
         mutableStateOf(false)
     }
 
-    val qualityLabel = stringResource(R.string.compress_quality)
-    val qualityValue = stringResource(R.string.compress_quality_value, quality)
+    val qualityLabel = stringResource(R.string.media_compress_quality)
+    val qualityValue = stringResource(R.string.media_compress_quality_value, quality)
 
     var saving by remember(file.uri) {
         mutableStateOf(false)
@@ -129,7 +129,7 @@ internal fun ImageCompressionDialog(
             currentOnCompressed()
         } else if (saving) {
             saving = false
-            failureRes = R.string.compress_error
+            failureRes = R.string.media_compress_error
         }
     }
 
@@ -138,7 +138,7 @@ internal fun ImageCompressionDialog(
             if (!saving) onDismiss()
         },
         title = {
-            Text(stringResource(R.string.compress))
+            Text(stringResource(R.string.media_compress_title))
         },
         text = {
             Column(
@@ -200,7 +200,7 @@ internal fun ImageCompressionDialog(
                     adjusting -> {
                         // 滑动期间不展示旧质量对应的压缩结果
                         Text(
-                            stringResource(R.string.compress_release_to_preview),
+                            stringResource(R.string.media_compress_release_to_preview),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -219,7 +219,7 @@ internal fun ImageCompressionDialog(
 
                     else -> {
                         Text(
-                            stringResource(R.string.compress_preview)
+                            stringResource(R.string.media_compress_preview)
                         )
 
                         LinearProgressIndicator(
@@ -229,7 +229,7 @@ internal fun ImageCompressionDialog(
                 }
 
                 Text(
-                    stringResource(R.string.compress_confirm_message),
+                    stringResource(R.string.media_compress_confirm_message),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -248,8 +248,8 @@ internal fun ImageCompressionDialog(
             ) {
                 Text(
                     stringResource(
-                        if (saving) R.string.compressing
-                        else R.string.compress
+                        if (saving) R.string.media_compressing
+                        else R.string.media_compress_title
                     )
                 )
             }
@@ -259,7 +259,7 @@ internal fun ImageCompressionDialog(
                 enabled = !saving,
                 onClick = onDismiss
             ) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.common_action_cancel))
             }
         }
     )
@@ -278,14 +278,14 @@ private fun CompressionResult(result: CompressionPreview) {
     val showBytes = original == target && result.originalBytes != result.targetBytes
     Text(
         text = stringResource(
-            R.string.compress_size,
-            if (showBytes) stringResource(R.string.compress_bytes, result.originalBytes) else original,
-            if (showBytes) stringResource(R.string.compress_bytes, result.targetBytes) else target
+            R.string.media_compress_size,
+            if (showBytes) stringResource(R.string.media_compress_bytes, result.originalBytes) else original,
+            if (showBytes) stringResource(R.string.media_compress_bytes, result.targetBytes) else target
         ),
         style = MaterialTheme.typography.titleMedium,
         color = color
     )
-    Text(stringResource(R.string.compress_dimensions, result.width, result.height))
-    if (!result.isSmaller) Text(stringResource(R.string.compress_not_smaller), color = color)
-    if (result.format == ImageFormat.PNG) Text(stringResource(R.string.compress_png))
+    Text(stringResource(R.string.media_compress_dimensions, result.width, result.height))
+    if (!result.isSmaller) Text(stringResource(R.string.media_compress_not_smaller), color = color)
+    if (result.format == ImageFormat.PNG) Text(stringResource(R.string.media_compress_png))
 }

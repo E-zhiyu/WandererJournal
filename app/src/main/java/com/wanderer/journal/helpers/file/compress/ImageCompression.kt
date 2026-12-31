@@ -37,7 +37,7 @@ internal suspend fun prepareCompression(
         "image/jpeg" -> ImageFormat.JPEG
         "image/png" -> ImageFormat.PNG
         "image/webp" -> ImageFormat.WEBP
-        else -> throw CompressionException(R.string.compress_error_unsupported_format)
+        else -> throw CompressionException(R.string.media_compress_error_unsupported_format)
     }
     val size = compressionSize(bounds.outWidth, bounds.outHeight, quality)
     val encoded = File.createTempFile(".pixels-", ".tmp", source.parentFile)
@@ -50,7 +50,7 @@ internal suspend fun prepareCompression(
         if (result.outMimeType != bounds.outMimeType ||
             result.outWidth != size.width || result.outHeight != size.height
         ) {
-            throw CompressionException(R.string.compress_error_invalid_output)
+            throw CompressionException(R.string.media_compress_error_invalid_output)
         }
         verifyDecode(candidate, size, hadGainmap)
         val rotation = try {
@@ -67,7 +67,7 @@ internal suspend fun prepareCompression(
             height = if (swap) size.width else size.height
         )
     } catch (e: OutOfMemoryError) {
-        throw CompressionException(R.string.compress_error_out_of_memory, e)
+        throw CompressionException(R.string.media_compress_error_out_of_memory, e)
     } finally {
         encoded.delete()
     }
@@ -77,7 +77,7 @@ private fun readBounds(file: File): BitmapFactory.Options {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, options)
     if (options.outWidth <= 0 || options.outHeight <= 0) {
-        throw CompressionException(R.string.compress_error_read_bounds)
+        throw CompressionException(R.string.media_compress_error_read_bounds)
     }
     return options
 }
@@ -102,7 +102,7 @@ private suspend fun encode(
 ): Boolean {
     val options = BitmapFactory.Options().apply { inSampleSize = size.sampleSize }
     val decoded = BitmapFactory.decodeFile(source.path, options)
-        ?: throw CompressionException(R.string.compress_error_decode)
+        ?: throw CompressionException(R.string.media_compress_error_decode)
     try {
         currentCoroutineContext().ensureActive()
         // 只重编码主图。原始增益图及其 XMP、MPF 由 writeJpeg 完整迁移，避免二次有损编码。
@@ -113,7 +113,7 @@ private suspend fun encode(
             currentCoroutineContext().ensureActive()
             encoded.outputStream().buffered().use { stream ->
                 if (!scaled.compress(format.encoder(), quality, stream)) {
-                    throw CompressionException(R.string.compress_error_encode)
+                    throw CompressionException(R.string.media_compress_error_encode)
                 }
             }
         } finally {
@@ -133,10 +133,10 @@ private fun verifyDecode(file: File, size: CompressionSize, hadGainmap: Boolean)
         }
     }
     val decoded = BitmapFactory.decodeFile(file.path, options)
-        ?: throw CompressionException(R.string.compress_error_decode_output)
+        ?: throw CompressionException(R.string.media_compress_error_decode_output)
     try {
         if (Build.VERSION.SDK_INT >= 34 && hadGainmap && !decoded.hasGainmap()) {
-            throw CompressionException(R.string.compress_error_gainmap)
+            throw CompressionException(R.string.media_compress_error_gainmap)
         }
     } finally {
         decoded.recycle()

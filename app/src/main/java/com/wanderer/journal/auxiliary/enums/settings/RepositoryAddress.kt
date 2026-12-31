@@ -7,6 +7,6 @@ enum class RepositoryAddress(
     @param:StringRes val titleRes: Int,
     val address: String,
 ) {
-    GITEE(titleRes = R.string.repository_gitee, address = "https://gitee.com/e-zhiyu/wanderer-journal"),
-    GITHUB(titleRes = R.string.repository_github, address = "https://github.com/E-zhiyu/WandererJournal");
+    GITEE(titleRes = R.string.about_repository_gitee, address = "https://gitee.com/e-zhiyu/wanderer-journal"),
+    GITHUB(titleRes = R.string.about_repository_github, address = "https://github.com/E-zhiyu/WandererJournal");
 }

@@ -61,10 +61,10 @@ fun HomeScreen(
     val resource = LocalResources.current
 
     // 第一次组合时喂入提示文本资源并展示一条
-    val tipsArray = stringArrayResource(R.array.tips_array).toList()
+    val tipsArray = stringArrayResource(R.array.home_tips).toList()
     val xiaomiTips = remember {
         if (Build.MANUFACTURER.lowercase().contains("xiaomi"))
-            resource.getStringArray(R.array.xiaomi_tips).toList()
+            resource.getStringArray(R.array.home_xiaomi_tips).toList()
         else emptyList()
     }
     LaunchedEffect(Unit) {
@@ -92,7 +92,7 @@ fun HomeScreen(
         topBar = {
             BlurLargeTopAppBar(
                 hazeState = hazeState,
-                title = { Text(stringResource(R.string.home_page)) },
+                title = { Text(stringResource(R.string.common_nav_home)) },
                 scrollBehavior = scrollBehavior
             )
         },
@@ -141,7 +141,7 @@ fun HomeScreen(
                 ) {
                     val [startDateText, startDateTitle, diffText, diffTitle] = createRefs()
                     Text(
-                        text = state.startDateText ?: stringResource(R.string.not_applicable),
+                        text = state.startDateText ?: stringResource(R.string.common_label_not_applicable),
                         style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.constrainAs(startDateText) {
@@ -152,7 +152,7 @@ fun HomeScreen(
                         },
                     )
                     Text(
-                        text = stringResource(R.string.start_date),
+                        text = stringResource(R.string.home_start_date),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.constrainAs(startDateTitle) {
@@ -163,7 +163,7 @@ fun HomeScreen(
                         },
                     )
                     Text(
-                        text = state.dateDifferenceText ?: stringResource(R.string.not_applicable),
+                        text = state.dateDifferenceText ?: stringResource(R.string.common_label_not_applicable),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.constrainAs(diffText) {
                             top.linkTo(parent.top)
@@ -173,7 +173,7 @@ fun HomeScreen(
                         },
                     )
                     Text(
-                        text = stringResource(R.string.date_difference_to_today),
+                        text = stringResource(R.string.home_days_since_start),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.constrainAs(diffTitle) {
@@ -194,14 +194,14 @@ fun HomeScreen(
             ) {
                 StatCard(
                     value = state.diaryCount,
-                    title = stringResource(R.string.diary_count),
+                    title = stringResource(R.string.home_diary_count),
                     normalRadius = Radius.MiddleArray,
                     onClick = onSkipToStatistics,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
                     value = state.paragraphCount,
-                    title = stringResource(R.string.paragraph_count),
+                    title = stringResource(R.string.home_paragraph_count),
                     normalRadius = Radius.MiddleArray,
                     onClick = onSkipToStatistics,
                     modifier = Modifier.weight(1f),
@@ -216,21 +216,21 @@ fun HomeScreen(
             ) {
                 StatCard(
                     value = state.emotionTagCount,
-                    title = stringResource(R.string.emotion_tag),
+                    title = stringResource(R.string.emotion_tag_title),
                     normalRadius = arrayOf(Radius.Small, Radius.Small, Radius.Large, Radius.Small),
                     onClick = onOpenEmotionTagList,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
                     value = state.roleCount,
-                    title = stringResource(R.string.role),
+                    title = stringResource(R.string.role_title),
                     normalRadius = Radius.MiddleArray,
                     onClick = onOpenRoleList,
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
                     value = state.lifeNoteCount,
-                    title = stringResource(R.string.life_note),
+                    title = stringResource(R.string.life_note_title),
                     normalRadius = arrayOf(Radius.Small, Radius.Small, Radius.Small, Radius.Large),
                     onClick = onOpenLifeNoteList,
                     modifier = Modifier.weight(1f),
@@ -273,7 +273,7 @@ private fun StatCard(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = value ?: stringResource(R.string.infinity),
+                text = value ?: stringResource(R.string.common_symbol_infinity),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(

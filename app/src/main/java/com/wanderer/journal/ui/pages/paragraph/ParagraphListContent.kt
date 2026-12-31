@@ -460,7 +460,7 @@ fun ParagraphCard(
             onDismissRequest = { expanded = false }
         ) {
             ActionMenuItem(
-                label = R.string.modify_content,
+                label = R.string.paragraph_modify_content_title,
                 icon = Icons.Outlined.Edit,
                 shape = MenuDefaults.leadingItemShape,
             ) {
@@ -468,7 +468,7 @@ fun ParagraphCard(
                 onDoAction(ParagraphAction.Modify(model))
             }
             ActionMenuItem(
-                label = R.string.copy,
+                label = R.string.common_action_copy,
                 icon = ImageVector.vectorResource(R.drawable.outline_content_copy_24),
                 shape = MenuDefaults.middleItemShape,
             ) {
@@ -476,7 +476,7 @@ fun ParagraphCard(
                 onDoAction(ParagraphAction.Copy(model))
             }
             ActionMenuItem(
-                label = R.string.share,
+                label = R.string.share_action,
                 icon = Icons.Outlined.Share,
                 shape = MenuDefaults.middleItemShape,
             ) {
@@ -490,7 +490,7 @@ fun ParagraphCard(
             if (!isMutiChoice) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
                 ActionMenuItem(
-                    label = R.string.muti_choice,
+                    label = R.string.common_multi_choice,
                     icon = ImageVector.vectorResource(R.drawable.outline_checklist_24),
                     shape = MenuDefaults.standaloneItemShape,
                 ) {
@@ -691,7 +691,7 @@ fun ParagraphEmptyState(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = stringResource(R.string.no_paragraph),
+            text = stringResource(R.string.paragraph_empty),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.outline
         )

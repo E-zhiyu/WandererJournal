@@ -268,7 +268,7 @@ fun ParagraphInputBar(
                         Box {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.link_btn)
+                                contentDescription = stringResource(R.string.paragraph_attachment_button)
                             )
                             if (!attachment.isEmpty) {
                                 Box(
@@ -290,7 +290,7 @@ fun ParagraphInputBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = stringResource(
-                                if (isModifyMode) R.string.a11y_save_paragraph_changes else R.string.send_btn
+                                if (isModifyMode) R.string.a11y_save_paragraph_changes else R.string.paragraph_send_button
                             )
                         )
                     }
@@ -346,7 +346,7 @@ private fun ModifyModeHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.modify_content),
+                    text = stringResource(R.string.paragraph_modify_content_title),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
@@ -576,7 +576,7 @@ fun ParagraphAttachmentSheet(
         contentWindowInsets = { immersiveSheetContentWindowInsets() },
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
-        val cameraNotGrantedMessage = stringResource(R.string.camera_not_granted_message)
+        val cameraNotGrantedMessage = stringResource(R.string.permission_camera_not_granted_message)
         ParagraphAttachmentContent(
             attachment = attachment,
             emotionTags = emotionTags,
@@ -660,7 +660,7 @@ fun ParagraphAttachmentSheet(
             TextButton(onClick = {
                 attachment = attachment.copy(date = null)
                 showDatePicker = false
-            }) { Text(text = stringResource(R.string.clear)) }
+            }) { Text(text = stringResource(R.string.common_action_clear)) }
         }
     }
 
@@ -676,7 +676,7 @@ fun ParagraphAttachmentSheet(
             TextButton(onClick = {
                 attachment = attachment.copy(time = null)
                 showTimePicker = false
-            }) { Text(text = stringResource(R.string.clear)) }
+            }) { Text(text = stringResource(R.string.common_action_clear)) }
         }
     }
 }
@@ -831,13 +831,13 @@ private fun AttachmentMediaPage(
         ) {
             MediaSourceButton(
                 iconRes = R.drawable.outline_photo_camera_24,
-                labelRes = R.string.take_picture,
+                labelRes = R.string.media_take_picture,
                 onClick = onTakePicture,
                 modifier = Modifier.weight(1f)
             )
             MediaSourceButton(
                 iconRes = R.drawable.baseline_photo_24,
-                labelRes = R.string.select_from_album,
+                labelRes = R.string.media_select_from_album,
                 onClick = onPickFromAlbum,
                 modifier = Modifier.weight(1f)
             )
@@ -845,9 +845,9 @@ private fun AttachmentMediaPage(
 
         Text(
             text = if (uris.isEmpty()) {
-                stringResource(R.string.no_media_selected)
+                stringResource(R.string.paragraph_no_media_selected)
             } else {
-                stringResource(R.string.media_selected_count, uris.size)
+                stringResource(R.string.paragraph_media_selected_count, uris.size)
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline,
@@ -942,21 +942,21 @@ private fun AttachmentEmotionPage(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.select_emotion_tag),
+                text = stringResource(R.string.emotion_tag_select_title),
                 style = MaterialTheme.typography.bodyLarge
             )
             Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onAddEmotionTag) {
                 Icon(
                     painter = painterResource(R.drawable.outline_add_24),
-                    contentDescription = stringResource(R.string.add_emotion_tag)
+                    contentDescription = stringResource(R.string.emotion_tag_add_title)
                 )
             }
         }
 
         if (emotionTags.isEmpty()) {
             Text(
-                text = stringResource(R.string.no_emotion_tag_selected),
+                text = stringResource(R.string.paragraph_no_emotion_tag_selected),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -1023,7 +1023,7 @@ private fun AttachmentEmotionPage(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.emotion_degree),
+                        text = stringResource(R.string.filter_emotion_degree_title),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1320,7 +1320,7 @@ private fun AttachmentPrivacyPage(
             )
     ) {
         Text(
-            text = stringResource(R.string.privacy_type),
+            text = stringResource(R.string.paragraph_privacy_type_title),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = Interval.DefaultPadding, bottom = 8.dp)
         )
@@ -1365,9 +1365,9 @@ private fun AttachmentPrivacyPage(
  */
 @Composable
 private fun privacyTypeDescription(type: ParagraphPrivacyType): String = when (type) {
-    ParagraphPrivacyType.PUBLIC -> stringResource(R.string.privacy_desc_public)
-    ParagraphPrivacyType.HIDE_CONTENT -> stringResource(R.string.privacy_desc_hide_content)
-    ParagraphPrivacyType.HIDE_FROM_LIST -> stringResource(R.string.privacy_desc_hide_from_list)
+    ParagraphPrivacyType.PUBLIC -> stringResource(R.string.paragraph_privacy_desc_public)
+    ParagraphPrivacyType.HIDE_CONTENT -> stringResource(R.string.paragraph_privacy_desc_hide_content)
+    ParagraphPrivacyType.HIDE_FROM_LIST -> stringResource(R.string.paragraph_privacy_desc_hide_from_list)
 }
 
 /**
@@ -1390,16 +1390,16 @@ private fun AttachmentDateTimePage(
             )
     ) {
         Text(
-            text = stringResource(R.string.date_time),
+            text = stringResource(R.string.paragraph_date_time_title),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = Interval.DefaultPadding, bottom = 8.dp)
         )
 
         AttachmentValueRow(
             normalRadius = Radius.TopArray,
-            title = stringResource(R.string.date),
+            title = stringResource(R.string.common_label_date),
             value = attachment.date?.format(CustomDateTimeFormatter.LocalDate)
-                ?: stringResource(R.string.use_send_date),
+                ?: stringResource(R.string.diary_use_send_date),
             onClick = onPickDate
         )
 
@@ -1407,9 +1407,9 @@ private fun AttachmentDateTimePage(
 
         AttachmentValueRow(
             normalRadius = Radius.BottomArray,
-            title = stringResource(R.string.time),
+            title = stringResource(R.string.common_label_time),
             value = attachment.time?.format(CustomDateTimeFormatter.Time)
-                ?: stringResource(R.string.use_send_time),
+                ?: stringResource(R.string.diary_use_send_time),
             onClick = onPickTime
         )
     }
@@ -1598,14 +1598,14 @@ internal fun RoleSelectContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.select_role),
+                text = stringResource(R.string.role_select_title),
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onAddRole) {
                 Icon(
                     painter = painterResource(R.drawable.outline_add_24),
-                    contentDescription = stringResource(R.string.add_role)
+                    contentDescription = stringResource(R.string.role_add_title)
                 )
             }
         }
@@ -1626,7 +1626,7 @@ internal fun RoleSelectContent(
             if (commonRoles.isNotEmpty()) {
                 val commonScroll = remember { SheetHorizontalScroll() }
                 Text(
-                    text = stringResource(R.string.common_role),
+                    text = stringResource(R.string.role_common_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(start = Interval.DefaultPadding, top = 4.dp)
@@ -1677,7 +1677,7 @@ internal fun RoleSelectContent(
             } else {
                 Spacer(modifier = Modifier.height(50.dp))
                 Text(
-                    text = stringResource(R.string.no_role),
+                    text = stringResource(R.string.role_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier

@@ -58,7 +58,7 @@ fun ShareSettingsScreen(
         // 媒体
         item {
             SettingSwitchItem(
-                title = stringResource(R.string.media),
+                title = stringResource(R.string.media_title),
                 subtitle = stringResource(R.string.share_media_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_perm_media_24),
                 normalRadius = Radius.TopArray,
@@ -71,7 +71,7 @@ fun ShareSettingsScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
-                title = stringResource(R.string.emotion_tag),
+                title = stringResource(R.string.emotion_tag_title),
                 subtitle = stringResource(R.string.share_emotion_tag_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_mood_24),
                 normalRadius = Radius.MiddleArray,
@@ -84,7 +84,7 @@ fun ShareSettingsScreen(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
-                title = stringResource(R.string.paragraph_time),
+                title = stringResource(R.string.share_paragraph_time_title),
                 subtitle = stringResource(R.string.share_paragraph_time_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_nest_clock_farsight_analog_24),
                 normalRadius = Radius.MiddleArray,
@@ -107,7 +107,7 @@ fun ShareSettingsScreen(
         }
 
         item {
-            SettingCategoryTitle(stringResource(R.string.others))
+            SettingCategoryTitle(stringResource(R.string.common_label_others))
         }
 
         item {
@@ -134,7 +134,7 @@ fun ShareSettingsScreen(
         }
         AlertDialog(
             title = {
-                Text(stringResource(R.string.input_text))
+                Text(stringResource(R.string.common_input_text))
             },
             text = {
                 val focusRequester = remember { FocusRequester() }
@@ -164,14 +164,14 @@ fun ShareSettingsScreen(
                         vm.setBottomText(textFieldValue.text.trim())
                     }
                 ) {
-                    Text(stringResource(R.string.confirm))
+                    Text(stringResource(R.string.common_action_confirm))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { dialogVisible = false }
                 ) {
-                    Text(stringResource(R.string.cancel))
+                    Text(stringResource(R.string.common_action_cancel))
                 }
             }
         )

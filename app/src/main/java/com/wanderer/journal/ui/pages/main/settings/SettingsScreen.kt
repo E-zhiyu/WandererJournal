@@ -117,8 +117,8 @@ fun SettingsScreen(
         MessageDialog(
             onDismiss = { showChangelog = false },
             onConfirm = null,
-            cancelTitle = stringResource(R.string.close),
-            title = stringResource(R.string.changelog),
+            cancelTitle = stringResource(R.string.common_action_close),
+            title = stringResource(R.string.about_changelog),
             message = CHANGELOG.replace("# ", "#### "),
             markdown = true,
         )
@@ -130,7 +130,7 @@ fun SettingsScreen(
             is UpdateCheckResult.DetectedNew -> {
                 MessageDialog(
                     onDismiss = { updateCheckResult = null },
-                    confirmTitle = stringResource(R.string.update),
+                    confirmTitle = stringResource(R.string.update_action),
                     onConfirm = {
                         downloadLatestFile(
                             context = context,
@@ -138,11 +138,11 @@ fun SettingsScreen(
                             callback = { result -> downloadResult = result }
                         )
                     },
-                    cancelTitle = stringResource(R.string.skip_this_version),
+                    cancelTitle = stringResource(R.string.update_skip_version),
                     onCancel = {
                         updateVm.setSkipVersionCode(it.info.versionCode)
                     },
-                    title = stringResource(R.string.find_new_version),
+                    title = stringResource(R.string.update_new_version_title),
                     message = it.changelog.replace("# ", "#### "),
                     markdown = true,
                 )
@@ -161,13 +161,13 @@ fun SettingsScreen(
             is DownloadResult.Success -> {
                 MessageDialog(
                     onDismiss = { downloadResult = null },
-                    confirmTitle = stringResource(R.string.install_now),
+                    confirmTitle = stringResource(R.string.update_install_now),
                     onConfirm = {
                         installLatestApk(context, it.contentUri)
                         updateVm.setApkUri(it.fileUri.toString())
                     },
-                    title = stringResource(R.string.install_new_version),
-                    message = stringResource(R.string.new_version_downloaded_message),
+                    title = stringResource(R.string.update_install_new_version),
+                    message = stringResource(R.string.update_downloaded_message),
                 )
             }
 
@@ -209,7 +209,7 @@ private fun SettingsContent(
     val extraBottom = LocalBottomBarExtraPadding.current
 
     LazyLargeTopAppBarScaffold(
-        title = stringResource(R.string.settings),
+        title = stringResource(R.string.common_nav_settings),
         useDefaultTopPadding = false,
         snackHostState = {
             SnackbarHost(
@@ -220,13 +220,13 @@ private fun SettingsContent(
         bottomContentPadding = extraBottom + Interval.ListEdgeContentPadding
     ) {
         // ==================== 1. App 设置 ====================
-        item { SettingCategoryTitle(stringResource(id = R.string.app_settings)) }
+        item { SettingCategoryTitle(stringResource(id = R.string.settings_app_title)) }
 
         // 主题模式
         item {
             SettingSpinnerItem(
-                title = stringResource(id = R.string.theme_mode),
-                subtitle = stringResource(R.string.theme_mode_subtitle),
+                title = stringResource(id = R.string.settings_theme_mode_title),
+                subtitle = stringResource(R.string.settings_theme_mode_subtitle),
                 icon = themeModeIcon(selectedTheme.isDark(isSystemInDarkTheme())),
                 normalRadius = Radius.TopArray,
                 options = ThemeMode.entries,
@@ -250,8 +250,8 @@ private fun SettingsContent(
             item {
                 Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
                 SettingSwitchItem(
-                    title = stringResource(id = R.string.dynamic_color),
-                    subtitle = stringResource(R.string.dynamic_color_subtitle),
+                    title = stringResource(id = R.string.settings_dynamic_color_title),
+                    subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
                     icon = ImageVector.vectorResource(R.drawable.outline_colorize_24),
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.dynamicColor,
@@ -262,8 +262,8 @@ private fun SettingsContent(
             item {
                 Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
                 SettingSwitchItem(
-                    title = stringResource(R.string.adaptive_icon),
-                    subtitle = stringResource(R.string.adaptive_icon_subtitle),
+                    title = stringResource(R.string.settings_adaptive_icon_title),
+                    subtitle = stringResource(R.string.settings_adaptive_icon_subtitle),
                     icon = ImageVector.vectorResource(R.drawable.outline_app_icon_24),
                     normalRadius = Radius.MiddleArray,
                     checked = appSettings.adaptiveIcon,
@@ -276,8 +276,8 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
-                title = stringResource(id = R.string.select_first_screen),
-                subtitle = stringResource(R.string.select_first_screen_subtitle),
+                title = stringResource(id = R.string.settings_select_first_screen_title),
+                subtitle = stringResource(R.string.settings_select_first_screen_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = ImageVector.vectorResource(R.drawable.outline_mobile_24),
                 options = FirstScreen.entries,
@@ -297,8 +297,8 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
-                title = stringResource(id = R.string.auto_update_check),
-                subtitle = stringResource(R.string.auto_update_check_subtitle),
+                title = stringResource(id = R.string.update_auto_check_title),
+                subtitle = stringResource(R.string.update_auto_check_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_deployed_code_update_24),
                 checked = updateSettings.autoUpdateCheck,
                 normalRadius = Radius.BottomArray,
@@ -309,12 +309,12 @@ private fun SettingsContent(
         }
 
         // ==================== 2. 通用设置 ====================
-        item { SettingCategoryTitle(stringResource(id = R.string.common_settings)) }
+        item { SettingCategoryTitle(stringResource(id = R.string.settings_common_title)) }
 
         item {
             SettingClickableItem(
-                title = stringResource(id = R.string.permissions_settings),
-                subtitle = stringResource(R.string.permissions_settings_subtitle),
+                title = stringResource(id = R.string.permission_settings_title),
+                subtitle = stringResource(R.string.permission_settings_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_admin_panel_settings_24),
                 normalRadius = Radius.TopArray,
                 onClick = onSkipToPermission
@@ -323,8 +323,8 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(id = R.string.data_manage),
-                subtitle = stringResource(R.string.data_manage_subtitle),
+                title = stringResource(id = R.string.backup_data_manage_title),
+                subtitle = stringResource(R.string.backup_data_manage_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = ImageVector.vectorResource(R.drawable.outline_database_24),
                 onClick = onSkipToDataManage
@@ -333,7 +333,7 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(id = R.string.diary_alarm),
+                title = stringResource(id = R.string.diary_alarm_title),
                 subtitle = stringResource(R.string.diary_alarm_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = ImageVector.vectorResource(R.drawable.outline_alarm_24),
@@ -356,8 +356,8 @@ private fun SettingsContent(
 
         item {
             SettingSwitchItem(
-                title = stringResource(id = R.string.hdr_display_effect),
-                subtitle = stringResource(R.string.hdr_display_effect_subtitle),
+                title = stringResource(id = R.string.media_hdr_display_effect),
+                subtitle = stringResource(R.string.media_hdr_display_effect_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_hdr_on_24),
                 checked = appSettings.showHdr,
                 normalRadius = Radius.TopArray,
@@ -378,13 +378,13 @@ private fun SettingsContent(
         }
 
         // ==================== 4. 隐私设置 ====================
-        item { SettingCategoryTitle(stringResource(id = R.string.privacy_settings)) }
+        item { SettingCategoryTitle(stringResource(id = R.string.settings_privacy_title)) }
 
         // 身份验证开关（带生物识别逻辑）
         item {
             SettingSwitchItem(
-                title = stringResource(id = R.string.authentication),
-                subtitle = stringResource(R.string.authentication_subtitle),
+                title = stringResource(id = R.string.settings_authentication_title),
+                subtitle = stringResource(R.string.settings_authentication_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_security_24),
                 checked = securitySettings.authSwitch,
                 normalRadius = Radius.TopArray,
@@ -431,8 +431,8 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
-                title = stringResource(id = R.string.authentication_opportunity),
-                subtitle = stringResource(R.string.authentication_opportunity_subtitle),
+                title = stringResource(id = R.string.settings_authentication_opportunity_title),
+                subtitle = stringResource(R.string.settings_authentication_opportunity_subtitle),
                 normalRadius = Radius.MiddleArray,
                 icon = ImageVector.vectorResource(R.drawable.outline_safety_check_24),
                 options = AuthOpportunity.entries,
@@ -454,8 +454,8 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSwitchItem(
-                title = stringResource(id = R.string.hide_recent_task),
-                subtitle = stringResource(R.string.hide_recent_task_subtitle),
+                title = stringResource(id = R.string.settings_hide_recent_task_title),
+                subtitle = stringResource(R.string.settings_hide_recent_task_subtitle),
                 icon = ImageVector.vectorResource(R.drawable.outline_visibility_off_24),
                 checked = securitySettings.excludeRecentTask,
                 normalRadius = Radius.BottomArray,
@@ -467,12 +467,12 @@ private fun SettingsContent(
         }
 
         // ==================== 5. 关于软件 ====================
-        item { SettingCategoryTitle(stringResource(id = R.string.about_software)) }
+        item { SettingCategoryTitle(stringResource(id = R.string.about_title)) }
 
         // 关于软件界面跳转
         item {
             SettingClickableItem(
-                title = stringResource(id = R.string.about_software),
+                title = stringResource(id = R.string.about_title),
                 icon = Icons.Outlined.Info,
                 normalRadius = Radius.TopArray,
                 onClick = onSkipToAbout
@@ -483,7 +483,7 @@ private fun SettingsContent(
         item {
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(id = R.string.changelog),
+                title = stringResource(id = R.string.about_changelog),
                 normalRadius = Radius.MiddleArray,
                 icon = ImageVector.vectorResource(R.drawable.outline_lab_profile_24),
                 onClick = showChangelog
@@ -493,10 +493,10 @@ private fun SettingsContent(
         // 手动检测更新
         item {
             val currentVersionCode = AboutHelper.getVersionCode(context)
-            val newVersionStr = stringResource(R.string.new_version)
+            val newVersionStr = stringResource(R.string.update_new_version_label)
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
-                title = stringResource(id = R.string.update_check),
+                title = stringResource(id = R.string.update_check_title),
                 subtitle = if (currentVersionCode >= updateSettings.detectedVersionCode) {
                     null
                 } else {

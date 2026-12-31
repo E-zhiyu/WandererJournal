@@ -5,11 +5,11 @@ import com.wanderer.journal.R
 
 /** 数据库保存的是枚举序号，顺序固定为由远到近。 */
 enum class RoleRelationship(@StringRes val titleRes: Int) {
-    POOR(R.string.role_relationship_poor),
-    NOT_GET_ALONG(R.string.role_relationship_not_get_along),
-    NORMAL(R.string.role_relationship_normal),
-    NOT_BAD(R.string.role_relationship_not_bad),
-    CLOSE(R.string.role_relationship_close);
+    POOR(R.string.stats_role_relationship_poor),
+    NOT_GET_ALONG(R.string.stats_role_relationship_not_get_along),
+    NORMAL(R.string.stats_role_relationship_normal),
+    NOT_BAD(R.string.stats_role_relationship_not_bad),
+    CLOSE(R.string.stats_role_relationship_close);
 
     companion object {
         fun fromOrdinal(value: Int): RoleRelationship = entries.getOrElse(value) { NORMAL }

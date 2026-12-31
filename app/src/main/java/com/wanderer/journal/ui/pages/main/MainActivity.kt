@@ -228,7 +228,7 @@ private fun MainScreen(
             is UpdateCheckResult.DetectedNew -> {
                 MessageDialog(
                     onDismiss = { updateCheckResult = null },
-                    confirmTitle = stringResource(R.string.update),
+                    confirmTitle = stringResource(R.string.update_action),
                     onConfirm = {
                         downloadLatestFile(
                             context = context,
@@ -236,11 +236,11 @@ private fun MainScreen(
                             callback = { result -> downloadResult = result }
                         )
                     },
-                    cancelTitle = stringResource(R.string.skip_this_version),
+                    cancelTitle = stringResource(R.string.update_skip_version),
                     onCancel = {
                         updateViewModel.setSkipVersionCode(it.info.versionCode)
                     },
-                    title = stringResource(R.string.find_new_version),
+                    title = stringResource(R.string.update_new_version_title),
                     message = it.changelog.replace("# ", "#### "),
                     markdown = true,
                 )
@@ -258,13 +258,13 @@ private fun MainScreen(
             is DownloadResult.Success -> {
                 MessageDialog(
                     onDismiss = { downloadResult = null },
-                    confirmTitle = stringResource(R.string.install_now),
+                    confirmTitle = stringResource(R.string.update_install_now),
                     onConfirm = {
                         installLatestApk(context, it.contentUri)
                         updateViewModel.setApkUri(it.fileUri.toString())
                     },
-                    title = stringResource(R.string.install_new_version),
-                    message = stringResource(R.string.new_version_downloaded_message),
+                    title = stringResource(R.string.update_install_new_version),
+                    message = stringResource(R.string.update_downloaded_message),
                 )
             }
 
