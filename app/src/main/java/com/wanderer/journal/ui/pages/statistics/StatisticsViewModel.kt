@@ -37,12 +37,14 @@ import java.time.temporal.ChronoUnit
 /**
  * 常用角色的使用次数。
  *
- * @param name 角色展示名称
+ * @param name 角色名称
+ * @param displayName 用户设置的显示名称
  * @param useCount 使用次数
  */
 data class RoleUsage(
     val name: String,
     val useCount: Int,
+    val displayName: String = "",
 )
 
 /**
@@ -388,7 +390,7 @@ class StatisticsViewModel(context: Context) : ViewModel() {
             .filter { it.useCount > 0 }
             .sortedByDescending { it.useCount }
             .take(5)
-            .map { role -> RoleUsage(name = role.generateDisplayName(), useCount = role.useCount) }
+            .map { role -> RoleUsage(role.name, role.useCount, role.displayName) }
 
         // 各角色关系下的角色数量（保持角色列表中的关系顺序）
         val relationshipCounts = roles

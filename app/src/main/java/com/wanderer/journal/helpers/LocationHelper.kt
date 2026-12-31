@@ -3,6 +3,7 @@ package com.wanderer.journal.helpers
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -11,7 +12,6 @@ import androidx.annotation.StringRes
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
-import java.util.Locale
 
 /**
  * 地理位置辅助类。
@@ -206,7 +206,7 @@ object LocationHelper {
     /**
      * 将经纬度和海拔转换为表示坐标的字符串。
      *
-     * @param context 上下文
+     * @param resources 当前界面的字符串资源
      * @param latitude 纬度
      * @param longitude 经度
      * @param altitude 海拔
@@ -214,45 +214,24 @@ object LocationHelper {
      * @return 表示坐标的字符串
      */
     fun locationToString(
-        context: Context,
+        resources: Resources,
         latitude: Double?,
         longitude: Double?,
         altitude: Double?,
         isFineLocation: Boolean
     ): String {
-        val builder = StringBuilder()
-
-        // 纬度
-        if (latitude != null) {
-            builder.append(convertToDMS(latitude, true))
+        val lat = latitude?.let { resources.convertToDMS(it, true) }
+        val lon = longitude?.let { resources.convertToDMS(it, false) }
+        val coordinates = if (lat != null && lon != null) {
+            resources.getString(R.string.location_coordinates_format, lat, lon)
+        } else {
+            lat ?: lon.orEmpty()
         }
-
-        // 经度
-        if (longitude != null) {
-            if (latitude != null) {
-                builder.append(" ")
-            }
-
-            builder.append(convertToDMS(longitude, false))
-        }
-
-        // 是否为精确位置
-        if (!isFineLocation) {
-            builder.append(context.getString(R.string.location_coarse_suffix))
-        }
-
-        // 海拔
-        if (altitude != null) {
-            builder.append("\n")
-
-            val altitudeStr = context.getString(
-                R.string.location_altitude_format,
-                altitude
-            )
-            builder.append(altitudeStr)
-        }
-
-        return builder.toString()
+        val position = if (isFineLocation) coordinates
+        else resources.getString(R.string.location_coarse_format, coordinates)
+        if (altitude == null) return position
+        val height = resources.getString(R.string.location_altitude_format, altitude)
+        return if (position.isEmpty()) height else "$position\n$height"
     }
 
     /**
@@ -261,7 +240,7 @@ object LocationHelper {
      * @param coordinate 经度或者纬度
      * @param isLatitude 是否为纬度
      */
-    private fun convertToDMS(coordinate: Double, isLatitude: Boolean): String {
+    private fun Resources.convertToDMS(coordinate: Double, isLatitude: Boolean): String {
         // 北纬 N，南纬 S；东经 E，西经 W
         val hemisphere = if (isLatitude) {
             if (coordinate >= 0) 'N' else 'S'
@@ -281,10 +260,6 @@ object LocationHelper {
         // 秒
         val seconds = (minutesNotTruncated - minutes) * 60
 
-        return String.format(
-            Locale.getDefault(),
-            "%d°%d′%.2f″%c",
-            degrees, minutes, seconds, hemisphere
-        )
+        return getString(R.string.location_coordinate_format, degrees, minutes, seconds, hemisphere)
     }
 }

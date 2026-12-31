@@ -1,6 +1,8 @@
 package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
+import android.content.res.Resources
+import android.icu.text.ListFormatter
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -97,7 +99,7 @@ class RestoreWorker(
                 notifications.complete(context.getString(R.string.restore_all_success))
                 Result.success()
             } else {
-                notifications.complete(buildResultMessage(context, resultFlagList, choices))
+                notifications.complete(buildRestoreResultMessage(context.resources, resultFlagList, choices))
                 Result.failure()
             }
         } catch (e: CancellationException) {
@@ -108,39 +110,37 @@ class RestoreWorker(
             Result.failure()
         }
     }
+}
 
-    /**
-     * 根据数据导入情况生成通知内容。
-     *
-     * @param resultList 数据导入标识符列表
-     * @param choices 用户导入数据的选择情况
-     * @return 数据导入反馈通知的内容
-     */
-    private fun buildResultMessage(
-        context: Context,
-        resultList: List<ImportResult>,
-        choices: BooleanArray?,
-    ): String {
-        val strBuilder = StringBuilder(context.getString(R.string.restore_result_error_prefix))
-
-        // 根据结果生成反馈信息
-        for (dataType in BackupDataType.entries) {
-            val result = resultList[dataType.ordinal]
-            if (result is ImportResult.Success ||
-                (choices != null && choices.getOrNull(dataType.ordinal) == false)
-            ) {
-                continue
-            }
-
-            strBuilder.append(
-                context.getString(
-                    R.string.restore_result_item,
-                    context.getString(dataType.titleRes),
-                    context.getString(result.titleRes)
-                )
-            )
+/**
+ * 根据数据导入情况生成通知内容。
+ *
+ * @param resultList 数据导入标识符列表
+ * @param choices 用户导入数据的选择情况
+ * @return 数据导入反馈通知的内容
+ */
+internal fun buildRestoreResultMessage(
+    resources: Resources,
+    resultList: List<ImportResult>,
+    choices: BooleanArray?,
+): String {
+    val issues = BackupDataType.entries.mapNotNull { dataType ->
+        val result = resultList[dataType.ordinal]
+        if (result is ImportResult.Success ||
+            (choices != null && choices.getOrNull(dataType.ordinal) != true)
+        ) {
+            return@mapNotNull null
         }
-
-        return strBuilder.append(context.getString(R.string.restore_result_suffix)).toString()
+        resources.getString(
+            R.string.restore_result_item,
+            resources.getString(dataType.titleRes),
+            resources.getString(result.titleRes)
+        )
     }
+    if (issues.isEmpty()) return resources.getString(R.string.restore_failed)
+    val locale = resources.configuration.locales[0]
+    return resources.getString(
+        R.string.restore_result_message,
+        ListFormatter.getInstance(locale).format(issues)
+    )
 }

@@ -54,7 +54,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.data.save.store.AppSettingSerializer
 import com.wanderer.journal.data.save.store.viewmodels.AppSettingsViewModel
@@ -71,6 +70,7 @@ import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle
 import com.wanderer.journal.ui.navigation.LocalSharedElementTransition
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -316,8 +316,8 @@ fun FullScreenMediaScreen(
                         }
                     },
                     title = {
-                        val dateStr = mediaDateTime?.format(CustomDateTimeFormatter.LocalDate)
-                        val timeStr = mediaDateTime?.format(CustomDateTimeFormatter.Time)
+                        val dateStr = mediaDateTime?.format(LocalDateTimeFormats.current.date)
+                        val timeStr = mediaDateTime?.format(LocalDateTimeFormats.current.time)
 
                         Column {
                             Text(dateStr ?: "")

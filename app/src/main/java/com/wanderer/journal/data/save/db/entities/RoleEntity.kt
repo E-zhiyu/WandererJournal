@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.util.Locale
 
 /**
  * 角色实体类。
@@ -54,20 +53,4 @@ data class RoleEntity(
     @Serializable(with = LocalDateTimeMillisSerializer::class)
     @ColumnInfo(defaultValue = "0")
     val latestUseTime: LocalDateTime = LocalDateTime.ofInstant(Instant.EPOCH, ZoneOffset.UTC),
-) {
-    /**
-     * 生成用于界面展示的角色名称。
-     *
-     * 未设置显示名称时直接返回名称，否则返回“显示名称 (名称)”的形式。
-     *
-     * @return 用于界面展示的角色名称
-     */
-    fun generateDisplayName(): String {
-        val display = displayName
-        return if (display.isEmpty()) {
-            name
-        } else {
-            String.format(Locale.getDefault(), "%s (%s)", display, name)
-        }
-    }
-}
+)

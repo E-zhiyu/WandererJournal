@@ -1,6 +1,6 @@
 package com.wanderer.journal.data.save.store.viewmodels
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.core.DataStore
@@ -11,10 +11,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.DiaryShare
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
+import com.wanderer.journal.auxiliary.classes.DisplayDateTimeFormats
 import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.store.diaryShareStore
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.text.emotionTagLabel
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,15 +90,19 @@ fun dsDiaryShareViewModel(): DiaryShareViewModel {
  * 每个元素都是一个只包含一项的 JSON 数组，按「日期分隔符 → 段落」的顺序排列，
  * 日期发生变化时会在对应段落前插入新的日期分隔符；最后一项为底部文本。
  * 元素格式为：
- * - 日期分隔符：`[{"type":"date","content":"yyyy-MM-dd EEEE"}]`
- * - 段落：`[{"type":"paragraph","content":"……","imageUris":["……"],"emotionTags":["……"],"location":"……","time":"HH:mm"}]`，
+ * - 日期分隔符：`[{"type":"date","content":"本地化日期及星期"}]`
+ * - 段落：`[{"type":"paragraph","content":"……","imageUris":["……"],"emotionTags":["……"],"location":"……","time":"本地化时间"}]`，
  *   其中 `imageUris`、`emotionTags`、`location`、`time` 按 [shareSettings] 的开关与数据是否存在决定是否输出
  * - 底部文本：`[{"type":"bottomText","data":"……"}]`，没有底部文本时为 `[]`
  *
  * @param shareSettings 日记分享设置项
  * @return 转换得到的分段 JSON 字符串列表
  */
-fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context): List<String> {
+fun List<ParagraphUnionModel>.toJson(
+    shareSettings: DiaryShare,
+    resources: Resources,
+    formats: DisplayDateTimeFormats,
+): List<String> {
     val jsonList = mutableListOf<String>()
     var previousDate: LocalDate? = null
 
@@ -107,7 +112,7 @@ fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context
             previousDate = model.date
             val dateJson = JSONObject()
                 .put("type", "date")
-                .put("content", model.date.format(CustomDateTimeFormatter.DateWithWeek))
+                .put("content", model.date.format(formats.dateWithWeek))
             jsonList.add(JSONArray().put(dateJson).toString())
         }
 
@@ -132,7 +137,9 @@ fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context
         if (model.emotionModelList.isNotEmpty() && shareSettings.emotion) {
             paragraphJson.put(
                 "emotionTags",
-                JSONArray(model.emotionModelList.map { it.generateDisplayText() })
+                JSONArray(model.emotionModelList.map {
+                    resources.emotionTagLabel(it.emotionTag.name, it.ref.degree)
+                })
             )
         }
 
@@ -142,7 +149,7 @@ fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context
             paragraphJson.put(
                 "location",
                 LocationHelper.locationToString(
-                    context,
+                    resources,
                     location.latitude,
                     location.longitude,
                     location.altitude,
@@ -155,7 +162,7 @@ fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context
         if (shareSettings.time) {
             paragraphJson.put(
                 "time",
-                model.dateTime.format(CustomDateTimeFormatter.Time)
+                model.dateTime.format(formats.time)
             )
         }
 

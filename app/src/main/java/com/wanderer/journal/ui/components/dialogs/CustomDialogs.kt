@@ -51,6 +51,7 @@ import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.helpers.requestLocationPermission
 import com.wanderer.journal.helpers.requestPermission
+import java.text.NumberFormat
 import kotlinx.coroutines.launch
 
 /**
@@ -125,13 +126,16 @@ fun ExceptionDialog(
     val scope = rememberCoroutineScope()
 
     val title = stringResource(R.string.error_dialog_title)
+    val clipboardLabel = stringResource(
+        R.string.common_clipboard_label, stringResource(R.string.common_app_name), title
+    )
 
     DialogScaffold(
         confirmTitle = stringResource(R.string.common_action_copy_content),
         onConfirm = if (message.isEmpty()) null else {
             {
                 scope.launch {
-                    val clipData = ClipData.newPlainText("[Wanderer]$title", message)
+                    val clipData = ClipData.newPlainText(clipboardLabel, message)
                     val clipEntry = ClipEntry(clipData)
                     clipboard.setClipEntry(clipEntry)
                     Toast.makeText(context, context.getString(R.string.error_info_copied), Toast.LENGTH_SHORT).show()
@@ -390,12 +394,12 @@ fun ProgressDialog(
 ) {
     val locale = LocalLocale.current.platformLocale
 
-    val progress = (current * 1f / total).coerceIn(0f..1f)
+    val isIndeterminate = total <= 0
+    val progress = if (isIndeterminate) 0f else (current.toFloat() / total).coerceIn(0f..1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
     )
-    val isIndeterminate = total <= 0
 
     val modifier = Modifier.fillMaxWidth()
 
@@ -430,14 +434,16 @@ fun ProgressDialog(
 
             // 进度指示文本
             if (!isIndeterminate) {
-                val percentage = String.format(
-                    locale = locale,
-                    format = "%.2f",
-                    progress * 100
-                )
-                val progressStr = "${current}/${total} ($percentage%)"
+                val percentFormat = remember(locale) {
+                    NumberFormat.getPercentInstance(locale).apply {
+                        minimumFractionDigits = 2
+                        maximumFractionDigits = 2
+                    }
+                }
                 Text(
-                    text = progressStr,
+                    text = stringResource(
+                        R.string.common_progress_format, current, total, percentFormat.format(progress)
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.outline
                 )

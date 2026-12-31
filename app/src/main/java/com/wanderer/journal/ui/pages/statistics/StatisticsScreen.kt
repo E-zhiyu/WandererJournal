@@ -82,7 +82,6 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.m3.Markdown
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
@@ -91,10 +90,12 @@ import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
+import com.wanderer.journal.helpers.text.roleDisplayName
 import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.back.LocalScreenEntering
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -736,7 +737,7 @@ private fun MemoryPixelPopupCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = model.diaryDate.format(CustomDateTimeFormatter.LocalDate),
+                text = model.diaryDate.format(LocalDateTimeFormats.current.date),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
             )
@@ -863,7 +864,7 @@ private fun RoleStatisticsCard(
                     statistics.commonRoles.forEach { role ->
                         AssistChip(
                             onClick = {},
-                            label = { Text(role.name) }
+                            label = { Text(roleDisplayName(role.name, role.displayName)) }
                         )
                     }
                 }
@@ -1278,7 +1279,7 @@ private fun StatisticsScreenPreview() {
         pixelAverageLength = 45,
         roleStatistics = RoleStatistics(
             commonRoles = listOf(
-                RoleUsage("小林 (朋友)", 8),
+                RoleUsage("朋友", 8, "小林"),
                 RoleUsage("阿哲", 5),
             ),
             relationshipCounts = listOf(

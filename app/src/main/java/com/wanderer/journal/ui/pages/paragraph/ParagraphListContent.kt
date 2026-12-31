@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -68,20 +69,18 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.entities.composite.EmotionTagRefUnionModel
 import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.text.emotionTagLabel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
-import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.components.screen.TopBarListScope
@@ -94,6 +93,7 @@ import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphListEntry
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMediaGeometry
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.rememberParagraphMediaGeometry
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.sharedElementFrom
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -223,7 +223,7 @@ fun ParagraphDateSeparator(
     hazeState: HazeState,
 ) {
     StickyHeaderPill(
-        text = date.format(CustomDateTimeFormatter.DateWithWeek),
+        text = date.format(LocalDateTimeFormats.current.dateWithWeek),
         hazeState = hazeState,
     )
 }
@@ -264,7 +264,6 @@ fun ParagraphCard(
     onOpenRole: (Long) -> Unit,
     onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
-    val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
     val searchHighlightColor = colorScheme.error
@@ -418,7 +417,7 @@ fun ParagraphCard(
                     // 位置文本
                     model.location?.let {
                         val locationStr = LocationHelper.locationToString(
-                            context,
+                            LocalResources.current,
                             it.latitude,
                             it.longitude,
                             it.altitude,
@@ -443,7 +442,7 @@ fun ParagraphCard(
                         Spacer(modifier = Modifier.width(10.dp))
                         model.paragraph.createTime?.let {
                             Text(
-                                text = it.format(CustomDateTimeFormatter.Time),
+                                text = it.format(LocalDateTimeFormats.current.time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.outline
                             )
@@ -641,7 +640,9 @@ fun ParagraphEmotionChips(emotions: List<EmotionTagRefUnionModel>) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = "${emotion.emotionTag.name} ${emotion.ref.degree.toRoman()}",
+                    text = LocalResources.current.emotionTagLabel(
+                        emotion.emotionTag.name, emotion.ref.degree
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )

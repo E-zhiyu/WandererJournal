@@ -10,13 +10,16 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -71,6 +74,19 @@ fun DatePickerDialogWithFilter(
     }
 }
 
+/** Material 只在创建状态时读取时制，系统时制改变后需要重新创建。 */
+@Composable
+internal fun rememberLocalizedTimePickerState(initialTime: LocalTime): TimePickerState {
+    val is24Hour = LocalDateTimeFormats.current.is24Hour
+    return key(is24Hour) {
+        rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute,
+            is24Hour = is24Hour
+        )
+    }
+}
+
 /**
  * 时间选择对话框。
  *
@@ -86,11 +102,7 @@ fun TimePickerDialog(
     onConfirm: (LocalTime) -> Unit,
     extraButtons: @Composable () -> Unit = {},
 ) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = true
-    )
+    val timePickerState = rememberLocalizedTimePickerState(initialTime)
 
     AlertDialog(
         onDismissRequest = onDismiss,

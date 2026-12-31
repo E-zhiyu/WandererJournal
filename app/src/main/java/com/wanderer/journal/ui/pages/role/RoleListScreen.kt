@@ -38,6 +38,7 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.data.save.db.entities.composite.RoleWithAliaUnionModel
+import com.wanderer.journal.helpers.text.roleDisplayName
 import com.wanderer.journal.ui.components.DeletableListCard
 import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.PressableFab
@@ -174,7 +175,7 @@ fun RoleListScreen(
     pendingDelete?.let { role ->
         MessageDialog(
             title = stringResource(R.string.role_delete_title),
-            message = stringResource(R.string.role_delete_message, role.generateDisplayName()),
+            message = stringResource(R.string.role_delete_message, roleDisplayName(role.name, role.displayName)),
             confirmTitle = stringResource(R.string.common_action_delete),
             onDismiss = { pendingDelete = null },
             onConfirm = { vm.delete(role) },
@@ -212,7 +213,7 @@ private fun RoleCard(
             )
         ) {
             Text(
-                text = model.role.generateDisplayName(),
+                text = roleDisplayName(model.role.name, model.role.displayName),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

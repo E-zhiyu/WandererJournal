@@ -1,5 +1,6 @@
 package com.wanderer.journal.helpers.text
 
+import android.content.res.Resources
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -350,6 +351,16 @@ private class KeywordHighlighter(keywords: List<String>) {
     }
 }
 
+
+/** 角色名只在展示时组合，数据库和正文中的角色引用保留原值。 */
+@Composable
+internal fun roleDisplayName(name: String, displayName: String): String =
+    if (displayName.isEmpty()) name
+    else stringResource(R.string.role_display_name_format, displayName, name)
+
+/** 段落列表、编辑页和分享图片使用同一份情绪标签格式。 */
+internal fun Resources.emotionTagLabel(name: String, degree: Int): String =
+    getString(R.string.emotion_tag_name_with_degree, name, degree.toRoman())
 
 private val fileSizeFormats = intArrayOf(
     R.string.media_file_size_short_kb,

@@ -3,7 +3,6 @@ package com.wanderer.journal.auxiliary.classes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 // 圆角相关静态值
 object Radius {
@@ -47,20 +46,10 @@ object Size {
     val bodySmallIcon = 16.dp   // 对应 bodySmall 字号的图标大小
 }
 
-// 时间 Formatter
+// 文件名和 EXIF 的固定格式，不用于界面显示。
 object CustomDateTimeFormatter {
     val Backup: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd(HHmmss)")
-    val Time: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-
-    @JvmField
-    val LocalDate: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-    val DateWithWeek: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd EEEE")
-
-    @JvmField
-    val DateTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     val DateTimeSecond: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
-    val DateTimeMediaDetail: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE\tHH:mm")
 }
 
 // 更新日志

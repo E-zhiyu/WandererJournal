@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
-import com.wanderer.journal.helpers.text.toRoman
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -61,18 +60,6 @@ val DefaultEmotionDegreeRange: IntRange = MIN_EMOTION_DEGREE..MAX_EMOTION_DEGREE
  */
 fun IntRange.normalizedDegreeRange(): IntRange =
     if (first <= last) this else last..first
-
-/**
- * 情绪等级范围的可读文本。
- *
- * 上下限相同时表示「只保留某一个等级」，直接用单个等级表示（如「V」）；
- * 上下限不同时才写成区间（如「II ~ V」）。
- *
- * @return 等级范围的文本
- */
-fun IntRange.toRomanRangeText(): String =
-    if (first == last) first.toRoman()
-    else "${first.toRoman()} ~ ${last.toRoman()}"
 
 /**
  * 段落列表中的一个分组：同一篇日记下的全部段落。

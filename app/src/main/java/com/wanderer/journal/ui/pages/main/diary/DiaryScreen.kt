@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.db.TypeConverter
@@ -66,6 +65,7 @@ import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -104,7 +104,7 @@ private data class DatePickerRequest(
 
 // 日记删除请求
 private data class DiaryDeleteRequest(
-    val message: String,
+    val date: LocalDate,
     val onConfirm: () -> Unit
 )
 
@@ -234,12 +234,8 @@ fun DiaryScreen(
                     )
                 },
                 onDelete = {
-                    val message = resource.getString(
-                        R.string.diary_delete_message,
-                        CustomDateTimeFormatter.LocalDate.format(item.diary.diaryDate)
-                    )
                     diaryDeleteRequest = DiaryDeleteRequest(
-                        message = message,
+                        date = item.diary.diaryDate,
                         onConfirm = {
                             vm.deleteDiary(item.diary)
                         }
@@ -263,7 +259,10 @@ fun DiaryScreen(
             onDismiss = { diaryDeleteRequest = null },
             onConfirm = it.onConfirm,
             title = stringResource(R.string.diary_delete_title),
-            message = it.message,
+            message = stringResource(
+                R.string.diary_delete_message,
+                it.date.format(LocalDateTimeFormats.current.date)
+            ),
         )
     }
 
@@ -272,8 +271,8 @@ fun DiaryScreen(
             title = stringResource(R.string.diary_date_conflict),
             message = stringResource(
                 R.string.diary_merge_message,
-                CustomDateTimeFormatter.LocalDate.format(conflict.source.diaryDate),
-                CustomDateTimeFormatter.LocalDate.format(conflict.target.diaryDate),
+                conflict.source.diaryDate.format(LocalDateTimeFormats.current.date),
+                conflict.target.diaryDate.format(LocalDateTimeFormats.current.date),
             ),
             confirmTitle = stringResource(R.string.diary_confirm_merge),
             onConfirm = vm::confirmDateMerge,
@@ -414,8 +413,7 @@ fun DiaryListItem(
                     Modifier.weight(1f)
                 ) {
                     Text(
-                        text = item.diary.diaryDate.format(CustomDateTimeFormatter.DateWithWeek)
-                            ?: "",
+                        text = item.diary.diaryDate.format(LocalDateTimeFormats.current.dateWithWeek),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     // 富文本摘要

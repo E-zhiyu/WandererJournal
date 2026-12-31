@@ -495,14 +495,13 @@ private fun SettingsContent(
         // 手动检测更新
         item {
             val currentVersionCode = AboutHelper.getVersionCode(context)
-            val newVersionStr = stringResource(R.string.update_new_version_label)
             Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingClickableItem(
                 title = stringResource(id = R.string.update_check_title),
                 subtitle = if (currentVersionCode >= updateSettings.detectedVersionCode) {
                     null
                 } else {
-                    "${newVersionStr}${updateSettings.detectedVersionName}"
+                    stringResource(R.string.update_new_version_label, updateSettings.detectedVersionName)
                 },
                 icon = ImageVector.vectorResource(R.drawable.outline_update_24),
                 normalRadius = Radius.BottomArray,

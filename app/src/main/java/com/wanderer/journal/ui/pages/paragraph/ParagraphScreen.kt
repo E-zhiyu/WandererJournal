@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -150,6 +151,7 @@ import com.wanderer.journal.ui.pages.paragraph.auxiliary.matchPosition
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.matchViewport
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.paragraphMatches
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.previewEmotionTags
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
@@ -292,6 +294,8 @@ fun ParagraphScreen(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboard.current
+    val resources = LocalResources.current
+    val formats = LocalDateTimeFormats.current
     val paragraphHazeState = rememberHazeState()   // 模糊内容区域的模糊源
 
     // 分享设置项
@@ -316,6 +320,11 @@ fun ParagraphScreen(
     val showPrivateParagraphMessage = stringResource(R.string.paragraph_show_private_success_message)
     val hidePrivateParagraphMessage = stringResource(R.string.paragraph_hide_private_success_message)
     val copyMessage = stringResource(R.string.paragraph_copy_success_message)
+    val clipboardLabel = stringResource(
+        R.string.common_clipboard_label,
+        stringResource(R.string.common_app_name),
+        stringResource(R.string.common_label_paragraph)
+    )
     val deleteMessage = stringResource(R.string.paragraph_delete_success_message)
     val howToExitMutiChoice = stringResource(R.string.common_multi_choice_exit_message)
 
@@ -600,18 +609,14 @@ fun ParagraphScreen(
             }
 
             is ParagraphAction.Copy -> {
-                val clipData = if (selectedIds.isEmpty()) {
-                    ClipData.newPlainText("[Wanderer]Paragraph", it.model.paragraph.content)
+                val text = if (selectedIds.isEmpty()) {
+                    it.model.paragraph.content
                 } else {
                     selectedIds.add(it.model.paragraph.paragraphId)
-                    val contents =
-                        paragraphs.filter { p -> selectedIds.contains(p.paragraph.paragraphId) }
-                            .map { model -> model.paragraph.content }
-                    val text = contents.joinToString("\n")
-                    ClipData.newPlainText("[Wanderer]Paragraph", text)
+                    paragraphs.filter { p -> selectedIds.contains(p.paragraph.paragraphId) }
+                        .joinToString("\n") { model -> model.paragraph.content }
                 }
-
-                val clipEntry = ClipEntry(clipData)
+                val clipEntry = ClipEntry(ClipData.newPlainText(clipboardLabel, text))
                 scope.launch {
                     clipboard.setClipEntry(clipEntry)
                 }
@@ -630,7 +635,7 @@ fun ParagraphScreen(
                     .filter { paragraph -> selectedIds.contains(paragraph.paragraph.paragraphId) }
 
                 // 将段落内容序列化为 JSON
-                val jsonList = selectedParagraphs.toJson(shareSettings, context)
+                val jsonList = selectedParagraphs.toJson(shareSettings, resources, formats)
 
                 // 生成图片
                 shareAndroidBridge = generateWebViewImage(

@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,11 +45,13 @@ import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
+import com.wanderer.journal.ui.components.dialogs.rememberLocalizedTimePickerState
 import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.settings.SettingCategoryTitle
 import com.wanderer.journal.ui.components.settings.SettingClickableItem
 import com.wanderer.journal.ui.components.settings.SettingSwitchItem
 import com.wanderer.journal.ui.components.settings.TipTitle
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -65,6 +65,7 @@ fun DiaryAlarmScreen(
     vm: DiaryAlarmViewModel = dsDiaryAlarmViewModel()
 ) {
     val context = LocalContext.current
+    val formats = LocalDateTimeFormats.current
     val scope = rememberCoroutineScope()
 
     // 设置项
@@ -167,12 +168,7 @@ fun DiaryAlarmScreen(
                 ) {
                     val sortedTime = alarmSettings.alarmTimeList.sorted()
                     sortedTime.forEach { seconds ->
-                        val time = String.format(
-                            LocalLocale.current.platformLocale,
-                            "%02d:%02d",
-                            seconds / 3600,
-                            (seconds / 60) % 60
-                        )
+                        val time = LocalTime.ofSecondOfDay(seconds.toLong()).format(formats.time)
                         InputChip(
                             modifier = Modifier.padding(horizontal = Interval.ChipPadding),
                             selected = false,
@@ -220,11 +216,7 @@ fun DiaryAlarmScreen(
 
     // 时间选择对话框
     if (timePickerVisible) {
-        val currentTime = LocalTime.now()
-        val timePickerState = rememberTimePickerState(
-            initialHour = currentTime.hour,
-            initialMinute = currentTime.minute
-        )
+        val timePickerState = rememberLocalizedTimePickerState(LocalTime.now())
 
         TimePickerDialog(
             onDismissRequest = { timePickerVisible = false },

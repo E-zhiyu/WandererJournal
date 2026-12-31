@@ -1,7 +1,6 @@
 package com.wanderer.journal.ui.pages.paragraph
 
 import android.Manifest
-import android.content.Context
 import android.location.Location
 import android.net.Uri
 import android.widget.Toast
@@ -104,6 +103,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -121,7 +121,6 @@ import coil3.compose.AsyncImage
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
@@ -133,9 +132,11 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
 import com.wanderer.journal.helpers.requestPermission
+import com.wanderer.journal.helpers.text.emotionTagLabel
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.rich.protectRichTextTokens
+import com.wanderer.journal.helpers.text.roleDisplayName
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.input.FilledTextField
 import com.wanderer.journal.ui.components.PressableCard
@@ -149,6 +150,7 @@ import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachmentTab
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphLocationMode
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -990,7 +992,7 @@ private fun AttachmentEmotionPage(
                                 text = if (degree == null) {
                                     emotion.name
                                 } else {
-                                    "${emotion.name} ${degree.toRoman()}"
+                                    LocalResources.current.emotionTagLabel(emotion.name, degree)
                                 }
                             )
                         }
@@ -1071,7 +1073,6 @@ private fun AttachmentLocationPage(
     onRecordingChange: (Boolean) -> Unit,
     onLocationModeChange: (ParagraphLocationMode) -> Unit
 ) {
-    val context = LocalContext.current
     val mode = attachment.locationMode
     val recording = attachment.isLocationRecording
 
@@ -1133,7 +1134,7 @@ private fun AttachmentLocationPage(
             title = stringResource(R.string.location_current),
             description = when {
                 !recording -> stringResource(R.string.location_current_unavailable)
-                attachment.location != null -> formatLocation(attachment.location, context)
+                attachment.location != null -> formatLocation(attachment.location)
                 else -> stringResource(R.string.location_locating)
             },
             selected = mode == ParagraphLocationMode.CURRENT,
@@ -1145,7 +1146,7 @@ private fun AttachmentLocationPage(
         if (originalLocation != null) {
             LocationOptionRow(
                 title = stringResource(R.string.location_original),
-                description = formatLocation(originalLocation, context),
+                description = formatLocation(originalLocation),
                 selected = mode == ParagraphLocationMode.ORIGINAL,
                 onClick = { onLocationModeChange(ParagraphLocationMode.ORIGINAL) }
             )
@@ -1238,10 +1239,11 @@ private fun LocationOptionRow(
  *
  * @param location 位置，前半部分表示是否为精确位置
  */
-private fun formatLocation(location: Pair<Boolean, Location>, context: Context): String {
+@Composable
+private fun formatLocation(location: Pair<Boolean, Location>): String {
     val [isFineLocation, value] = location
     return LocationHelper.locationToString(
-        context = context,
+        resources = LocalResources.current,
         latitude = value.latitude,
         longitude = value.longitude,
         altitude = value.altitude.takeIf { value.hasAltitude() },
@@ -1398,7 +1400,7 @@ private fun AttachmentDateTimePage(
         AttachmentValueRow(
             normalRadius = Radius.TopArray,
             title = stringResource(R.string.common_label_date),
-            value = attachment.date?.format(CustomDateTimeFormatter.LocalDate)
+            value = attachment.date?.format(LocalDateTimeFormats.current.date)
                 ?: stringResource(R.string.diary_use_send_date),
             onClick = onPickDate
         )
@@ -1408,7 +1410,7 @@ private fun AttachmentDateTimePage(
         AttachmentValueRow(
             normalRadius = Radius.BottomArray,
             title = stringResource(R.string.common_label_time),
-            value = attachment.time?.format(CustomDateTimeFormatter.Time)
+            value = attachment.time?.format(LocalDateTimeFormats.current.time)
                 ?: stringResource(R.string.diary_use_send_time),
             onClick = onPickTime
         )
@@ -1802,7 +1804,7 @@ private fun RoleChoices(
 
 @Composable
 private fun RoleChoiceChip(role: RoleEntity, onRoleSelected: (RoleEntity) -> Unit) {
-    val label = remember(role.name, role.displayName) { role.generateDisplayName() }
+    val label = roleDisplayName(role.name, role.displayName)
     // 纯文字标签直接按文本宽度排版，省去通用 Chip 的固有宽度测量及图标布局。
     val shape = SuggestionChipDefaults.shape
     Text(

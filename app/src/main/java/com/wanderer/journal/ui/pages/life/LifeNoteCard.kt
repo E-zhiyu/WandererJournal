@@ -15,9 +15,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.ui.components.DeletableListCard
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import java.time.LocalDateTime
 
 /** 列表和历史版本共用卡片，仅列表传入修改次数。 */
@@ -62,7 +62,11 @@ internal fun LifeNoteCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = dateTime.format(CustomDateTimeFormatter.DateTime),
+                    text = stringResource(
+                        R.string.common_date_time_format,
+                        dateTime.format(LocalDateTimeFormats.current.date),
+                        dateTime.format(LocalDateTimeFormats.current.time)
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

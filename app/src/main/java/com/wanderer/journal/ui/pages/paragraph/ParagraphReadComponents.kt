@@ -85,7 +85,6 @@ import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMatchPosition
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.normalizedDegreeRange
-import com.wanderer.journal.ui.pages.paragraph.auxiliary.toRomanRangeText
 import kotlin.math.roundToInt
 
 /** 情绪等级范围悬浮面板的宽度 */
@@ -162,14 +161,15 @@ internal fun ParagraphJumpPanel(
  *
  * @param totalCount 匹配项总数
  */
-private fun ParagraphMatchPosition.formatPosition(totalCount: Int): String {
-    val label = when {
-        currentIndex != null -> (currentIndex + 1).toString()
-        boundary == MatchBoundary.BEFORE_FIRST -> "…1"
-        boundary == MatchBoundary.AFTER_LAST -> "${totalCount}…"
-        else -> "${previousIndex + 1}…${nextIndex + 1}"
-    }
-    return "${label}/${totalCount}"
+@Composable
+private fun ParagraphMatchPosition.formatPosition(totalCount: Int): String = when {
+    currentIndex != null -> stringResource(R.string.search_match_position, currentIndex + 1, totalCount)
+    boundary == MatchBoundary.BEFORE_FIRST ->
+        stringResource(R.string.search_match_before_first, 1, totalCount)
+    boundary == MatchBoundary.AFTER_LAST -> stringResource(R.string.search_match_after_last, totalCount)
+    else -> stringResource(
+        R.string.search_match_between, previousIndex + 1, nextIndex + 1, totalCount
+    )
 }
 
 /**
@@ -192,7 +192,9 @@ fun JumpPositionDialog(
         title = stringResource(R.string.search_jump_position_title),
         onDismiss = onDismiss,
         onConfirm = { input -> parseJumpPosition(input, maxCount)?.let(onConfirm) },
-        placeholder = if (maxCount > 0) "1 - $maxCount" else "",
+        placeholder = if (maxCount > 0) {
+            stringResource(R.string.search_jump_position_range, 1, maxCount)
+        } else "",
         helpText = helpText,
         singleLine = true,
         keyboardType = KeyboardType.Number,
@@ -202,7 +204,7 @@ fun JumpPositionDialog(
             when {
                 maxCount <= 0 -> helpText
                 parseJumpPosition(input, maxCount) == null ->
-                    stringResource(R.string.search_jump_position_invalid, maxCount)
+                    stringResource(R.string.search_jump_position_invalid, 1, maxCount)
 
                 else -> null
             }
@@ -559,7 +561,13 @@ private fun EmotionDegreeRangePanel(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = range.toRomanRangeText(),
+                        text = if (range.first == range.last) {
+                            range.first.toRoman()
+                        } else {
+                            stringResource(
+                                R.string.emotion_degree_range, range.first.toRoman(), range.last.toRoman()
+                            )
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )

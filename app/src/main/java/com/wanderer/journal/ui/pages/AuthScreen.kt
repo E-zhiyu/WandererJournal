@@ -106,7 +106,6 @@ fun AuthScreen(
     // 弹出 Biometric 对话框
     val authPromptTitle = stringResource(R.string.auth_prompt_title)
     val authAutoClosedTip = stringResource(R.string.auth_auto_closed)
-    val leftRetryCountTip = stringResource(R.string.auth_left_retry_count)
     fun showBiometric() {
         if (activity == null || isPrompting) return
         isPrompting = true
@@ -144,7 +143,7 @@ fun AuthScreen(
 
                     val leftRetryCount = MAX_FAIL_COUNT - failCount
                     if (leftRetryCount <= 3) {
-                        showSnack("${leftRetryCountTip}${leftRetryCount}")
+                        showSnack(resource.getString(R.string.auth_left_retry_count, leftRetryCount))
                     }
 
                     if (failCount >= MAX_FAIL_COUNT) {

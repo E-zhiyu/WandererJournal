@@ -3,6 +3,7 @@ package com.wanderer.journal.ui.theme
 import android.app.UiModeManager
 import android.content.res.Configuration
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +33,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.wanderer.journal.auxiliary.classes.DisplayDateTimeFormats
 import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
+
+internal val LocalDateTimeFormats = compositionLocalOf<DisplayDateTimeFormats> {
+    error("MaterialAppTheme is missing")
+}
 
 @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
 internal val supportsDynamicColor: Boolean
@@ -83,7 +92,14 @@ fun MaterialAppTheme(
         activity?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
-    CompositionLocalProvider(LocalResources provides resources) {
+    // 切换系统时制不一定会重建 Activity，返回应用时重新读取。
+    val locale = resources.configuration.locales[0]
+    var is24Hour by remember(context, locale) { mutableStateOf(DateFormat.is24HourFormat(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        is24Hour = DateFormat.is24HourFormat(context)
+    }
+    val formats = remember(locale, is24Hour) { DisplayDateTimeFormats(locale, is24Hour) }
+    CompositionLocalProvider(LocalResources provides resources, LocalDateTimeFormats provides formats) {
         MaterialExpressiveTheme(
             colorScheme = animateColorScheme(scheme),
             typography = AppTypography,

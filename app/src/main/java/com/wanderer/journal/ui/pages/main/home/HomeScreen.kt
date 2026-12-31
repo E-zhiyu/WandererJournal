@@ -18,10 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
-import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
-import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,8 +41,16 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
+import com.wanderer.journal.ui.components.screen.LocalBottomBarExtraPadding
 import com.wanderer.journal.ui.navigation.ScreenNavKey
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun HomeScreen(
@@ -58,18 +62,12 @@ fun HomeScreen(
     vm: HomeViewModel = homeViewModel(),
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
-    val resource = LocalResources.current
-
-    // 第一次组合时喂入提示文本资源并展示一条
-    val tipsArray = stringArrayResource(R.array.home_tips).toList()
-    val xiaomiTips = remember {
-        if (Build.MANUFACTURER.lowercase().contains("xiaomi"))
-            resource.getStringArray(R.array.home_xiaomi_tips).toList()
-        else emptyList()
-    }
-    LaunchedEffect(Unit) {
-        vm.nextTip(tipsArray + xiaomiTips)
-    }
+    val formats = LocalDateTimeFormats.current
+    val tips = stringArrayResource(R.array.home_tips).toList() +
+        if (Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)) {
+            stringArrayResource(R.array.home_xiaomi_tips).toList()
+        } else emptyList()
+    var tip by remember(tips) { mutableStateOf(tips.randomOrNull()) }
 
     // 统一弹错误对话框
     var exceptionMessage: String? by remember { mutableStateOf(null) }
@@ -110,13 +108,13 @@ fun HomeScreen(
 
             // 随机提示卡片
             PressableCard(
-                onClick = { _ -> vm.nextTip(tipsArray + xiaomiTips) },
+                onClick = { tip = tips.randomOrNull() },
                 onClickLabel = stringResource(R.string.a11y_next_tip),
                 normalRadius = Radius.SingleArray,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = state.currentTip,
+                    text = tip?.let { stringResource(R.string.home_tip_format, it) }.orEmpty(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(10.dp)
@@ -141,7 +139,13 @@ fun HomeScreen(
                 ) {
                     val [startDateText, startDateTitle, diffText, diffTitle] = createRefs()
                     Text(
-                        text = state.startDateText ?: stringResource(R.string.common_label_not_applicable),
+                        text = state.startDate?.let { date ->
+                            stringResource(
+                                R.string.home_start_date_format,
+                                date.format(formats.date),
+                                date.format(formats.weekday)
+                            )
+                        } ?: stringResource(R.string.common_label_not_applicable),
                         style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.constrainAs(startDateText) {
@@ -163,7 +167,12 @@ fun HomeScreen(
                         },
                     )
                     Text(
-                        text = state.dateDifferenceText ?: stringResource(R.string.common_label_not_applicable),
+                        text = state.startDate?.let { date ->
+                            stringResource(
+                                R.string.home_day_count,
+                                ChronoUnit.DAYS.between(date, LocalDate.now())
+                            )
+                        } ?: stringResource(R.string.common_label_not_applicable),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.constrainAs(diffText) {
                             top.linkTo(parent.top)
@@ -255,7 +264,7 @@ fun HomeScreen(
 @Composable
 private fun StatCard(
     modifier: Modifier = Modifier,
-    value: String?,
+    value: Int?,
     title: String,
     normalRadius: Array<Dp>,
     onClick: () -> Unit,
@@ -272,8 +281,11 @@ private fun StatCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            val locale = LocalLocale.current.platformLocale
+            val numberFormat = remember(locale) { NumberFormat.getIntegerInstance(locale) }
             Text(
-                text = value ?: stringResource(R.string.common_symbol_infinity),
+                text = value?.let { numberFormat.format(it) }
+                    ?: stringResource(R.string.common_symbol_infinity),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(

@@ -17,12 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.file.MediaDetail
@@ -30,6 +30,7 @@ import com.wanderer.journal.helpers.file.getMediaDetail
 import com.wanderer.journal.helpers.text.shortenFileSize
 import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
+import com.wanderer.journal.ui.theme.LocalDateTimeFormats
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import kotlin.math.roundToLong
 
@@ -92,7 +93,6 @@ private fun MediaInfoContent(
     detail: MediaDetail,
     onNavigateBack: () -> Unit
 ) {
-    val context = LocalContext.current
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.media_info),
         onNavigateBack = onNavigateBack
@@ -108,8 +108,15 @@ private fun MediaInfoContent(
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    text = detail.dateTime?.format(CustomDateTimeFormatter.DateTimeMediaDetail)
-                        ?: stringResource(R.string.common_label_not_applicable),
+                    text = detail.dateTime?.let { dateTime ->
+                        val formats = LocalDateTimeFormats.current
+                        stringResource(
+                            R.string.media_shot_date_time_format,
+                            dateTime.format(formats.date),
+                            dateTime.format(formats.weekday),
+                            dateTime.format(formats.time)
+                        )
+                    } ?: stringResource(R.string.common_label_not_applicable),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -214,7 +221,7 @@ private fun MediaInfoContent(
                     )
                     Text(
                         text = LocationHelper.locationToString(
-                            context,
+                            LocalResources.current,
                             detail.latitude,
                             detail.longitude,
                             null,

@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.services.DiaryService
 import com.wanderer.journal.data.save.db.services.EmotionTagService
@@ -23,31 +22,22 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 data class HomeUiState(
-    val startDateText: String? = null,
-    val dateDifferenceText: String? = null,
-    val diaryCount: String? = null,
-    val paragraphCount: String? = null,
-    val emotionTagCount: String? = null,
-    val roleCount: String? = null,
-    val lifeNoteCount: String? = null,
-    val currentTip: String = "",
+    val startDate: LocalDate? = null,
+    val diaryCount: Int? = null,
+    val paragraphCount: Int? = null,
+    val emotionTagCount: Int? = null,
+    val roleCount: Int? = null,
+    val lifeNoteCount: Int? = null,
     val errorMessage: String? = null,
 )
 
 class HomeViewModel(context: Context) : ViewModel() {
-    private val appContext = context.applicationContext
     private val db = DiaryDb.getInstance(context)
     private val diaryService = DiaryService(context, db)
     private val paragraphService = ParagraphService(context, db)
     private val roleService = RoleService(context)
-
-    // 唯一可变的状态源：只放"业务数据 + 提示文本 + 错误"
-    private val _tips = MutableStateFlow("")
 
     // 首页日期与各项计数随数据库变化自动更新
     private val startDateFlow = diaryService.earliestDate()
@@ -65,7 +55,6 @@ class HomeViewModel(context: Context) : ViewModel() {
         val lifeNote: Int,
     )
 
-    // 先组合前 5 个（Int 计数类），再与外部的 String/错误流组合
     private val countsFlow = combine(
         diaryCountFlow,
         paragraphCountFlow,
@@ -80,50 +69,25 @@ class HomeViewModel(context: Context) : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    // 再组合剩余的部分
+    // 保留原始数据，语言变化时界面可以重新格式化，无需等待数据库更新。
     val uiState: StateFlow<HomeUiState> = combine(
-        startDateFlow,      // LocalDate?
-        countsFlow,  // Counts
-        _tips,       // String
-        _error       // String?
-    ) { startDate, counts, tip, error ->
-        val [startText, diffText] = formatStartDate(startDate)
+        startDateFlow, countsFlow, _error
+    ) { startDate, counts, error ->
         HomeUiState(
-            startDateText = startText,
-            dateDifferenceText = diffText,
-            diaryCount = counts.diary.toString(),
-            paragraphCount = counts.paragraph.toString(),
-            emotionTagCount = counts.emotion.toString(),
-            roleCount = counts.role.toString(),
-            lifeNoteCount = counts.lifeNote.toString(),
-            currentTip = tip,
+            startDate = startDate,
+            diaryCount = counts.diary,
+            paragraphCount = counts.paragraph,
+            emotionTagCount = counts.emotion,
+            roleCount = counts.role,
+            lifeNoteCount = counts.lifeNote,
             errorMessage = error,
         )
     }
         .catch { e -> _error.value = e.message }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    private fun formatStartDate(date: LocalDate?): Pair<String?, String?> {
-        return if (date == null) {
-            NOT_APPLICABLE to NOT_APPLICABLE
-        } else {
-            val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE")
-            val diff = ChronoUnit.DAYS.between(date, LocalDate.now())
-            date.format(formatter) to appContext.getString(R.string.home_day_count, diff)
-        }
-    }
-
-    fun nextTip(pool: List<String>) {
-        if (pool.isEmpty()) return
-        _tips.value = "tip : " + pool.random()
-    }
-
     fun consumeError() {
         _error.value = null
-    }
-
-    companion object {
-        const val NOT_APPLICABLE = "—"
     }
 }
 
