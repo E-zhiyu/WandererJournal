@@ -445,50 +445,48 @@ fun ParagraphCard(
         }
 
         // 段落下拉框
-        if (expanded) {
-            TouchPositionDropdownMenu(
-                touchPosition = pointOffset,
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
+        TouchPositionDropdownMenu(
+            touchPosition = pointOffset,
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            ActionMenuItem(
+                label = R.string.modify_content,
+                icon = Icons.Outlined.Edit,
+                shape = MenuDefaults.leadingItemShape,
             ) {
+                expanded = false
+                onDoAction(ParagraphAction.Modify(model))
+            }
+            ActionMenuItem(
+                label = R.string.copy,
+                icon = ImageVector.vectorResource(R.drawable.outline_content_copy_24),
+                shape = MenuDefaults.middleItemShape,
+            ) {
+                expanded = false
+                onDoAction(ParagraphAction.Copy(model))
+            }
+            ActionMenuItem(
+                label = R.string.share,
+                icon = Icons.Outlined.Share,
+                shape = MenuDefaults.middleItemShape,
+            ) {
+                expanded = false
+                onDoAction(ParagraphAction.Share(model))
+            }
+            DeleteMenuItem {
+                expanded = false
+                onDoAction(ParagraphAction.Delete(model))
+            }
+            if (!isMutiChoice) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
                 ActionMenuItem(
-                    label = R.string.modify_content,
-                    icon = Icons.Outlined.Edit,
-                    shape = MenuDefaults.leadingItemShape,
+                    label = R.string.muti_choice,
+                    icon = ImageVector.vectorResource(R.drawable.outline_checklist_24),
+                    shape = MenuDefaults.standaloneItemShape,
                 ) {
                     expanded = false
-                    onDoAction(ParagraphAction.Modify(model))
-                }
-                ActionMenuItem(
-                    label = R.string.copy,
-                    icon = ImageVector.vectorResource(R.drawable.outline_content_copy_24),
-                    shape = MenuDefaults.middleItemShape,
-                ) {
-                    expanded = false
-                    onDoAction(ParagraphAction.Copy(model))
-                }
-                ActionMenuItem(
-                    label = R.string.share,
-                    icon = Icons.Outlined.Share,
-                    shape = MenuDefaults.middleItemShape,
-                ) {
-                    expanded = false
-                    onDoAction(ParagraphAction.Share(model))
-                }
-                DeleteMenuItem {
-                    expanded = false
-                    onDoAction(ParagraphAction.Delete(model))
-                }
-                if (!isMutiChoice) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = Interval.DividerPadding))
-                    ActionMenuItem(
-                        label = R.string.muti_choice,
-                        icon = ImageVector.vectorResource(R.drawable.outline_checklist_24),
-                        shape = MenuDefaults.standaloneItemShape,
-                    ) {
-                        expanded = false
-                        onDoAction(ParagraphAction.MutiChoice(model))
-                    }
+                    onDoAction(ParagraphAction.MutiChoice(model))
                 }
             }
         }
