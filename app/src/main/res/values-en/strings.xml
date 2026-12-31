@@ -1,0 +1,665 @@
+<resources>
+    <!-- General and navigation -->
+    <string name="common_app_name">Wanderer\'s Journal</string>
+    <string name="common_nav_diary">Journal</string>
+    <string name="common_nav_home">Home</string>
+    <string name="common_nav_settings">Settings</string>
+    <string name="common_label_date">Date</string>
+    <string name="common_label_name">Name</string>
+    <string name="common_action_delete">Delete</string>
+    <string name="common_label_less">Less</string>
+    <string name="common_label_more">More</string>
+    <string name="common_weekday_tuesday">Tue</string>
+    <string name="common_weekday_saturday">Sat</string>
+    <string name="common_weekday_thursday">Thu</string>
+    <string name="common_symbol_infinity">∞</string>
+    <string name="common_label_not_applicable">N/A</string>
+    <string name="common_action_copy">Copy</string>
+    <string name="common_label_others">Other</string>
+    <string name="common_label_total_switch">Enable</string>
+    <string name="common_action_confirm">Confirm</string>
+    <string name="common_action_ok">OK</string>
+    <string name="common_action_cancel">Cancel</string>
+    <string name="common_action_close">Close</string>
+    <string name="common_action_clear">Clear</string>
+    <string name="common_status_saved">Saved</string>
+    <string name="common_back_button_content_desc">Back</string>
+    <string name="common_input_text">Enter text</string>
+    <string name="common_action_to_settings">Open settings</string>
+    <string name="common_action_request_permission">Request permission</string>
+    <string name="common_action_go_to_request">Grant access</string>
+    <string name="common_multi_choice">Select multiple</string>
+    <string name="common_multi_choice_exit_message">Press Back to exit selection mode.</string>
+    <string name="common_label_time">Time</string>
+    <string name="common_select_time">Select time</string>
+    <string name="common_action_copy_content">Copy text</string>
+    <string name="common_label_paragraph">Paragraph</string>
+    <string name="common_clipboard_label">[%1$s] %2$s</string>
+    <string name="common_progress_format">%1$d/%2$d (%3$s)</string>
+    <string name="common_date_time_format">%1$s %2$s</string>
+
+    <!-- Home -->
+    <string name="home_diary_count">Entries</string>
+    <string name="home_paragraph_count">Paragraphs</string>
+    <string name="home_start_date">First entry</string>
+    <string name="home_days_since_start">Days elapsed</string>
+    <string name="home_day_count">%1$d</string>
+    <string name="home_start_date_format">%1$s\n%2$s</string>
+    <string name="home_tip_format">Tip: %1$s</string>
+
+    <!-- Journal -->
+    <string name="diary_preview_protected">&lt;This paragraph is protected&gt;</string>
+    <string name="diary_preview_empty">&lt;Empty entry&gt;</string>
+    <string name="diary_write_action">Write an entry</string>
+    <string name="diary_empty">No entries yet</string>
+    <string name="diary_modify_date_title">Change date</string>
+    <string name="diary_date_conflict">Entry already exists</string>
+    <string name="diary_merge_message">You already have an entry for %2$s. Move all paragraphs from %1$s into the entry for %2$s?\n\nYou\'ll keep the paragraphs and attachments from both entries. The entry for %1$s will no longer appear separately.</string>
+    <string name="diary_confirm_merge">Merge entries</string>
+    <string name="diary_merged">Entries merged</string>
+    <string name="diary_date_stale">This entry was deleted or moved to another date. Select an entry again.</string>
+    <string name="diary_date_changed">Date updated</string>
+    <string name="diary_deleted">Entry deleted</string>
+    <string name="diary_jump_earliest">Showing the earliest entry</string>
+    <string name="diary_jump_latest">Showing the latest entry</string>
+    <string name="diary_jump_nearest">No entry that day. Showing the nearest entry.</string>
+    <string name="diary_jump_target">Jumped to the selected date</string>
+    <string name="diary_skip_date_title">Jump to date</string>
+    <string name="diary_read_action">Read entries</string>
+    <string name="diary_toggle_read_mode">Switch to reading</string>
+    <string name="diary_toggle_write_mode">Switch to writing</string>
+    <string name="diary_use_send_date">Date when sent</string>
+    <string name="diary_use_send_time">Time when sent</string>
+    <string name="diary_delete_title">Delete entry</string>
+    <string name="diary_check_action">View entry</string>
+    <string name="diary_delete_message">Delete the entry for %1$s? This will permanently delete all its paragraphs and media files.</string>
+
+    <!-- Paragraphs -->
+    <string name="paragraph_date_time_title">Date and time</string>
+    <string name="paragraph_send_button">Send paragraph</string>
+    <string name="paragraph_modify_content_title">Edit text</string>
+    <string name="paragraph_empty">No paragraphs yet</string>
+    <string name="paragraph_attachment">Paragraph details</string>
+    <string name="paragraph_attachment_button">Edit paragraph details</string>
+    <string name="paragraph_delete_title">Delete paragraph</string>
+    <string name="paragraph_delete_success_message">Paragraph deleted.</string>
+    <string name="paragraph_delete_dialog_message">Delete this paragraph? Its mood tags, media files, and other attached data will be permanently removed. This can\'t be undone.</string>
+    <string name="paragraph_copy_success_message">Paragraph text copied.</string>
+    <string name="paragraph_content_hidden">Content hidden. Tap to view.</string>
+    <string name="paragraph_privacy_type_title">Privacy</string>
+    <string name="paragraph_privacy_type_public">Public</string>
+    <string name="paragraph_privacy_type_hide_content">Hide content</string>
+    <string name="paragraph_privacy_type_hide_from_list">Hide from list</string>
+    <string name="paragraph_privacy_desc_public">This paragraph is visible on all screens</string>
+    <string name="paragraph_privacy_desc_hide_content">The paragraph stays in the list. Verify your identity to read it.</string>
+    <string name="paragraph_privacy_desc_hide_from_list">The paragraph stays hidden until you verify your identity</string>
+    <string name="paragraph_hide_private_action">Hide private paragraphs</string>
+    <string name="paragraph_show_private_action">Show private paragraphs</string>
+    <string name="paragraph_show_private_success_message">Private paragraphs are now visible.</string>
+    <string name="paragraph_hide_private_success_message">Private paragraphs are now hidden.</string>
+    <string name="paragraph_location">Paragraph location</string>
+    <string name="paragraph_input_hint">Write something…</string>
+    <string name="paragraph_error_copy_media">Couldn\'t copy the media files for this paragraph</string>
+    <string name="paragraph_error_not_found">The paragraph you were editing no longer exists</string>
+    <string name="paragraph_no_emotion_tag_selected">No mood tags selected</string>
+    <string name="paragraph_no_media_selected">No media added</string>
+    <string name="paragraph_media_selected_count">Media files selected: %1$d</string>
+
+    <!-- Mood tags -->
+    <string name="emotion_tag_title">Mood tags</string>
+    <string name="emotion_tag_name_with_degree">%1$s %2$s</string>
+    <string name="emotion_degree_range">%1$s–%2$s</string>
+    <string name="emotion_tag_empty">No mood tags yet</string>
+    <string name="emotion_tag_search">Search mood tags</string>
+    <string name="emotion_tag_search_hint">Search tag names or notes</string>
+    <string name="emotion_tag_search_no_result">No matching mood tags</string>
+    <string name="emotion_tag_help_title">How to use mood tags</string>
+    <string name="emotion_tag_help_message">##### Capture how you felt\n\nTap **＋** in the bottom right to create a tag. Give it a name and choose a mood type. You can also use **Notes** to describe when you feel this way.\n\nWhen writing an entry or editing a paragraph, you can add several mood tags and rate each one from 1 to 5. Roman numerals below the paragraph show the intensity. For example, **Happy III** means level 3.\n\n##### Find and manage tags\n\nTap the magnifying glass to search tag names and notes. When reading your journal, you can filter paragraphs by tag and intensity.\n\nThe number on the right of each card shows how many paragraphs use that tag. Tap the card to edit the tag or press and hold to delete it. Deleting a tag removes it from all paragraphs and leaves the text intact.</string>
+    <string name="emotion_tag_use_count">Uses: %1$d</string>
+    <string name="emotion_tag_unused">Unused</string>
+    <string name="emotion_tag_no_description">No notes</string>
+    <string name="emotion_tag_add_title">New mood tag</string>
+    <string name="emotion_tag_name_helper">Enter a name for this tag (required)</string>
+    <string name="emotion_tag_name_required">Enter a name</string>
+    <string name="emotion_tag_description">Notes</string>
+    <string name="emotion_tag_description_helper">Briefly describe this feeling (optional)</string>
+    <string name="emotion_tag_modify_title">Edit mood tag</string>
+    <string name="emotion_tag_created">Mood tag created</string>
+    <string name="emotion_tag_updated">Mood tag updated</string>
+    <string name="emotion_tag_missing">Couldn\'t find this mood tag. It may have been deleted.</string>
+    <string name="emotion_tag_delete_unused">You haven\'t used “%1$s” yet. Delete it?</string>
+    <string name="emotion_tag_delete_used">Paragraphs tagged “%1$s”: %2$d. Delete the tag from all of them? The text in each paragraph will stay intact.</string>
+    <string name="emotion_tag_deleted">Mood tag deleted</string>
+    <string name="emotion_tag_select_title">Select mood tags</string>
+    <string name="emotion_type">Mood type</string>
+    <string name="emotion_type_helper">The general category this mood belongs to</string>
+    <string name="emotion_tag_delete_title">Delete mood tag</string>
+
+    <!-- Characters -->
+    <string name="role_title">Characters</string>
+    <string name="role_display_name_format">%1$s (%2$s)</string>
+    <string name="role_search_hint">Search characters…</string>
+    <string name="role_search_no_result">No matching characters</string>
+    <string name="role_search">Search characters</string>
+    <string name="role_help_title">How to use characters</string>
+    <string name="role_help_message">##### Mention characters in your journal\n\nSave people or organizations you often write about as characters. When you revisit an entry, tap a name to see who they are and what you thought of them.\n\n1. In the character list, tap **＋** in the bottom right, enter a name, and save.\n2. While writing, type `@` to choose a character or create one on the spot.\n3. After sending the paragraph, tap the highlighted `@name` to view or edit the character\'s profile.\n\n##### Names and aliases\n\nUse **Name** for the full name. If you enter a **Display name**, that\'s what you\'ll see in your journal. For example, if the name is “Alex Morgan” and the display name is “Alex,” you\'ll see `@Alex` in paragraphs and “Alex (Alex Morgan)” in the list.\n\nAdd nicknames or other names under **Aliases** to make searching easier.\n\n##### Find and manage characters\n\nThe list groups characters by how close you are, starting with the closest. Tap the magnifying glass to search names, display names, aliases, identities, and impressions. Tap a character to edit their profile or press and hold to delete it. After deletion, mentions remain as plain text and can no longer be opened.</string>
+    <string name="role_alias_empty">No aliases</string>
+    <string name="role_identity_empty">Identity not specified</string>
+    <string name="role_alias_separator">,\u0020</string>
+    <string name="role_add_alias">Add alias</string>
+    <string name="role_remove_alias">Remove alias “%1$s”</string>
+    <string name="role_alias">Alias</string>
+    <string name="role_alias_hint">Add nicknames or other names to make searching easier</string>
+    <string name="role_alias_duplicate">This alias is already on the list</string>
+    <string name="role_alias_required">Enter an alias</string>
+    <string name="role_name_required">Enter a name</string>
+    <string name="role_name_invalid">Names can\'t contain square brackets [ ]</string>
+    <string name="role_display_name_invalid">Display names can\'t contain square brackets [ ]</string>
+    <string name="role_duplicate_title">Duplicate name</string>
+    <string name="role_duplicate_message">Characters with this name: %1$d. Save anyway?</string>
+    <string name="role_missing">Couldn\'t find this character. They may have been deleted.</string>
+    <string name="role_created">Character created</string>
+    <string name="role_updated">Character updated</string>
+    <string name="role_deleted">Character deleted</string>
+    <string name="role_delete_message">Delete “%1$s”? Mentions in your journal and drafts will become plain text. This can\'t be undone.</string>
+    <string name="role_empty">No characters yet</string>
+    <string name="role_add_title">New character</string>
+    <string name="role_identity_label">Use the full name (required)</string>
+    <string name="role_name_helper">Identity</string>
+    <string name="role_identity_helper">For example, a classmate, teacher, or coworker</string>
+    <string name="role_impression_label">Impression</string>
+    <string name="role_impression_helper">What do you think of this character?</string>
+    <string name="role_relationship_helper">Group characters by how close you are</string>
+    <string name="role_alias_label">Aliases</string>
+    <string name="role_modify_title">Edit character</string>
+    <string name="role_select_title">Select a character</string>
+    <string name="role_display_name_label">Display name</string>
+    <string name="role_display_name_helper">The name shown in your journal</string>
+    <string name="role_delete_title">Delete character</string>
+    <string name="role_common_title">Frequently mentioned</string>
+    <string name="role_relationship">Relationship</string>
+
+    <!-- Life notes -->
+    <string name="life_note_title">Life notes</string>
+    <string name="life_note_search">Search life notes</string>
+    <string name="life_note_search_hint">Search life notes…</string>
+    <string name="life_note_empty">No life notes yet</string>
+    <string name="life_note_search_no_result">No matching life notes</string>
+    <string name="life_note_modification_count">Edits: %1$d</string>
+    <string name="life_note_help_title">How to use life notes</string>
+    <string name="life_note_help_message">##### Capture an idea\n\nTap **＋** in the bottom right to create a note. Sum up your **Insight** in one sentence. Under **Details**, you can add experiences or examples, or leave it blank.\n\n##### Find and edit notes\n\nNotes are sorted by when you last updated them. Tap the magnifying glass to search insights and details. Tap a card to edit the note.\n\n##### Look back at how your ideas changed\n\nWhen you save an edit, the previous version stays in **Edit history**. Tap a version to see what you wrote and when.\n\nThe edit count on the right of the card shows how many previous versions you\'ve kept. Press and hold a version to delete just that version. Press and hold a note to delete it and its entire history.</string>
+    <string name="life_note_insight">Insight</string>
+    <string name="life_note_elaboration">Details</string>
+    <string name="life_note_insight_required">Enter an insight</string>
+    <string name="life_note_no_elaboration">No details</string>
+    <string name="life_note_add_title">New life note</string>
+    <string name="life_note_modify_title">Edit life note</string>
+    <string name="life_note_missing">Couldn\'t find this note. It may have been deleted.</string>
+    <string name="life_note_created">Life note created</string>
+    <string name="life_note_updated">Life note saved</string>
+    <string name="life_note_delete_title">Delete life note</string>
+    <string name="life_note_delete_message">Delete “%1$s” and all its previous versions? This can\'t be undone.</string>
+    <string name="life_note_deleted">Life note deleted</string>
+    <string name="life_note_delete_history_title">Delete version</string>
+    <string name="life_note_history_delete_message">Permanently delete this version? Your current note will stay as it is.</string>
+    <string name="life_note_history_deleted">Version deleted</string>
+    <string name="life_note_insight_helper">Sum up your insight in one sentence</string>
+    <string name="life_note_elaboration_helper">Explain your insight in plain language</string>
+    <string name="life_note_history_title">Edit history</string>
+
+    <!-- Media -->
+    <string name="media_title">Media</string>
+    <string name="media_save_to_album">Save to gallery</string>
+    <string name="media_hdr_title">HDR</string>
+    <string name="media_empty">No media</string>
+    <string name="media_order_by_time">Sort by date</string>
+    <string name="media_order_by_size">Sort by size</string>
+    <string name="media_order_by_name">Sort by name</string>
+    <string name="media_order_small_to_large">Ascending</string>
+    <string name="media_order_large_to_small">Descending</string>
+    <string name="media_compress_title">Compress</string>
+    <string name="media_unlinked_label">Unlinked</string>
+    <string name="media_list_summary">Media files: %1$d total, %2$d unlinked</string>
+    <string name="media_file_size_short_kb">%1$s KB</string>
+    <string name="media_file_size_short_mb">%1$s MB</string>
+    <string name="media_file_size_short_gb">%1$s GB</string>
+    <string name="media_file_size_short_tb">%1$s TB</string>
+    <string name="media_filter_unlinked_title">Show only unlinked files</string>
+    <string name="media_no_unlinked_message">No unlinked media files</string>
+    <string name="media_compress_confirm_message">Compressing this image will replace the original. Quality and resolution may decrease, and some HDR or motion photo effects may stop working.</string>
+    <string name="media_compress_quality">Compression quality</string>
+    <string name="media_compress_quality_value">%1$d%%</string>
+    <string name="media_compress_release_to_preview">Release to preview the result</string>
+    <string name="media_compress_preview">Calculating file size…</string>
+    <string name="media_compress_size">%1$s → %2$s</string>
+    <string name="media_compress_bytes">%1$d B</string>
+    <string name="media_compress_dimensions">%1$d × %2$d px</string>
+    <string name="media_compress_png">PNG uses lossless compression. The slider changes the image dimensions to adjust the file size.</string>
+    <string name="media_compress_not_smaller">The file didn\'t get any smaller. Try a lower quality setting.</string>
+    <string name="media_compressing">Saving…</string>
+    <string name="media_compress_error">Compression failed. The original is unchanged.</string>
+    <string name="media_compress_error_temp_dir">Couldn\'t access the temporary folder for compression. The original is unchanged.</string>
+    <string name="media_compress_error_file_changed">The file has changed. Reopen the compression preview.</string>
+    <string name="media_compress_error_replace">This storage location doesn\'t support safe file replacement. The original is unchanged.</string>
+    <string name="media_compress_error_unsupported_format">Only JPEG, PNG, and still WebP images can be compressed safely. The original is unchanged.</string>
+    <string name="media_compress_error_animated">Animated images can\'t be compressed yet. The original is unchanged.</string>
+    <string name="media_compress_error_png_color">Couldn\'t preserve this PNG\'s bit depth or color information. The original is unchanged.</string>
+    <string name="media_compress_error_out_of_memory">Not enough memory. Try a lower quality setting.</string>
+    <string name="media_compress_error_read_bounds">Couldn\'t read the image dimensions</string>
+    <string name="media_compress_error_decode">Couldn\'t decode the image</string>
+    <string name="media_compress_error_encode">Couldn\'t encode the image. The original is unchanged.</string>
+    <string name="media_compress_error_invalid_output">The compressed image has an invalid format or dimensions. The original is unchanged.</string>
+    <string name="media_compress_error_decode_output">Couldn\'t decode the compressed image</string>
+    <string name="media_compress_error_gainmap">Couldn\'t preserve the HDR gain map. The original is unchanged.</string>
+    <string name="media_compress_error_image_structure">Unexpected image structure. The original was kept to protect its metadata.</string>
+    <string name="media_compress_error_metadata">Couldn\'t verify the metadata. The original is unchanged.</string>
+    <string name="media_compress_error_mpf_index">Couldn\'t find the multi-picture index. The original is unchanged.</string>
+    <string name="media_compress_success">Image compressed</string>
+    <string name="media_refresh">Refresh media list</string>
+    <string name="media_info">Media details</string>
+    <string name="media_shot_time_label">Taken:\u0020</string>
+    <string name="media_shot_date_time_format">%1$s\n%2$s\t%3$s</string>
+    <string name="media_file_info_label">File:\u0020</string>
+    <string name="media_param_info">Camera:\u0020</string>
+    <string name="media_shot_location_label">Location:\u0020</string>
+    <string name="media_delete_title">Delete media</string>
+    <string name="media_delete_message">Permanently delete this file? It will no longer appear in your journal paragraphs. This can\'t be undone.</string>
+    <string name="media_saved_to_gallery">Saved to gallery.</string>
+    <string name="media_take_picture">Take a photo</string>
+    <string name="media_select_from_album">Choose from gallery</string>
+    <string name="media_error_open_output_stream">Couldn\'t open the output stream</string>
+    <string name="media_hdr_check_failed">Couldn\'t check for HDR</string>
+    <string name="media_error_file_path">Couldn\'t get the file path</string>
+    <string name="media_share_failed">Couldn\'t share the file</string>
+    <string name="media_save_failed">Couldn\'t save the file</string>
+    <string name="media_info_load_failed">Couldn\'t load media details</string>
+    <string name="media_flash_used">Flash fired</string>
+    <string name="media_flash_not_used">Flash didn\'t fire</string>
+    <string name="media_settings">Media settings</string>
+    <string name="media_hdr_display_effect">HDR display</string>
+    <string name="media_hdr_display_effect_subtitle">Show images in HDR when viewing them full screen</string>
+    <string name="media_list">Media library</string>
+    <string name="media_list_subtitle">Browse your media files</string>
+
+    <!-- Location -->
+    <string name="location_title">Location</string>
+    <string name="location_record">Record location</string>
+    <string name="location_record_subtitle">Save your current location when writing a paragraph</string>
+    <string name="location_locating">Getting your location…</string>
+    <string name="location_source">Location source</string>
+    <string name="location_current">Current location</string>
+    <string name="location_current_unavailable">Turn on “Record location” to use your current location</string>
+    <string name="location_original">Original location</string>
+    <string name="location_none">No location</string>
+    <string name="location_none_desc">Send the paragraph without saving a location</string>
+    <string name="location_permission_required">Allow location access</string>
+    <string name="location_service_disabled">Turn on location services</string>
+    <string name="location_service_unavailable">Couldn\'t start location services</string>
+    <string name="location_do_not_need_network">Getting your location doesn\'t require an internet connection</string>
+    <string name="location_coordinate_format">%1$d°%2$d′%3$.2f″%4$c</string>
+    <string name="location_coordinates_format">%1$s %2$s</string>
+    <string name="location_coarse_format">%1$s (approximate)</string>
+    <string name="location_altitude_format">Altitude: %1$.2f m</string>
+
+    <!-- Search and filters -->
+    <string name="search_paragraph_hint">Search your journal…</string>
+    <string name="search_previous_match_content_desc">Go to the previous matching paragraph</string>
+    <string name="search_next_match_content_desc">Go to the next matching paragraph</string>
+    <string name="search_filter_title">Filter paragraphs</string>
+    <string name="search_multi_word_title">Search multiple words (separate with spaces)</string>
+    <string name="search_multi_word_and">Match all words</string>
+    <string name="search_multi_word_or">Match any word</string>
+    <string name="search_jump_position_title">Jump to match</string>
+    <string name="search_match_position">%1$d/%2$d</string>
+    <string name="search_match_before_first">…%1$d/%2$d</string>
+    <string name="search_match_after_last">%1$d…/%1$d</string>
+    <string name="search_match_between">%1$d…%2$d/%3$d</string>
+    <string name="search_jump_position_range">%1$d–%2$d</string>
+    <string name="search_jump_position_helper">Enter the number of the match you want to jump to</string>
+    <string name="search_jump_position_invalid">Enter a number from %1$d to %2$d</string>
+    <string name="search_jump_no_matches">No matches to jump to</string>
+    <string name="filter_emotion_degree_title">Mood intensity</string>
+    <string name="filter_remove_emotion_content_desc">Remove the “%1$s” filter</string>
+    <string name="filter_emotion_degree_range_helper">Show only paragraphs where this tag has an intensity of %1$s to %2$s</string>
+    <string name="filter_emotion_degree_single_helper">Show only paragraphs where this tag has an intensity of %1$s</string>
+    <string name="filter_include_location">Has location</string>
+    <string name="filter_include_media">Has media</string>
+
+    <!-- Sharing -->
+    <string name="share_preview">Share preview</string>
+    <string name="share_diary">Share entry</string>
+    <string name="share_image_title">From my journal</string>
+    <string name="share_button_content_desc">Share this media file</string>
+    <string name="share_settings">Sharing settings</string>
+    <string name="share_settings_subtitle">Choose what to include when sharing entries</string>
+    <string name="share_content">What to share</string>
+    <string name="share_picture_bottom_text">Image footer</string>
+    <string name="share_paragraph_time_title">Paragraph time</string>
+    <string name="share_media_subtitle">Include media previews in shared entries</string>
+    <string name="share_emotion_tag_subtitle">Include mood tags in shared entries</string>
+    <string name="share_paragraph_time_subtitle">Include the time each paragraph was written</string>
+    <string name="share_paragraph_location_subtitle">Include the location of each paragraph</string>
+    <string name="share_bottom_text_subtitle">Set the text at the bottom of shared images</string>
+    <string name="share_bottom_text_supporting">This text appears when you share an entry as an image. Leave it blank to use the default.</string>
+    <string name="share_bottom_text_default">All tragedy erased. I see only wonders…</string>
+    <string name="share_action">Share</string>
+    <string name="share_image_generating_message">Generating image…</string>
+    <string name="share_image_error_json_empty">No JSON data to share</string>
+    <string name="share_error_file_missing">The file you\'re trying to share doesn\'t exist</string>
+    <string name="share_error_no_app">No app available to share this file</string>
+
+    <!-- Backup and restore -->
+    <string name="backup_data_manage_title">Data management</string>
+    <string name="backup_data_manage_subtitle">Manage backups and transfers</string>
+    <string name="backup_export_title">Export data</string>
+    <string name="restore_import_title">Import data</string>
+    <string name="backup_auto_title">Automatic backups</string>
+    <string name="backup_frequency_title">Backup frequency</string>
+    <string name="backup_directory_title">Backup folder</string>
+    <string name="backup_frequency_subtitle">How often to create a backup</string>
+    <string name="backup_directory_subtitle">Where to save automatic backups</string>
+    <string name="backup_export_subtitle">Export your data to a location you choose</string>
+    <string name="restore_import_subtitle">Import data from a file</string>
+    <string name="backup_auto_switch_subtitle">Create backups automatically</string>
+    <string name="backup_and_restore">Backup and restore</string>
+    <string name="backup_tip_import_started">Import started. Check your notifications for details.</string>
+    <string name="backup_tip_export_started">Export started. Check your notifications for details.</string>
+    <string name="backup_tip_worker_succeed">Done. Check your notifications for the result.</string>
+    <string name="backup_tip_worker_failed">Something went wrong. Check your notifications for details.</string>
+    <string name="backup_zip_error_temp_dir">Couldn\'t access the temporary data folder</string>
+    <string name="backup_zip_error_open_output_stream">Couldn\'t open the output stream. Check the path and permissions.</string>
+    <string name="backup_zip_error_open_input_stream">Couldn\'t open the backup file for reading</string>
+    <string name="backup_zip_error_media_dir">Couldn\'t access the media folder</string>
+    <string name="backup_frequency_15_minutes">Every 15 minutes</string>
+    <string name="backup_frequency_day">Daily</string>
+    <string name="backup_frequency_week">Weekly</string>
+    <string name="backup_frequency_month">Monthly</string>
+    <string name="backup_exporting">Exporting data…</string>
+    <string name="backup_export_complete">Export complete</string>
+    <string name="backup_export_failed">Export failed. Check the backup location and available space.</string>
+    <string name="backup_error_access_directory">Couldn\'t access the backup folder</string>
+    <string name="backup_error_create_file">Couldn\'t create the backup file</string>
+    <string name="restore_no_file">No backup file selected. Import canceled.</string>
+    <string name="restore_importing">Importing data…</string>
+    <string name="restore_error_read_info">Couldn\'t read the backup details. Choose a valid backup file.</string>
+    <string name="restore_all_success">All data imported successfully.</string>
+    <string name="restore_failed">Import failed. Check the backup file.</string>
+    <string name="restore_result_message">Import problems: %1$s.</string>
+    <string name="restore_result_item">%1$s (%2$s)</string>
+    <string name="restore_import_result_success">imported</string>
+    <string name="restore_import_result_missed">missing</string>
+    <string name="restore_import_result_partly_success">partially imported</string>
+    <string name="restore_import_result_failure">import failed</string>
+    <string name="backup_data_type_diary">Journal entries</string>
+    <string name="backup_data_type_role">Characters</string>
+    <string name="backup_data_type_life_note">Life notes</string>
+    <string name="backup_directory_set_message">Backup folder set to %1$s</string>
+    <string name="backup_notification_permission_message">Allow notifications to see backup and restore progress.</string>
+    <string name="backup_directory_required_message">Choose a backup folder before enabling automatic backups.</string>
+
+    <!-- Settings -->
+    <string name="settings_app_title">App settings</string>
+    <string name="settings_common_title">General</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_theme_mode_title">Theme</string>
+    <string name="settings_theme_mode_light">Light</string>
+    <string name="settings_theme_mode_dark">Dark</string>
+    <string name="settings_theme_mode_follow_system">System default</string>
+    <string name="settings_theme_mode_subtitle">Choose a light or dark theme</string>
+    <string name="settings_dynamic_color_title">Dynamic color</string>
+    <string name="settings_dynamic_color_subtitle">Use colors from your wallpaper</string>
+    <string name="settings_adaptive_icon_title">Themed icon</string>
+    <string name="settings_adaptive_icon_subtitle">Match the app icon to your wallpaper</string>
+    <string name="settings_authentication_title">Authentication</string>
+    <string name="settings_authentication_subtitle">Verify your identity when opening the app</string>
+    <string name="settings_authentication_opportunity_title">When to authenticate</string>
+    <string name="settings_authentication_opportunity_subtitle">Choose when to verify your identity again</string>
+    <string name="settings_auth_opportunity_every_time">Every time</string>
+    <string name="settings_auth_opportunity_10_seconds">After 10 seconds</string>
+    <string name="settings_auth_opportunity_30_seconds">After 30 seconds</string>
+    <string name="settings_auth_opportunity_60_seconds">After 60 seconds</string>
+    <string name="settings_hide_recent_task_title">Hide from Recents</string>
+    <string name="settings_hide_recent_task_subtitle">Keep the app out of the recent apps list</string>
+    <string name="settings_select_first_screen_title">Start screen</string>
+    <string name="settings_select_first_screen_subtitle">Choose which screen opens first</string>
+
+    <!-- Notifications and permissions -->
+    <string name="permission_settings_title">Permissions</string>
+    <string name="permission_settings_subtitle">Manage app permissions</string>
+    <string name="permission_camera_title">Camera</string>
+    <string name="permission_notification_title">Notifications</string>
+    <string name="permission_alarm_title">Alarms &amp; reminders</string>
+    <string name="permission_auto_start_title">Autostart</string>
+    <string name="permission_location_title">Location</string>
+    <string name="permission_battery_optimization_title">Ignore battery optimizations</string>
+    <string name="permission_camera_subtitle">Allow access to the camera</string>
+    <string name="permission_notification_subtitle">Allow the app to send notifications</string>
+    <string name="permission_auto_start_subtitle">Allow the app to restart automatically after it closes</string>
+    <string name="permission_battery_optimization_subtitle">Change how Android manages battery use for this app</string>
+    <string name="permission_alarm_subtitle">Allow alarms to go off at the exact time you set</string>
+    <string name="permission_location_subtitle">Allow access to your location</string>
+    <string name="diary_alarm_title">Journal reminders</string>
+    <string name="diary_alarm_subtitle">Choose when to get reminders to write</string>
+    <string name="diary_alarm_notification_content">You haven\'t written today. Tap to start an entry.</string>
+    <string name="diary_alarm_time_title">Reminder times</string>
+    <string name="diary_alarm_add_time_title">Add reminder</string>
+    <string name="diary_alarm_total_switch_subtitle">Remind me if I haven\'t written today</string>
+    <string name="diary_alarm_add_time_subtitle">Choose a time for your journal reminder</string>
+    <string name="diary_alarm_select_time_title">Choose a reminder time</string>
+    <string name="diary_alarm_delete_time_content_desc">Delete the journal reminder at %1$s</string>
+    <string name="permission_long_click_skip_tip">Press and hold to open permission settings</string>
+    <string name="diary_alarm_need_autostart_tip">Journal reminders require autostart permission</string>
+    <string name="permission_dont_show_again_message">Permission denied. Open permission settings to allow access.</string>
+    <string name="notification_display_title">Banners and app icon badges</string>
+    <string name="notification_display_subtitle">Fix missing notification banners or badges</string>
+    <string name="notification_display_help">Even with notifications allowed, your device may have banners turned off by default. In the app\'s notification settings, turn on “Banners” or “Floating notifications”.\n\nTo see a notification dot, allow app icon badges in system notification settings. If you don\'t see a dot in number mode, change the badge style to “Dot”. On some devices, this changes the badge style for all apps.</string>
+    <string name="notification_settings_unavailable">Press and hold the app icon on your home screen, then go to App info and open Notifications.</string>
+    <string name="notification_channel_diary_alarm_description">Reminders when you haven\'t written in your journal</string>
+    <string name="notification_channel_backup_description">Updates on backups and restores</string>
+    <string name="permission_auto_start_not_needed">This device doesn\'t require autostart permission</string>
+    <string name="permission_auto_start_manual_guide">Open autostart settings and allow this app to start automatically</string>
+    <string name="permission_granted">Permission granted</string>
+    <string name="permission_denied">Permission denied</string>
+    <string name="permission_state_granted">Granted</string>
+    <string name="permission_state_not_granted">Not granted</string>
+    <string name="permission_camera_description">Camera access lets you:\n- Take photos with the system camera and add them to your journal.\n</string>
+    <string name="permission_notification_description">Notifications let the app:\n- Remind you when you haven\'t written today.\n- Show progress and results when you back up your data.\n</string>
+    <string name="permission_auto_start_description">Autostart lets the app restart after it closes in the background. Without it, some scheduled tasks may not run as expected.\n- Journal reminders may arrive late or not at all.\n</string>
+    <string name="permission_battery_state_ignored">Exempt</string>
+    <string name="permission_battery_state_not_ignored">Not exempt</string>
+    <string name="permission_battery_description">This setting controls how your device manages battery use for the app.\n- Battery restrictions may delay journal reminders.\n&gt; On HyperOS, if you can\'t turn off battery optimization, press and hold this option, find the app, tap the text to the left of the switch, and select “No restrictions”.</string>
+    <string name="permission_alarm_description">Exact alarms let the app run scheduled tasks on time.\n- At each reminder time, the app checks whether you\'ve written today and sends a notification if you haven\'t.\n</string>
+    <string name="permission_location_state_fine">Precise location</string>
+    <string name="permission_location_state_coarse">Approximate location</string>
+    <string name="permission_location_fine_granted">Precise location access granted</string>
+    <string name="permission_location_coarse_granted">Approximate location access granted. To change the accuracy, press and hold Location and adjust the permission in system settings.</string>
+    <string name="permission_location_description">Location access lets you:\n- Save your current location with a journal paragraph.\n</string>
+    <string name="diary_alarm_notification_permission_message">Allow notifications to get a reminder if you haven\'t written today.</string>
+    <string name="diary_alarm_exact_permission_message">Allow exact alarms to get journal reminders at the times you choose.</string>
+    <string name="diary_alarm_permission_denied">Permission denied. Journal reminders are still off.</string>
+    <string name="diary_alarm_boot_receiver_label">Restore journal reminders after restart</string>
+    <string name="diary_alarm_receiver_label">Check for today\'s journal entry</string>
+    <string name="permission_camera_not_granted_message">Allow camera access before taking a photo.</string>
+
+    <!-- Authentication -->
+    <string name="auth_auto_closed">Authentication was turned off automatically.</string>
+    <string name="auth_left_retry_count">Attempts remaining: %1$d</string>
+    <string name="auth_biometric_error_no_hardware">This device doesn\'t support biometrics.</string>
+    <string name="auth_biometric_error_hw_unavailable">Authentication is unavailable. Try again later.</string>
+    <string name="auth_biometric_error_none_enrolled">This feature uses your screen lock to verify your identity. Set up a screen lock in system settings first.</string>
+    <string name="auth_biometric_error_other">An unknown error prevented authentication.</string>
+    <string name="auth_biometric_subtitle">Verify your identity</string>
+    <string name="auth_click_prompt">Tap the screen to verify your identity</string>
+    <string name="auth_prompt_title">Authentication is on</string>
+    <string name="auth_error_auto_closed">%1$s\n%2$s</string>
+    <string name="auth_enable_title">Turn on authentication</string>
+    <string name="auth_disable_title">Turn off authentication</string>
+    <string name="auth_activity_unavailable">Couldn\'t access the current screen to verify your identity</string>
+    <string name="auth_enabled">Authentication turned on</string>
+    <string name="auth_disabled">Authentication turned off</string>
+
+    <!-- Statistics -->
+    <string name="stats_diary_title">Journal stats</string>
+    <string name="stats_diary_continuous_count">Current streak (days)</string>
+    <string name="stats_max_diary_continuous">Longest streak (days)</string>
+    <string name="stats_max_character_count">Longest entry</string>
+    <string name="stats_average_character_count">Average entry length</string>
+    <string name="stats_paragraph_title">Paragraph stats</string>
+    <string name="stats_min_paragraph_length">Shortest:\u0020</string>
+    <string name="stats_max_paragraph_length">Longest:\u0020</string>
+    <string name="stats_average_paragraph_length">Average:\u0020</string>
+    <string name="stats_common_role_top_5">Top 5 characters</string>
+    <string name="stats_role_title">Character stats</string>
+    <string name="stats_common_emotion_tag_top_5">Top 5 mood tags</string>
+    <string name="stats_emotion_title">Mood tag stats</string>
+    <string name="stats_used_emotion_tag_type">Mood types used</string>
+    <string name="stats_memory_pixel_guide_tip">Tap a square to view that day\'s entry.</string>
+    <string name="stats_diary_length_chars">Characters: %1$d</string>
+    <string name="stats_character_count">%1$d chars</string>
+    <string name="stats_chip_count_format">%1$s × %2$d</string>
+    <string name="stats_no_emotion_tag_used">You haven\'t used any mood tags yet.</string>
+    <string name="stats_no_diary_written_yet">You haven\'t written any entries yet…</string>
+    <string name="stats_emotion_tag_detail">Tagged paragraphs average `%1$.1f` mood tags each. The highest number of tags on a single paragraph is `%2$d`.\n\nThe sum of the mood intensities per paragraph averages `%3$.1f` and peaks at `%4$d`. Paragraphs above the average: `%5$d`.</string>
+    <string name="stats_paragraph_time_start">Total paragraphs: `%1$d`</string>
+    <string name="stats_paragraph_time_early_morning">.\n\n**Early morning**: `%1$d`</string>
+    <string name="stats_paragraph_time_forenoon">.\n\n**Morning**: `%1$d`</string>
+    <string name="stats_paragraph_time_noon">.\n\n**Midday**: `%1$d`</string>
+    <string name="stats_paragraph_time_afternoon">.\n\n**Afternoon**: `%1$d`</string>
+    <string name="stats_paragraph_time_night">.\n\n**Evening**: `%1$d`</string>
+    <string name="stats_paragraph_time_midnight">.\n\n**Around midnight**: `%1$d`</string>
+    <string name="stats_paragraph_time_unknown">.\n\n**Time unknown**: `%1$d`</string>
+    <string name="stats_paragraph_time_end">.</string>
+    <string name="stats_role_relationship_poor">On bad terms</string>
+    <string name="stats_role_relationship_not_get_along">Don\'t get along</string>
+    <string name="stats_role_relationship_normal">Neutral</string>
+    <string name="stats_role_relationship_not_bad">Get along well</string>
+    <string name="stats_role_relationship_close">Close</string>
+    <string name="stats_emotion_type_positive">Positive</string>
+    <string name="stats_emotion_type_neutral">Neutral</string>
+    <string name="stats_emotion_type_negative">Negative</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_app_description">A simple, uncluttered journal that keeps your entries on your device. Write about your day anywhere, even offline. The app doesn\'t collect personal data.</string>
+    <string name="about_author_name">E_zhiyu</string>
+    <string name="about_author_role">Creator</string>
+    <string name="about_project_address">Project repository</string>
+    <string name="about_project_address_hint">Open the project repository</string>
+    <string name="about_changelog">What\'s new</string>
+    <string name="about_repository_gitee">Open Gitee</string>
+    <string name="about_repository_github">Open GitHub</string>
+    <string name="about_repository_select_title">Choose a repository</string>
+
+    <!-- App updates -->
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_auto_check_title">Check automatically</string>
+    <string name="update_auto_check_subtitle">Check for updates when the app starts</string>
+    <string name="update_not_detected_message">You\'re up to date.</string>
+    <string name="update_check_error_message">Couldn\'t check for the latest version.</string>
+    <string name="update_apk_download_state_unknown">Couldn\'t check the download status. Open your Downloads folder and install the new APK manually.</string>
+    <string name="update_apk_position_unknown">Couldn\'t locate the APK. Open your Downloads folder and install it manually.</string>
+    <string name="update_apk_download_failed">Couldn\'t download the APK.</string>
+    <string name="update_action">Update</string>
+    <string name="update_skip_version">Skip this version</string>
+    <string name="update_new_version_title">Update available</string>
+    <string name="update_install_now">Install now</string>
+    <string name="update_downloaded_message">The update has finished downloading. Install it now?</string>
+    <string name="update_install_new_version">Install update</string>
+    <string name="update_new_version_label">New version: %1$s</string>
+    <string name="update_error_not_content_uri">Expected a content URI</string>
+    <string name="update_notification_title">App update</string>
+    <string name="update_notification_description">Updating “%1$s”…</string>
+
+    <!-- FAQ -->
+    <string name="faq_title">FAQ</string>
+    <string name="faq_subtitle">Find answers to common questions</string>
+    <string name="faq_floating_notification_question">Q: Why don\'t I see banners after allowing notifications?</string>
+    <string name="faq_floating_notification_answer">A: Your device may have a separate setting for banners. In Journal reminders or Data management, open “Banners and app icon badges”. Turn on banners or floating notifications for the app, then check the settings for the relevant notification category. If notifications only appear in the notification shade, check for silent notifications and Do Not Disturb.\n\nOn some ColorOS devices, numbered badges prevent this app from showing a notification dot. In system settings, go to Notifications &amp; Control Center, open App icon badges, and choose “Dot”. This setting also affects other apps.</string>
+    <string name="faq_power_consumption_question">Q: Does the app use a lot of battery in the background?</string>
+    <string name="faq_power_consumption_answer">A: Very little needs to run in the background, so the app generally uses little power. I\'ll keep improving the performance of existing features in future updates.</string>
+    <string name="faq_ad_integration_question">Q: Will you add ads?</string>
+    <string name="faq_ad_integration_answer">A: I have no plans to. I built this app for practice and originally just wanted a journal for myself. I hate intrusive ads, and I don\'t want to collect personal information the way some apps do. Keeping the app ad-free is part of staying true to why I made it.</string>
+    <string name="faq_data_save_question">Q: Where is my data stored, and how can I move it?</string>
+    <string name="faq_data_save_answer">A: All your data stays on your device. The app never uploads it. To move your data, open Data management and export what you need.</string>
+    <string name="faq_update_question">Q: How do I update the app?</string>
+    <string name="faq_update_answer">A: You can download the APK from Releases in the project repository. The easiest way is to use “Check for updates” in the app. It downloads the latest APK from the repository. When the download finishes, tap “Install now”. If installation fails, open Downloads in your file manager and install the APK manually.</string>
+    <string name="faq_privacy_data_question">Q: Does the app collect personal data?</string>
+    <string name="faq_privacy_data_answer">A: No. The app doesn\'t collect any data. Everything you create in the app stays on your device.</string>
+
+    <!-- Errors and messages -->
+    <string name="error_dialog_title">Error details</string>
+    <string name="error_info_copied">Error details copied</string>
+    <string name="error_occurred">Something went wrong</string>
+
+    <!-- Accessibility actions and states -->
+    <string name="a11y_exit_search">Exit search</string>
+    <string name="a11y_clear_search">Clear search</string>
+    <string name="a11y_show_options">Show options</string>
+    <string name="a11y_diary_menu">Open entry menu</string>
+    <string name="a11y_loading_paragraphs">Loading paragraphs</string>
+    <string name="a11y_paragraph_menu">Open paragraph menu</string>
+    <string name="a11y_reveal_paragraph">Reveal hidden paragraph</string>
+    <string name="a11y_paragraph_privacy">Privacy: %1$s</string>
+    <string name="a11y_next_tip">Show another tip</string>
+    <string name="a11y_role_help">Learn how to use characters</string>
+    <string name="a11y_life_note_help">Learn how to use life notes</string>
+    <string name="a11y_emotion_tag_help">Learn how to use mood tags</string>
+    <string name="a11y_save_role">Save character</string>
+    <string name="a11y_save_life_note">Save life note</string>
+    <string name="a11y_save_emotion_tag">Save mood tag</string>
+    <string name="a11y_save_paragraph_changes">Save changes to paragraph</string>
+    <string name="a11y_cancel_paragraph_edit">Cancel paragraph edits</string>
+    <string name="a11y_attachment_configured">Paragraph details set</string>
+    <string name="a11y_active_filters">Active filters: %1$d</string>
+    <string name="a11y_jump_to_match">Enter a match number to jump to that paragraph</string>
+    <string name="a11y_remove_attachment">Remove media attachment %1$d</string>
+    <string name="a11y_media_details">View media details</string>
+    <string name="a11y_share_image_preview">Preview the image to share</string>
+    <string name="a11y_share_qr_code">QR code for the project repository</string>
+    <string name="a11y_share_diary_image">Image from the journal entry</string>
+    <string name="a11y_media_sort_filter">Choose how to sort and filter media</string>
+    <string name="a11y_media_file">Media file “%1$s”</string>
+    <string name="a11y_media_position">Media file %1$d of %2$d</string>
+    <string name="a11y_open_media">View full screen</string>
+    <string name="a11y_media_menu">Open media menu</string>
+    <string name="a11y_show_media_controls">Show media toolbar</string>
+    <string name="a11y_hide_media_controls">Hide media toolbar</string>
+    <string name="a11y_author_profile">Open the creator\'s GitHub profile</string>
+
+    <!-- Home screen tips -->
+    <string-array name="home_tips">
+        <item>For reliable background tasks, allow autostart and turn off battery optimization for this app.</item>
+        <item>If you\'ve set a backup folder, the app makes a backup whenever you update it.</item>
+        <item>While reading, tap the match counter to enter a number and jump straight to that match.</item>
+        <item>In Journal stats, tap a square on the activity grid to see that day\'s entry.</item>
+        <item>Everything except checking for updates works offline.</item>
+        <item>To search for several words while reading, separate them with spaces.</item>
+        <item>On Android 12 and later, your wallpaper can set the app\'s color palette. Prefer a fixed palette? Turn off Dynamic color in Settings.</item>
+        <item>Starting with Android 12, you can match the app icon to your wallpaper for a cleaner home screen.</item>
+        <item>Enjoying the app? Go to Settings → About → Project repository and give the project a star ⭐</item>
+
+        <!-- The misdecoded apostrophe in the computer’s reply is intentional. -->
+        <item>I typed “I’m fine.” My computer said “Iâ€™m fine.” Clearly one of us isn’t.</item>
+        <item>You\'re right, but Material You is a brand-new dynamic design language independently developed by Google…</item>
+        <item>The app icon depicts a collectible from Hollow Knight called the Wanderer\'s Journal.</item>
+        <item>What does “What does that mean?” mean?</item>
+        <item>The system has been destroyed!</item>
+        <item>Wife cakes contain no wives. WeChat calls itself “small and beautiful” and manages to be neither. 😡</item>
+        <item>Which came first, the chicken or the egg? The compiler or the code? 🤔</item>
+        <!-- A misheard line from Battlefield 4, kept in Chinese for the pun. -->
+        <item>好！把他们上市！</item>
+        <item>@string/share_bottom_text_default</item>
+    </string-array>
+    <string-array name="home_xiaomi_tips">
+        <item>Two lines of code and OnePlus lost a fan. Sir, I\'m a Xiaomi man!</item>
+        <item>March 8, 2026, was jokingly dubbed “Xiaomi Bootloader Unlock Day.”</item>
+        <item>Are you OK?</item>
+        <item>Did you know? Only Xiaomi devices let you jump straight to autostart settings.</item>
+        <item>Xiaomi HyperIsland (✗) Jin Fan\'s One-Handed Mode (✓)</item>
+        <item>System UI isn\'t responding…</item>
+        <item>Lei Jun! Jin Fan!</item>
+        <item>Wait, which 17 Pro Max are you? The iPhone or the Xiaomi?</item>
+        <item>You\'re definitely here to cause trouble™!</item>
+        <item>Go ask XiaoAI, “What does Lei Jun sound like?”</item>
+    </string-array>
+</resources>
