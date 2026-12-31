@@ -34,8 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
-import com.wanderer.journal.helpers.file.CompressionPreview
-import com.wanderer.journal.helpers.file.ImageFormat
+import com.wanderer.journal.helpers.file.compress.CompressionPreview
+import com.wanderer.journal.helpers.file.compress.ImageFormat
 import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.compressImage
 import com.wanderer.journal.helpers.text.shortenFileSize

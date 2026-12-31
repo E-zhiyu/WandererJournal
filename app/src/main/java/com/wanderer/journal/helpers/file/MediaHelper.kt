@@ -21,6 +21,8 @@ import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.helpers.file.compress.CompressionPreview
+import com.wanderer.journal.helpers.file.compress.prepareCompression
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext

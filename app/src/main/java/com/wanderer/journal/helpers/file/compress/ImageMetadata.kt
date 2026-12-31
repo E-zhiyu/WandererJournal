@@ -1,4 +1,4 @@
-package com.wanderer.journal.helpers.file
+package com.wanderer.journal.helpers.file.compress
 
 import java.io.File
 import java.io.IOException

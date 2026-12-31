@@ -1,4 +1,4 @@
-package com.wanderer.journal.helpers.file
+package com.wanderer.journal.helpers.file.compress
 
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
