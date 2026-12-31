@@ -50,9 +50,9 @@
         tools:targetApi="33">
         <activity
             android:name=".ui.pages.main.MainActivity"
+            android:exported="true"
             android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize"
-            android:exported="true" />
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- 只切换桌面入口，通知和快捷方式始终可以直接启动 MainActivity。 -->
         <activity-alias
@@ -94,14 +94,15 @@
             android:name=".automation.broadcast.DiaryAlarmReceiver"
             android:enabled="true"
             android:exported="false"
-            android:label="触发检查当天是否有日记的广播接收器" /> <!-- 日记提醒广播接收器 -->
+            android:label="@string/diary_alarm_receiver_label" /> <!-- 日记提醒广播接收器 -->
         <receiver
             android:name=".automation.broadcast.BootReceiver"
             android:enabled="true"
             android:exported="false"
-            android:label="开机完毕的监听器，用于自动安排第二天0点的预算重置闹钟">
+            android:label="@string/boot_receiver_label">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver> <!-- 开机广播接收器 -->
     </application>

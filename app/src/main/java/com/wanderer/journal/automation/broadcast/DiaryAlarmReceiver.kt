@@ -1,12 +1,9 @@
 package com.wanderer.journal.automation.broadcast
 
-import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.IntentActions
@@ -87,14 +84,6 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
      * @param context 上下文
      */
     private fun sendNotification(context: Context) {
-        if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
         // 点击通知跳转到主界面的写日记模式段落界面。
         val skipToWrite = Intent(context, MainActivity::class.java).apply {
             action = IntentActions.ACTION_OPEN_WRITE_DIARY
@@ -120,7 +109,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
 
         // 发送通知
         NotificationHelper.sendNotification(

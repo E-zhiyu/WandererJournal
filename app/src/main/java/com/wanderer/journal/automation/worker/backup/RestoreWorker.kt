@@ -1,17 +1,13 @@
 package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.ImportResult
-import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
-import com.wanderer.journal.helpers.ChannelInfo
-import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.file.ZipHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,17 +26,19 @@ class RestoreWorker(
     override suspend fun doWork(): Result {
         // 获取输入的数据
         val context = applicationContext
-        val inputData = inputData
+        val notifications = BackupNotifications(context, R.string.import_data)
         val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET)
         val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES)
 
         // 判断输入参数是否为空
         if (inputUriStr == null) {
+            notifications.complete("未选择备份文件，无法导入。")
             return Result.failure()
         }
+        // TODO: 文案要放到 strings.xml 中
 
         // 解压文件并写入数据
-        sendProgressNotification(context) // 发送通知
+        notifications.progress("正在导入数据……")
         val uri = inputUriStr.toUri()
         val resultFlagList = BackupDataType.entries.map { type ->
             if (choices == null || choices.getOrNull(type.ordinal) == true) {
@@ -96,14 +94,19 @@ class RestoreWorker(
                 }
             }
 
-            Result.success()
+            if (resultFlagList.all { it is ImportResult.Success }) {
+                notifications.complete("所有数据均导入成功。")
+                Result.success()
+            } else {
+                notifications.complete(buildResultMessage(resultFlagList, choices))
+                Result.failure()
+            }
         } catch (e: CancellationException) {
+            notifications.cancel()
             throw e
         } catch (_: Exception) {
+            notifications.complete("数据导入失败，请检查备份文件。")
             Result.failure()
-        } finally {
-            // 发送通知
-            sendCompletionNotification(context, resultFlagList, choices)
         }
     }
 
@@ -133,67 +136,5 @@ class RestoreWorker(
         }
 
         return strBuilder.append("。").toString()
-    }
-
-    /**
-     * 发送进度条通知。
-     *
-     * @param context 上下文
-     */
-    private fun sendProgressNotification(context: Context) {
-        // 构建通知
-        val builder = NotificationCompat.Builder(context, ChannelInfo.BACKUP_AND_RESTORE.id)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.import_data))
-            .setContentText("正在导入数据……")
-            .setProgress(0, 0, true)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-
-        // 发送通知
-        NotificationHelper.sendNotification(
-            NotificationID.BACKUP_AND_RESTORE.ordinal,
-            builder,
-            context,
-        )
-    }
-
-    /**
-     * 发送导入完成通知。
-     *
-     * @param context 上下文
-     * @param resultFlagList 各数据类型的导入结果
-     * @param choices 用户导入数据的选择情况
-     */
-    private fun sendCompletionNotification(
-        context: Context,
-        resultFlagList: List<ImportResult>,
-        choices: BooleanArray?,
-    ) {
-        val allSuccess = resultFlagList.all {
-            it.javaClass == ImportResult.Success::class.java
-        }
-        val message = if (allSuccess) {
-            "所有数据均导入成功。"
-        } else {
-            buildResultMessage(resultFlagList, choices)
-        }
-
-        // 发送通知
-        val channelID = ChannelInfo.BACKUP_AND_RESTORE.id
-        val notificationBuilder = NotificationCompat.Builder(context, channelID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.import_data))
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setAutoCancel(true)
-        NotificationHelper.sendNotification(
-            NotificationID.BACKUP_AND_RESTORE.ordinal,
-            notificationBuilder,
-            context,
-        )
     }
 }

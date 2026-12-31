@@ -17,6 +17,7 @@ import com.wanderer.journal.auxiliary.enums.unique.TagStrings
 import com.wanderer.journal.data.save.store.AppSettingSerializer
 import com.wanderer.journal.data.save.store.appSettingStore
 import com.wanderer.journal.data.save.store.autoBackupStore
+import com.wanderer.journal.data.save.store.diaryAlarmStore
 import com.wanderer.journal.data.save.store.securityStore
 import com.wanderer.journal.data.save.store.updateStore
 import com.wanderer.journal.helpers.AlarmHelper
@@ -60,10 +61,13 @@ class WandererJournal : Application() {
                 }
         }
 
-        // 在后台安排自动备份和日记提醒，避免阻塞首帧。
+        applicationScope.launch { scheduleAutoBackup() }
+
+        // 启动和设置写入完成后统一刷新闹钟，避免界面与 DataStore 并发读写旧时间。
         applicationScope.launch {
-            scheduleAutoBackup()    // 安排自动备份
-            AlarmHelper.setDiaryAlarm(this@WandererJournal) // 安排日记提醒闹钟
+            diaryAlarmStore.data
+                .catch { if (it !is IOException) throw it }
+                .collect { AlarmHelper.syncDiaryAlarm(this@WandererJournal, it) }
         }
 
         // 注册应用级生命周期观察者

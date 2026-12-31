@@ -43,7 +43,7 @@ import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.data.save.store.viewmodels.DiaryAlarmViewModel
 import com.wanderer.journal.data.save.store.viewmodels.dsDiaryAlarmViewModel
-import com.wanderer.journal.helpers.AlarmHelper
+import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
@@ -83,6 +83,42 @@ fun DiaryAlarmScreen(
     // 权限解释对话框
     var permissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
 
+    // TODO:将此处文案放到 strings.xml 中
+    fun enableReminder() {
+        val notifications = PermissionLists.getPostNotificationsPermission()
+        val exactAlarm = PermissionLists.getScheduleExactAlarmPermission()
+        val missing = when {
+            !XXPermissions.isGrantedPermission(context, notifications) -> notifications
+            !XXPermissions.isGrantedPermission(context, exactAlarm) -> exactAlarm
+            else -> {
+                vm.setSwitchOpen(true)
+                return
+            }
+        }
+        val needsNotifications = missing == notifications
+        permissionRequest = PermissionRequest.Common(
+            permissions = listOf(missing),
+            descriptionFun = {
+                if (needsNotifications) "请允许发送通知，以便在当天还没写日记时收到提醒。"
+                else "请授予精确闹钟权限，以便在指定时间提醒写日记。"
+            },
+            onAllGranted = {
+                permissionRequest = null
+                enableReminder()
+            },
+            onRequested = { granted, _ ->
+                if (granted.isNotEmpty()) {
+                    enableReminder()
+                } else {
+                    scope.launch { snackMessageChannel.send("权限未授予，日记提醒未开启。") }
+                }
+            },
+            onDoNotAskAgain = if (needsNotifications) {
+                { NotificationHelper.openSettings(context) }
+            } else null
+        )
+    }
+
     // 时间选择对话框
     var timePickerVisible by remember { mutableStateOf(false) }
 
@@ -100,34 +136,7 @@ fun DiaryAlarmScreen(
                 normalRadius = Radius.TopArray,
                 checked = alarmSettings.switch,
                 onCheckedChange = { checked ->
-                    if (!checked || XXPermissions.isGrantedPermission(
-                            context,
-                            PermissionLists.getScheduleExactAlarmPermission()
-                        )
-                    ) {
-                        if (checked) {
-                            scope.launch { AlarmHelper.setDiaryAlarm(context) }
-                        } else {
-                            AlarmHelper.cancelDiaryAlarm(context)
-                        }
-                        vm.setSwitchOpen(checked)
-                    } else {
-                        permissionRequest = PermissionRequest.Common(
-                            descriptionFun = { "该功能需要精确闹钟权限，是否前往授权？" },
-                            onAllGranted = {
-                                scope.launch { AlarmHelper.setDiaryAlarm(context) }
-                                vm.setSwitchOpen(true)
-                            },
-                            onRequested = { grantedList, _ ->
-                                if (grantedList.isNotEmpty()) {
-                                    scope.launch { AlarmHelper.setDiaryAlarm(context) }
-                                    vm.setSwitchOpen(true)
-                                    scope.launch { snackMessageChannel.send("权限已授予，已开启日记提醒功能。") }
-                                }
-                            },
-                            permissions = listOf(PermissionLists.getScheduleExactAlarmPermission())
-                        )
-                    }
+                    if (checked) enableReminder() else vm.setSwitchOpen(false)
                 }
             )
         }
@@ -170,7 +179,6 @@ fun DiaryAlarmScreen(
                                     modifier = Modifier.size(Size.bodySmallIcon),
                                     onClick = {
                                         vm.removeAlarmTime(seconds)
-                                        scope.launch { AlarmHelper.setDiaryAlarm(context = context) }
                                     }
                                 ) {
                                     Icon(
@@ -221,7 +229,6 @@ fun DiaryAlarmScreen(
                     val seconds = timePickerState.hour * 3600 + timePickerState.minute * 60
                     vm.addAlarmTime(seconds)
                     timePickerVisible = false
-                    scope.launch { AlarmHelper.setDiaryAlarm(context = context) }
                 }) { Text("确定") }
             },
             dismissButton = {

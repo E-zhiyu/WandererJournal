@@ -304,6 +304,11 @@
     <string name="error_info">错误信息</string>
     <string name="camera_permission_subtitle">允许使用摄像头</string>
     <string name="notification_permission_subtitle">允许发送通知</string>
+    <string name="notification_display">横幅与桌面角标</string>
+    <string name="notification_display_subtitle">解决悬浮通知和角标无效的问题</string>
+    <string name="notification_display_help">如果授予通知权限后无法弹出悬浮通知，可能是系统默认关闭了悬浮通知开关，请在应用通知设置中开启“横幅”或“悬浮通知”。\n\n要显示红点，请在系统通知设置中允许桌面角标。若数字模式下没有红点，可将角标样式改为“圆点”。部分系统会同时更改所有应用的角标样式。</string>
+    <string name="notification_app_settings">应用通知设置</string>
+    <string name="notification_settings_unavailable">请长按桌面图标，在应用信息中打开通知设置。</string>
     <string name="auto_start_permission_subtitle">允许退出后自动重启</string>
     <string name="ignore_battery_optimization_subtitle">调整原生的电池优化策略</string>
     <string name="alarm_permission_subtitle">允许设置精确的定时任务</string>
@@ -320,7 +325,7 @@
     <string name="confirm">确认</string>
     <string name="input_text">输入文本</string>
     <string name="share_bottom_text_supporting">可在分享日记为图片时看到，留空以使用默认文本</string>
-    <string name="alarm_total_switch_subtitle">开启会在指定时间提醒写日记</string>
+    <string name="alarm_total_switch_subtitle">当天未写日记时按时提醒</string>
     <string name="add_alarm_time_subtitle">添加日记提醒时间</string>
     <string name="select_alarm_time">选择提醒时间</string>
     <string name="delete_alarm_time">删除 %1$s 的日记提醒</string>
@@ -379,7 +384,7 @@
     <string name="troubleshooting">疑难解答</string>
     <string name="help_solve_some_common_problems">帮助解决一些常见的问题</string>
     <string name="floating_notification_question">Q : 为什么授予通知权限后不会弹出悬浮通知？</string>
-    <string name="floating_notification_answer">A : 部分定制安卓系统修改了通知发送逻辑，只允许部分经过厂商验证的应用发送悬浮通知。您可以尝试长按应用图标进入应用设置界面，在通知设置中手动为特定通知渠道允许发送悬浮通知。</string>
+    <string name="floating_notification_answer">允许发送通知后，系统仍可能单独关闭横幅。在“日记提醒”或“数据管理”中打开“横幅与桌面角标”，先开启应用的横幅或悬浮通知，再检查对应通知类别。若只有通知栏出现消息，请同时检查静默通知和勿扰模式。\n\n部分 ColorOS 设备在数字角标模式下不会为本应用显示红点。可在系统的“通知与控制中心”中打开“桌面角标”，选择“圆点”。该选项会影响其他应用。</string>
     <string name="power_consumption_question">Q : APP在后台运行时会特别耗电吗？</string>
     <string name="power_consumption_answer">A : 本APP十分注重性能优化，没有太多需要后台运行的功能，对性能的开销并不算太大，而且在后续的更新中作者也会持续优化旧功能的性能。</string>
     <string name="ad_integration_question">Q : 作者会为APP接入广告吗？</string>
@@ -449,7 +454,9 @@
     <string name="how_to_exit_muti_choice_message">返回可退出多选模式。</string>
     <string name="saved">已保存</string>
     <string name="picture_is_generating_message">正在生成图片……</string>
-    <string name="location_do_not_need_newwork">获取地理位置无需互联网连接</string>
+    <string name="location_do_not_need_network">获取地理位置无需互联网连接</string>
+    <string name="boot_receiver_label">恢复日记提醒闹钟</string>
+    <string name="diary_alarm_receiver_label">触发检查当天是否有日记的广播接收器</string>
 
     <!-- 无障碍操作与状态 -->
     <string name="a11y_exit_search">退出搜索</string>

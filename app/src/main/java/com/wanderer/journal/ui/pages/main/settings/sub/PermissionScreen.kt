@@ -43,12 +43,15 @@ import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.helpers.ChannelInfo
+import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.PermissionDoNotShowAgainEvent
 import com.wanderer.journal.helpers.PermissionRequest
 import com.wanderer.journal.helpers.isAutoStartDefined
 import com.wanderer.journal.helpers.requestAutoStartPermission
 import com.wanderer.journal.ui.components.screen.LazyLargeTopAppBarScaffold
 import com.wanderer.journal.ui.components.dialogs.PermissionExplanationDialog
+import com.wanderer.journal.ui.components.settings.NotificationSettingsItem
 import com.wanderer.journal.ui.components.settings.SettingClickableItem
 import com.wanderer.journal.ui.components.settings.TipTitle
 import com.wanderer.journal.ui.theme.MaterialAppTheme
@@ -180,13 +183,7 @@ fun PermissionScreen(
                         permissions = listOf(PermissionLists.getPostNotificationsPermission())
                     )
                 },
-                onLongClick = {
-                    WandererJournal.lockLifecycleObserver(true)
-                    XXPermissions.startPermissionActivity(
-                        context,
-                        PermissionLists.getCameraPermission()
-                    )
-                },
+                onLongClick = { NotificationHelper.openSettings(context) },
                 icon = ImageVector.vectorResource(R.drawable.outline_notification_settings_24),
                 normalRadius = Radius.MiddleArray
             )
@@ -342,6 +339,12 @@ fun PermissionScreen(
                 icon = Icons.Outlined.LocationOn,
                 normalRadius = Radius.BottomArray
             )
+        }
+
+        // 通知设置项
+        item {
+            Spacer(modifier = Modifier.height(Interval.DefaultPadding))
+            NotificationSettingsItem(ChannelInfo.DIARY_ALARM)
         }
 
         item {

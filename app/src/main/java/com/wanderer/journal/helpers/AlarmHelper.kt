@@ -5,12 +5,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.wanderer.journal.DiaryAlarm
 import com.wanderer.journal.automation.broadcast.DiaryAlarmReceiver
 import com.wanderer.journal.auxiliary.enums.unique.PendingRequestCode
-import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.store.diaryAlarmStore
-import kotlinx.coroutines.flow.last
-import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -80,37 +79,34 @@ object AlarmHelper {
      * @param context 上下文
      */
     suspend fun setDiaryAlarm(context: Context) {
-        // 获取时间数据
-        val alarmSettings = context.diaryAlarmStore.data.last()
-        val savedTimeList =
-            alarmSettings.alarmTimeList.mapNotNull { TypeConverter.toLocalTime(it * 1000) }.sorted()
+        syncDiaryAlarm(context, context.diaryAlarmStore.data.first())
+    }
 
-        // 算出下一次提醒时间
-        val nextAlarmTime = if (savedTimeList.isEmpty()) {
-            val todayNightAlarmDateTime = LocalDate.now().atTime(LocalTime.of(21, 0))
-            if (!LocalDateTime.now().isBefore(todayNightAlarmDateTime)) {
-                todayNightAlarmDateTime.plusDays(1)
-            } else {
-                todayNightAlarmDateTime
-            }
-        } else {
-            val currentDate = LocalDate.now()
-            val currentTime = LocalTime.now()
-            val laterTime = savedTimeList.firstOrNull { currentTime.isBefore(it) }
-            if (laterTime == null) {
-                currentDate.plusDays(1).atTime(savedTimeList.first())
-            } else {
-                currentDate.atTime(laterTime)
-            }
+    fun syncDiaryAlarm(context: Context, settings: DiaryAlarm) {
+        val next = nextDiaryAlarm(settings, LocalDateTime.now())
+        if (next == null) {
+            cancelDiaryAlarm(context)
+            return
         }
-
-        val toDiaryAlarmReceiver = Intent(context, DiaryAlarmReceiver::class.java)
         setAlarm(
-            dateTime = nextAlarmTime,
+            dateTime = next,
             requestCode = PendingRequestCode.REQUEST_SET_DIARY_ALARM.ordinal,
-            intent = toDiaryAlarmReceiver,
+            intent = Intent(context, DiaryAlarmReceiver::class.java),
             context = context
         )
+    }
+
+    internal fun nextDiaryAlarm(settings: DiaryAlarm, now: LocalDateTime): LocalDateTime? {
+        if (!settings.switch) return null
+        val times = settings.alarmTimeList
+            .filter { it in 0 until 86_400 }
+            .map { LocalTime.ofSecondOfDay(it.toLong()) }
+            .ifEmpty { listOf(LocalTime.of(21, 0)) }
+        val today = now.toLocalDate()
+        return times.minOf { time ->
+            val candidate = today.atTime(time)
+            if (candidate > now) candidate else candidate.plusDays(1)
+        }
     }
 
     /**

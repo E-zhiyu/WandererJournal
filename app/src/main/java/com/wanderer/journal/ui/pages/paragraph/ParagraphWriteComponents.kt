@@ -1169,7 +1169,7 @@ private fun AttachmentLocationPage(
             )
             Spacer(modifier = Modifier.width(Interval.TipTextIconPadding))
             Text(
-                text = stringResource(R.string.location_do_not_need_newwork),
+                text = stringResource(R.string.location_do_not_need_network),
                 color = MaterialTheme.colorScheme.outline,
                 style = MaterialTheme.typography.bodySmall
             )

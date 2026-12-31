@@ -2,21 +2,17 @@ package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
 import android.net.Uri
-import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wanderer.journal.R
-import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.data.backup.BackupJson
 import com.wanderer.journal.data.backup.DataInfoMap
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
 import com.wanderer.journal.data.save.store.autoBackupStore
-import com.wanderer.journal.helpers.ChannelInfo
-import com.wanderer.journal.helpers.NotificationHelper
 import com.wanderer.journal.helpers.file.ZipHelper
 import com.wanderer.journal.helpers.file.generateBackupFileName
 import com.wanderer.journal.helpers.file.writeContentToTempDataFile
@@ -38,9 +34,22 @@ class BackupWorker(
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
-        // 获取传入的参数
-        val context = applicationContext
-        val inputData = inputData
+        val notifications = BackupNotifications(applicationContext, R.string.export_data)
+        notifications.progress("正在导出数据……")
+        return try {
+            exportData(applicationContext)
+            notifications.complete("数据导出完成")
+            Result.success()
+        } catch (e: CancellationException) {
+            notifications.cancel()
+            throw e
+        } catch (_: Exception) {
+            notifications.complete("数据导出失败，请检查备份位置和可用空间。")
+            Result.failure()
+        }
+    }
+
+    private suspend fun exportData(context: Context) {
         val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET)
         val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES)
 
@@ -60,47 +69,34 @@ class BackupWorker(
             finalBackupFileUri = inputUriStr.toUri()
         } else {
             val savedBackupTarget = context.autoBackupStore.data.first().backupDirectory
-            if (savedBackupTarget.isEmpty()) {
-                return Result.failure()
-            }
+            check(savedBackupTarget.isNotEmpty())
 
             // 创建备份文件
             val fileName = generateBackupFileName()
             val backupDir = DocumentFile.fromTreeUri(context, Uri.parse(savedBackupTarget))
-                ?: return Result.failure()
-            val backupFile =
-                backupDir.createFile("application/zip", fileName) ?: return Result.failure()
+                ?: error("无法访问备份目录")
+            val backupFile = backupDir.createFile("application/zip", fileName)
+                ?: error("无法创建备份文件")
 
             finalBackupFileUri = backupFile.uri
         }
 
         // 执行备份逻辑
-        sendProgressNotification(context) // 发送通知
         val includeMedia =
             choices == null || choices.getOrNull(BackupDataType.DIARY.ordinal) == true
 
-        return try {
-            // 写入备份数据信息
-            writeDataInfoToFile(context, choices)
+        // 写入备份数据信息
+        writeDataInfoToFile(context, choices)
 
-            // 并发导出各类数据
-            coroutineScope {
-                backupHelpers.map { helper ->
-                    async { helper.exportDataToTempFile(context) }
-                }.awaitAll()
-            }
-
-            // 打包备份文件
-            ZipHelper.createBackupFile(finalBackupFileUri, context, includeMedia)
-            Result.success()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            Result.failure()
-        } finally {
-            // 发送通知
-            sendCompletionNotification(context)
+        // 并发导出各类数据
+        coroutineScope {
+            backupHelpers.map { helper ->
+                async { helper.exportDataToTempFile(context) }
+            }.awaitAll()
         }
+
+        // 打包备份文件
+        ZipHelper.createBackupFile(finalBackupFileUri, context, includeMedia)
     }
 
     /**
@@ -119,50 +115,4 @@ class BackupWorker(
                 content,
             )
         }
-
-    /**
-     * 发送进度条通知。
-     *
-     * @param context 上下文
-     */
-    private fun sendProgressNotification(context: Context) {
-        // 构建通知
-        val builder = NotificationCompat.Builder(context, ChannelInfo.BACKUP_AND_RESTORE.id)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.export_data))
-            .setContentText("正在导出数据……")
-            .setProgress(0, 0, true)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-
-        // 发送通知
-        NotificationHelper.sendNotification(
-            NotificationID.BACKUP_AND_RESTORE.ordinal,
-            builder,
-            context,
-        )
-    }
-
-    /**
-     * 发送导出完成通知。
-     *
-     * @param context 上下文
-     */
-    private fun sendCompletionNotification(context: Context) {
-        val channelID = ChannelInfo.BACKUP_AND_RESTORE.id
-        val notificationBuilder = NotificationCompat.Builder(context, channelID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(context.getString(R.string.export_data))
-            .setContentText("数据导出完成")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setTimeoutAfter(5000)
-            .setAutoCancel(true)
-        NotificationHelper.sendNotification(
-            NotificationID.BACKUP_AND_RESTORE.ordinal,
-            notificationBuilder,
-            context,
-        )
-    }
 }
