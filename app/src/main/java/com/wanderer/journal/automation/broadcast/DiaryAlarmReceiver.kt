@@ -11,8 +11,8 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.IntentActions
-import com.wanderer.journal.auxiliary.enums.intent.NotificationID
-import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
+import com.wanderer.journal.auxiliary.enums.unique.NotificationID
+import com.wanderer.journal.auxiliary.enums.unique.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.store.diaryAlarmStore

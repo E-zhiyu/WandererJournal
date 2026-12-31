@@ -8,7 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.ImportResult
-import com.wanderer.journal.auxiliary.enums.intent.NotificationID
+import com.wanderer.journal.auxiliary.enums.unique.NotificationID
 import com.wanderer.journal.auxiliary.enums.types.BackupDataType
 import com.wanderer.journal.auxiliary.enums.unique.KeyStrings
 import com.wanderer.journal.auxiliary.enums.unique.LogTags

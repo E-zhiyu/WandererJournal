@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.wanderer.journal.automation.broadcast.DiaryAlarmReceiver
-import com.wanderer.journal.auxiliary.enums.intent.PendingRequestCode
+import com.wanderer.journal.auxiliary.enums.unique.PendingRequestCode
 import com.wanderer.journal.auxiliary.enums.unique.LogTags
 import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.store.diaryAlarmStore

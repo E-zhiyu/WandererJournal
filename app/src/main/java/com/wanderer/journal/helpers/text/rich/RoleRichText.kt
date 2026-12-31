@@ -44,15 +44,6 @@ object RoleRichText : RichTextDefinition(
     fun mention(name: String, roleId: Long): String = "[role_ref:@$name]($roleId)"
 
     /**
-     * 生成角色引用的原文（编号为字符串时使用）。
-     *
-     * @param name   引用名
-     * @param roleId 角色编号的字符串形式
-     * @return `[role_ref:@名字](编号)`
-     */
-    fun mention(name: String, roleId: String): String = "[role_ref:@$name]($roleId)"
-
-    /**
      * 生成角色引用的原文。
      *
      * 引用名与角色界面保持一致：优先用显示名称，没有显示名称时退回角色名称
