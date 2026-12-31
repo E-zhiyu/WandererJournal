@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -82,11 +81,11 @@ import com.wanderer.journal.helpers.LocationHelper
 import com.wanderer.journal.helpers.text.rememberRichText
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.helpers.text.toRoman
-import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
-import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.StickyHeaderPill
 import com.wanderer.journal.ui.components.TopBarListScope
+import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
+import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import dev.chrisbanes.haze.HazeState
@@ -142,7 +141,9 @@ fun ParagraphLazyList(
 
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize().hazeSource(hazeState),
+        modifier = modifier
+            .fillMaxSize()
+            .hazeSource(hazeState),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.Top
     ) {
@@ -686,26 +687,5 @@ fun ParagraphEmptyState(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.outline
         )
-    }
-}
-
-/**
- * 列表的加载状态。
- *
- * @param modifier 布局修饰符
- * @param bottomPadding 底部需要避让的高度（写日记模式下为输入框与键盘的高度）
- */
-@Composable
-fun ParagraphLoadingState(
-    modifier: Modifier = Modifier,
-    bottomPadding: Dp = 0.dp
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(bottom = bottomPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        CircularProgressIndicator()
     }
 }

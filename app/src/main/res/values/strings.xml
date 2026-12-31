@@ -433,6 +433,7 @@
     <string name="a11y_clear_search">清空搜索内容</string>
     <string name="a11y_show_options">展开选项</string>
     <string name="a11y_diary_menu">打开日记操作菜单</string>
+    <string name="a11y_loading_paragraphs">正在加载段落</string>
     <string name="a11y_paragraph_menu">打开段落操作菜单</string>
     <string name="a11y_reveal_paragraph">查看隐藏的段落内容</string>
     <string name="a11y_paragraph_privacy">隐私类别：%1$s</string>

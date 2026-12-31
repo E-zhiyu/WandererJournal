@@ -810,7 +810,7 @@ fun ParagraphScreen(
         }
     ) { innerPadding ->
         val topBarHeight = innerPadding.calculateTopPadding()
-        // 仅占位内容在顶栏下方居中。列表从屏幕顶部开始布局，让卡片滚入顶栏背后。
+        // 骨架屏和空状态避开顶栏。列表从屏幕顶部开始布局，让卡片滚入顶栏背后。
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -825,7 +825,7 @@ fun ParagraphScreen(
                     // ---------------- 读日记模式 ----------------
                     Box(modifier = Modifier.weight(1f)) {
                         if (isLoading) {
-                            ParagraphLoadingState()
+                            ParagraphLoadingState(bottomPadding = navigationBarsDp)
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState()
                         } else {
