@@ -75,7 +75,6 @@ abstract class DiaryDb : RoomDatabase() {
          * @param context 上下文
          * @return 数据库实例
          */
-        @JvmStatic
         fun getInstance(context: Context): DiaryDb {
             return INSTANCE ?: synchronized(DiaryDb::class.java) {
                 INSTANCE ?: Room.databaseBuilder(

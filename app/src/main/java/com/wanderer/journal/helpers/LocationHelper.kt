@@ -118,7 +118,6 @@ object LocationHelper {
      * @param listener 位置监听器
      * @return 请求结果，[LocationRequestResult.isStarted] 为 false 时表示没能开始监听
      */
-    @JvmStatic
     fun requestCurrentLocation(
         context: Context,
         listener: CurrentLocationListener
@@ -167,7 +166,6 @@ object LocationHelper {
      * @param context 上下文
      * @param listeners 需要取消监听的监听器，可以为 null
      */
-    @JvmStatic
     fun removeLocationListeners(context: Context, listeners: List<LocationListener>?) {
         if (listeners.isNullOrEmpty()) return
 
@@ -180,7 +178,6 @@ object LocationHelper {
      *
      * @param context 上下文
      */
-    @JvmStatic
     fun openLocationServiceSettings(context: Context) {
         val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
         if (context !is Activity) {
@@ -216,7 +213,6 @@ object LocationHelper {
      * @param isFineLocation 是否为精确位置
      * @return 表示坐标的字符串
      */
-    @JvmStatic
     fun locationToString(
         context: Context,
         latitude: Double?,

@@ -18,7 +18,6 @@ object BiometricHelper {
      * @param callback 身份验证回调
      */
     @SuppressLint("WrongConstant")
-    @JvmStatic
     fun showBiometricPrompt(
         activity: FragmentActivity,
         title: String,

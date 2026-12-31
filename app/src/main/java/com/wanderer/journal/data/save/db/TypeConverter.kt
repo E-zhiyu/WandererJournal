@@ -61,7 +61,6 @@ object TypeConverter {
      * @return 转换后的 UTC 毫秒级时间戳；入参为 null 时返回 null
      */
     @TypeConverter
-    @JvmStatic
     fun fromLocalDate(date: LocalDate?): Long? =
         date?.atStartOfDay()?.toInstant(ZoneOffset.UTC)?.toEpochMilli()
 

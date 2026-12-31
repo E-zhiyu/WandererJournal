@@ -181,7 +181,6 @@ class WandererJournal : Application() {
         /**
          * 锁定生命周期观察者
          */
-        @JvmStatic
         fun lockLifecycleObserver(isLocked: Boolean) {
             isLifecycleObserverLocked = isLocked
         }
