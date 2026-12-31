@@ -71,7 +71,7 @@ internal class ImageWriter(
 
     fun verifyMetadata() {
         val actual = buffer.copyOf()
-        for ((part, position) in copies) {
+        for ([part, position] in copies) {
             original.seek(part.offset)
             output.seek(position)
             var remaining = part.length
@@ -138,13 +138,13 @@ private fun ImageWriter.writePng() {
     val encoded = pixels.chunks(webp = false)
     output.writeLong(PNG_SIGNATURE)
     var inserted = false
-    for (chunk in encoded) {
-        if (chunk.name == "IDAT" && !inserted) {
+    for ((name, part) in encoded) {
+        if (name == "IDAT" && !inserted) {
             // 包含 CRC 和旧式文本 EXIF，避免重新序列化。
             chunks.filter { it.name in pngMetadata }.forEach { copyMetadata(it.part) }
             inserted = true
         }
-        if (chunk.name !in pngMetadata) copyPixels(chunk.part)
+        if (name !in pngMetadata) copyPixels(part)
     }
     checkImage(inserted)
 }
@@ -191,9 +191,9 @@ private fun ImageWriter.writeWebp(width: Int, height: Int) {
     output.writeUIntLE(flags.toLong())
     output.write24(width - 1)
     output.write24(height - 1)
-    for (chunk in encoded) {
-        if (chunk.name != "VP8X" && chunk.name != "EXIF" && chunk.name != "XMP ") {
-            copyPixels(chunk.part)
+    for ((name, part) in encoded) {
+        if (name != "VP8X" && name != "EXIF" && name != "XMP ") {
+            copyPixels(part)
         }
     }
     metadata.forEach { copyMetadata(it.part) }
