@@ -234,12 +234,10 @@ fun DiaryScreen(
                     )
                 },
                 onDelete = {
-                    val message =
-                        "删除该日记会导致其包含的所有段落内容和媒体文件都会永久消失，确认要删除${
-                            CustomDateTimeFormatter.LocalDate.format(
-                                item.diary.diaryDate
-                            )
-                        }的日记吗？"
+                    val message = resource.getString(
+                        R.string.diary_delete_message,
+                        CustomDateTimeFormatter.LocalDate.format(item.diary.diaryDate)
+                    )
                     diaryDeleteRequest = DiaryDeleteRequest(
                         message = message,
                         onConfirm = {
@@ -432,7 +430,7 @@ fun DiaryListItem(
 
                 Spacer(modifier = Modifier.width(20.dp))
                 Text(
-                    text = "${item.charCount}字",
+                    text = stringResource(R.string.character_count, item.charCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                 )

@@ -209,6 +209,7 @@ object LocationHelper {
     /**
      * 将经纬度和海拔转换为表示坐标的字符串。
      *
+     * @param context 上下文
      * @param latitude 纬度
      * @param longitude 经度
      * @param altitude 海拔
@@ -217,6 +218,7 @@ object LocationHelper {
      */
     @JvmStatic
     fun locationToString(
+        context: Context,
         latitude: Double?,
         longitude: Double?,
         altitude: Double?,
@@ -240,16 +242,15 @@ object LocationHelper {
 
         // 是否为精确位置
         if (!isFineLocation) {
-            builder.append("（粗略）")
+            builder.append(context.getString(R.string.location_coarse_suffix))
         }
 
         // 海拔
         if (altitude != null) {
             builder.append("\n")
 
-            val altitudeStr = String.format(
-                Locale.getDefault(),
-                "海拔：%.2f米",
+            val altitudeStr = context.getString(
+                R.string.location_altitude_format,
                 altitude
             )
             builder.append(altitudeStr)

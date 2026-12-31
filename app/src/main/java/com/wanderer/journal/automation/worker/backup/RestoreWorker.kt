@@ -32,13 +32,12 @@ class RestoreWorker(
 
         // 判断输入参数是否为空
         if (inputUriStr == null) {
-            notifications.complete("未选择备份文件，无法导入。")
+            notifications.complete(context.getString(R.string.restore_no_file))
             return Result.failure()
         }
-        // TODO: 文案要放到 strings.xml 中
 
         // 解压文件并写入数据
-        notifications.progress("正在导入数据……")
+        notifications.progress(context.getString(R.string.restore_importing))
         val uri = inputUriStr.toUri()
         val resultFlagList = BackupDataType.entries.map { type ->
             if (choices == null || choices.getOrNull(type.ordinal) == true) {
@@ -52,7 +51,7 @@ class RestoreWorker(
             // 读取备份文件信息
             val infoMap = withContext(Dispatchers.IO) {
                 ZipHelper.getDataInfoFromBackupFile(context, uri)
-            } ?: throw RuntimeException("无法读取备份文件信息，请选择正确的备份文件")
+            } ?: throw RuntimeException(context.getString(R.string.restore_error_read_info))
 
             // 获取需要解压的文件名
             val allowedFileNameSet = mutableSetOf<String>()
@@ -95,17 +94,17 @@ class RestoreWorker(
             }
 
             if (resultFlagList.all { it is ImportResult.Success }) {
-                notifications.complete("所有数据均导入成功。")
+                notifications.complete(context.getString(R.string.restore_all_success))
                 Result.success()
             } else {
-                notifications.complete(buildResultMessage(resultFlagList, choices))
+                notifications.complete(buildResultMessage(context, resultFlagList, choices))
                 Result.failure()
             }
         } catch (e: CancellationException) {
             notifications.cancel()
             throw e
         } catch (_: Exception) {
-            notifications.complete("数据导入失败，请检查备份文件。")
+            notifications.complete(context.getString(R.string.restore_failed))
             Result.failure()
         }
     }
@@ -118,10 +117,11 @@ class RestoreWorker(
      * @return 数据导入反馈通知的内容
      */
     private fun buildResultMessage(
+        context: Context,
         resultList: List<ImportResult>,
         choices: BooleanArray?,
     ): String {
-        val strBuilder = StringBuilder("数据导入发生异常")
+        val strBuilder = StringBuilder(context.getString(R.string.restore_result_error_prefix))
 
         // 根据结果生成反馈信息
         for (dataType in BackupDataType.entries) {
@@ -132,9 +132,15 @@ class RestoreWorker(
                 continue
             }
 
-            strBuilder.append("，“").append(dataType.title).append("”").append(result.title)
+            strBuilder.append(
+                context.getString(
+                    R.string.restore_result_item,
+                    context.getString(dataType.titleRes),
+                    context.getString(result.titleRes)
+                )
+            )
         }
 
-        return strBuilder.append("。").toString()
+        return strBuilder.append(context.getString(R.string.restore_result_suffix)).toString()
     }
 }

@@ -1,9 +1,12 @@
 package com.wanderer.journal.auxiliary.enums.settings
 
+import androidx.annotation.StringRes
+import com.wanderer.journal.R
+
 enum class RepositoryAddress(
-    val title: String,
+    @param:StringRes val titleRes: Int,
     val address: String,
 ) {
-    GITEE(title = "前往Gitee", address = "https://gitee.com/e-zhiyu/wanderer-journal"),
-    GITHUB(title = "前往GitHub", address = "https://github.com/E-zhiyu/WandererJournal");
+    GITEE(titleRes = R.string.repository_gitee, address = "https://gitee.com/e-zhiyu/wanderer-journal"),
+    GITHUB(titleRes = R.string.repository_github, address = "https://github.com/E-zhiyu/WandererJournal");
 }

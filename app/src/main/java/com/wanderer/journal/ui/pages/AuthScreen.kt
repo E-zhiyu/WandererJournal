@@ -102,6 +102,7 @@ fun AuthScreen(
     }
 
     // 弹出 Biometric 对话框
+    val authPromptTitle = stringResource(R.string.auth_prompt_title)
     val authAutoClosedTip = stringResource(R.string.auth_auto_closed)
     val leftRetryCountTip = stringResource(R.string.auth_left_retry_count)
     fun showBiometric() {
@@ -109,7 +110,7 @@ fun AuthScreen(
         isPrompting = true
 
         BiometricHelper.showBiometricPrompt(
-            title = "您已启用身份验证",
+            title = authPromptTitle,
             activity = activity,
             callback = object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -128,7 +129,7 @@ fun AuthScreen(
                         errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
                     ) {
                         // 设备无锁屏/不支持生物验证时关闭身份验证，否则用户可能无法进入 APP
-                        showSnack("${errString}，${authAutoClosedTip}")
+                        showSnack(context.getString(R.string.auth_error_auto_closed, errString, authAutoClosedTip))
                         securityViewModel.setAuthSwitchOpen(false)
                         onAuthSuccess() // 关闭验证后视为通过，直接进入
                     } else {

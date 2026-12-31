@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -20,49 +21,50 @@ import com.wanderer.journal.R
 
 enum class ChannelInfo(
     val id: String,
-    private val channelBuilder: (ChannelInfo) -> NotificationChannel,
+    @param:StringRes val nameRes: Int,
+    @param:StringRes private val descriptionRes: Int,
 ) {
     DIARY_ALARM(
         id = "diary_alarm_channel",
-        channelBuilder = { info ->
-            NotificationChannel(
-                info.id,
-                "日记提醒", // TODO:文案不应固定
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                enableLights(true)                    // 灯光
-                description = "忘记记日记时发送提醒通知"  // 描述
-
-                // 声音
-                val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                val audioAttributes = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .build()
-                setSound(defaultSoundUri, audioAttributes)
-            }
-        },
+        nameRes = R.string.diary_alarm,
+        descriptionRes = R.string.diary_alarm_channel_description,
     ),
     BACKUP_AND_RESTORE(
         id = "backup_channel",
-        channelBuilder = { info ->
-            NotificationChannel(
-                info.id,
-                "备份与恢复",
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = "进行数据备份与恢复操作时的通知"
-            }
-        },
+        nameRes = R.string.backup_and_restore,
+        descriptionRes = R.string.backup_channel_description,
     );
 
     /**
      * 获取通知渠道实例
      *
+     * @param context 上下文
      * @return 通知渠道实例
      */
-    fun getNotificationChannel(): NotificationChannel = channelBuilder(this).apply {
-        setShowBadge(true)
+    fun getNotificationChannel(context: Context): NotificationChannel {
+        val channel = NotificationChannel(
+            id,
+            context.getString(nameRes),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(descriptionRes)
+        }
+
+        if (this == DIARY_ALARM) {
+            channel.enableLights(true)                    // 灯光
+
+            // 声音
+            val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val audioAttributes = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build()
+            channel.setSound(defaultSoundUri, audioAttributes)
+        }
+
+        return channel.apply {
+            setShowBadge(true)
+        }
     }
 }
 
@@ -76,7 +78,7 @@ object NotificationHelper {
         val notificationManager =
             context.getSystemService(NotificationManager::class.java) ?: return
         ChannelInfo.entries.forEach { info ->
-            notificationManager.createNotificationChannel(info.getNotificationChannel())
+            notificationManager.createNotificationChannel(info.getNotificationChannel(context))
         }
     }
 

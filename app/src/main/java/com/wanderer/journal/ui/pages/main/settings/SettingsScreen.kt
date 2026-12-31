@@ -32,7 +32,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
-import com.wanderer.journal.auxiliary.classes.CHANGELOG
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
@@ -119,7 +118,7 @@ fun SettingsScreen(
             onConfirm = null,
             cancelTitle = stringResource(R.string.close),
             title = stringResource(R.string.changelog),
-            message = CHANGELOG.replace("# ", "#### "),
+            message = stringResource(R.string.changelog_content).replace("# ", "#### "),
             markdown = true,
         )
     }
@@ -282,7 +281,7 @@ private fun SettingsContent(
                 icon = ImageVector.vectorResource(R.drawable.outline_mobile_24),
                 options = FirstScreen.entries,
                 selected = FirstScreen.entries[appSettings.firstScreen],
-                optionText = { it.title },
+                optionText = { stringResource(it.titleRes) },
                 optionIcon = { screen ->
                     when (screen) {
                         FirstScreen.DIARY -> ImageVector.vectorResource(R.drawable.baseline_menu_book_24)
@@ -389,9 +388,13 @@ private fun SettingsContent(
                 checked = securitySettings.authSwitch,
                 normalRadius = Radius.TopArray,
                 onCheckedChange = { targetChecked ->
-                    val title = if (targetChecked) "启用身份验证" else "关闭身份验证"
+                    val title = if (targetChecked) {
+                        context.getString(R.string.auth_enable_title)
+                    } else {
+                        context.getString(R.string.auth_disable_title)
+                    }
                     if (activity == null) {
-                        showSnack("未能获取当前界面，无法进行身份验证")
+                        showSnack(context.getString(R.string.auth_activity_unavailable))
                     } else {
                         BiometricHelper.showBiometricPrompt(
                             title = title,
@@ -399,7 +402,12 @@ private fun SettingsContent(
                             callback = object : BiometricPrompt.AuthenticationCallback() {
                                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                                     securityVm.setAuthSwitchOpen(targetChecked)
-                                    showSnack(if (targetChecked) "已启用身份验证" else "已关闭身份验证")
+                                    showSnack(
+                                        context.getString(
+                                            if (targetChecked) R.string.auth_enabled
+                                            else R.string.auth_disabled
+                                        )
+                                    )
                                 }
 
                                 override fun onAuthenticationError(
@@ -428,7 +436,7 @@ private fun SettingsContent(
                 icon = ImageVector.vectorResource(R.drawable.outline_safety_check_24),
                 options = AuthOpportunity.entries,
                 selected = AuthOpportunity.entries[securitySettings.authOpportunity],
-                optionText = { it.title },
+                optionText = { stringResource(it.titleRes) },
                 optionIcon = { opportunity ->
                     when (opportunity) {
                         AuthOpportunity.EVERY_TIME -> Icons.Outlined.Lock

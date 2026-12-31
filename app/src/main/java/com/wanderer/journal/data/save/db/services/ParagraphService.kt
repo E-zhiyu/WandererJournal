@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.wanderer.journal.R
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
@@ -67,7 +68,7 @@ internal class ParagraphService(
             for (uri in attachment.mediaUris) {
                 if (uri.scheme != ContentResolver.SCHEME_CONTENT) continue
                 val file = copyFile(appContext, uri, DirectoryPaths.MEDIA.getDir(appContext))
-                copied.add(checkNotNull(file) { "无法复制段落媒体文件" }.toUri())
+                copied.add(checkNotNull(file) { appContext.getString(R.string.paragraph_error_copy_media) }.toUri())
             }
 
             db.withTransaction {
@@ -81,7 +82,7 @@ internal class ParagraphService(
                 val id = if (paragraphId == null) {
                     dao.insertParagraph(paragraph)
                 } else {
-                    check(dao.updateParagraph(paragraph) == 1) { "要修改的段落已不存在" }
+                    check(dao.updateParagraph(paragraph) == 1) { appContext.getString(R.string.paragraph_error_not_found) }
                     dao.deleteLocationByParagraphId(paragraphId)
                     val obsolete = dao.getMediaByParagraphId(paragraphId)
                         .filterNot { it.fileUri in attachment.mediaUris }

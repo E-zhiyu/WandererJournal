@@ -1,6 +1,7 @@
 package com.wanderer.journal.ui.pages.paragraph
 
 import android.Manifest
+import android.content.Context
 import android.location.Location
 import android.net.Uri
 import android.widget.Toast
@@ -1070,6 +1071,7 @@ private fun AttachmentLocationPage(
     onRecordingChange: (Boolean) -> Unit,
     onLocationModeChange: (ParagraphLocationMode) -> Unit
 ) {
+    val context = LocalContext.current
     val mode = attachment.locationMode
     val recording = attachment.isLocationRecording
 
@@ -1131,7 +1133,7 @@ private fun AttachmentLocationPage(
             title = stringResource(R.string.location_current),
             description = when {
                 !recording -> stringResource(R.string.location_current_unavailable)
-                attachment.location != null -> formatLocation(attachment.location)
+                attachment.location != null -> formatLocation(attachment.location, context)
                 else -> stringResource(R.string.location_locating)
             },
             selected = mode == ParagraphLocationMode.CURRENT,
@@ -1143,7 +1145,7 @@ private fun AttachmentLocationPage(
         if (originalLocation != null) {
             LocationOptionRow(
                 title = stringResource(R.string.location_original),
-                description = formatLocation(originalLocation),
+                description = formatLocation(originalLocation, context),
                 selected = mode == ParagraphLocationMode.ORIGINAL,
                 onClick = { onLocationModeChange(ParagraphLocationMode.ORIGINAL) }
             )
@@ -1236,9 +1238,10 @@ private fun LocationOptionRow(
  *
  * @param location 位置，前半部分表示是否为精确位置
  */
-private fun formatLocation(location: Pair<Boolean, Location>): String {
+private fun formatLocation(location: Pair<Boolean, Location>, context: Context): String {
     val [isFineLocation, value] = location
     return LocationHelper.locationToString(
+        context = context,
         latitude = value.latitude,
         longitude = value.longitude,
         altitude = value.altitude.takeIf { value.hasAltitude() },

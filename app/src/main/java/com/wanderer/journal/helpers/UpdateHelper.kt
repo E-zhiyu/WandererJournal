@@ -226,11 +226,10 @@ fun downloadLatestFile(
         setAllowedNetworkTypes(
             DownloadManager.Request.NETWORK_WIFI or DownloadManager.Request.NETWORK_MOBILE
         )
-        setTitle("软件更新")
+        setTitle(context.getString(R.string.update_notification_title))
         setDescription(
-            String.format(
-                Locale.getDefault(),
-                "正在更新“%s”……",
+            context.getString(
+                R.string.update_notification_description,
                 context.getString(R.string.app_name)
             )
         )
@@ -310,7 +309,7 @@ fun downloadLatestFile(
 fun installLatestApk(context: Context, contentUri: Uri) {
     // 判断是否为 content 类型
     if (contentUri.scheme != ContentResolver.SCHEME_CONTENT) {
-        Toast.makeText(context, "Not content uri", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.update_error_not_content_uri), Toast.LENGTH_SHORT).show()
         return
     }
 

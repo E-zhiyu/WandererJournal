@@ -1,6 +1,8 @@
 package com.wanderer.journal.auxiliary.enums.types
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.wanderer.journal.R
 import com.wanderer.journal.data.backup.helpers.BackupHelperBase
 import com.wanderer.journal.data.backup.helpers.DiaryBackupHelper
 import com.wanderer.journal.data.backup.helpers.LifeNoteBackupHelper
@@ -10,22 +12,22 @@ import com.wanderer.journal.data.backup.helpers.RoleBackupHelper
  * 备份的数据类型
  */
 enum class BackupDataType(
-    val title: String,
+    @param:StringRes val titleRes: Int,
     private val helperFactory: (Context) -> BackupHelperBase<*, *>,
     val fileName: String,
 ) {
     DIARY(
-        title = "日记数据",
+        titleRes = R.string.backup_data_diary,
         helperFactory = ::DiaryBackupHelper,
         fileName = "diary.json",
     ),
     ROLE(
-        title = "角色数据",
+        titleRes = R.string.backup_data_role,
         helperFactory = ::RoleBackupHelper,
         fileName = "role.json",
     ),
     LIFE_NOTE(
-        title = "人生笔记数据",
+        titleRes = R.string.backup_data_life_note,
         helperFactory = ::LifeNoteBackupHelper,
         fileName = "life_note.json",
     );

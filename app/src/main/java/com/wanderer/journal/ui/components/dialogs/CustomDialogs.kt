@@ -127,21 +127,21 @@ fun ExceptionDialog(
     val title = stringResource(R.string.error_info)
 
     DialogScaffold(
-        confirmTitle = "复制内容",
+        confirmTitle = stringResource(R.string.copy_content),
         onConfirm = if (message.isEmpty()) null else {
             {
                 scope.launch {
                     val clipData = ClipData.newPlainText("[Wanderer]$title", message)
                     val clipEntry = ClipEntry(clipData)
                     clipboard.setClipEntry(clipEntry)
-                    Toast.makeText(context, "错误信息已复制", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.error_info_copied), Toast.LENGTH_SHORT).show()
                 }
             }
         },
         onDismiss = onDismiss,
         title = title
     ) {
-        Text(message.ifEmpty { "发生错误" })
+        Text(message.ifEmpty { stringResource(R.string.error_occurred) })
     }
 }
 

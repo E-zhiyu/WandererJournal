@@ -142,7 +142,7 @@ fun FullScreenMediaScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorMessage = e.message ?: "检测 HDR 失败"
+            errorMessage = e.message ?: context.getString(R.string.media_hdr_check_failed)
             isHdr = false
         }
     }
@@ -235,11 +235,11 @@ fun FullScreenMediaScreen(
                                     try {
                                         val uri = uriStr.toUri()
                                         val file =
-                                            File(uri.path ?: error("无法获取文件路径"))
+                                            File(uri.path ?: error(context.getString(R.string.media_error_file_path)))
                                         val mime = detectMimeType(context, uri)
                                         shareFile(context, file, mime)
                                     } catch (e: Exception) {
-                                        errorMessage = e.message ?: "分享失败"
+                                        errorMessage = e.message ?: context.getString(R.string.media_share_failed)
                                     }
                                 }
                             }
@@ -260,7 +260,7 @@ fun FullScreenMediaScreen(
                                         saveMediaToGallery(context, uriStr.toUri())
                                         snackHostState.showSnackbar(savedMessage)
                                     } catch (e: Exception) {
-                                        errorMessage = e.message ?: "保存失败"
+                                        errorMessage = e.message ?: context.getString(R.string.media_save_failed)
                                     }
                                 }
                             }

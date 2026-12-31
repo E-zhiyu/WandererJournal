@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.services.DiaryService
 import com.wanderer.journal.data.save.db.services.EmotionTagService
@@ -39,6 +40,7 @@ data class HomeUiState(
 )
 
 class HomeViewModel(context: Context) : ViewModel() {
+    private val appContext = context.applicationContext
     private val db = DiaryDb.getInstance(context)
     private val diaryService = DiaryService(context, db)
     private val paragraphService = ParagraphService(context, db)
@@ -107,7 +109,7 @@ class HomeViewModel(context: Context) : ViewModel() {
         } else {
             val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd\nEEEE")
             val diff = ChronoUnit.DAYS.between(date, LocalDate.now())
-            date.format(formatter) to String.format(Locale.getDefault(), "%d天", diff)
+            date.format(formatter) to appContext.getString(R.string.day_count, diff)
         }
     }
 

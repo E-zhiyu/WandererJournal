@@ -68,6 +68,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
@@ -263,6 +264,7 @@ fun ParagraphCard(
     onOpenRole: (Long) -> Unit,
     onOpenMedia: (Int, List<Uri>, SharedElementTransition) -> Unit = { _, _, _ -> },
 ) {
+    val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val roleHighlightColor = colorScheme.primary
     val searchHighlightColor = colorScheme.error
@@ -416,6 +418,7 @@ fun ParagraphCard(
                     // 位置文本
                     model.location?.let {
                         val locationStr = LocationHelper.locationToString(
+                            context,
                             it.latitude,
                             it.longitude,
                             it.altitude,

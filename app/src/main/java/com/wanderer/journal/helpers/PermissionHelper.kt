@@ -11,6 +11,7 @@ import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
 import com.hjq.permissions.permission.base.IPermission
 import com.wanderer.journal.WandererJournal
+import com.wanderer.journal.R
 
 // 用户选择不再提示权限时还申请权限的事件
 class PermissionDoNotShowAgainEvent(
@@ -81,13 +82,13 @@ fun isAutoStartDefined(): Boolean {
  */
 fun requestAutoStartPermission(context: Context) {
     if (!isAutoStartDefined()) {
-        Toast.makeText(context, "当前系统无需申请自启动权限", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.autostart_not_needed), Toast.LENGTH_SHORT).show()
         return
     }
 
     val intent: Intent
     if (!DeviceOs.isHyperOs() && !DeviceOs.isMiui()) {
-        Toast.makeText(context, "请手动前往自启动设置界面授权", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.autostart_manual_guide), Toast.LENGTH_SHORT).show()
         intent = Intent(Settings.ACTION_SETTINGS)
     } else {
         intent = Intent()

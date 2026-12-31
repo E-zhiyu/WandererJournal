@@ -35,16 +35,16 @@ class BackupWorker(
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val notifications = BackupNotifications(applicationContext, R.string.export_data)
-        notifications.progress("正在导出数据……")
+        notifications.progress(applicationContext.getString(R.string.backup_exporting))
         return try {
             exportData(applicationContext)
-            notifications.complete("数据导出完成")
+            notifications.complete(applicationContext.getString(R.string.backup_export_complete))
             Result.success()
         } catch (e: CancellationException) {
             notifications.cancel()
             throw e
         } catch (_: Exception) {
-            notifications.complete("数据导出失败，请检查备份位置和可用空间。")
+            notifications.complete(applicationContext.getString(R.string.backup_export_failed))
             Result.failure()
         }
     }
@@ -74,9 +74,9 @@ class BackupWorker(
             // 创建备份文件
             val fileName = generateBackupFileName()
             val backupDir = DocumentFile.fromTreeUri(context, Uri.parse(savedBackupTarget))
-                ?: error("无法访问备份目录")
+                ?: error(context.getString(R.string.backup_error_access_directory))
             val backupFile = backupDir.createFile("application/zip", fileName)
-                ?: error("无法创建备份文件")
+                ?: error(context.getString(R.string.backup_error_create_file))
 
             finalBackupFileUri = backupFile.uri
         }

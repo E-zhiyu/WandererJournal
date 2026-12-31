@@ -55,7 +55,7 @@ fun MediaInfoScreen(
         state = try {
             MediaInfoUiState.Success(getMediaDetail(context, uri.toUri()))
         } catch (e: Exception) {
-            MediaInfoUiState.Error(e.message ?: "读取媒体信息失败")
+            MediaInfoUiState.Error(e.message ?: context.getString(R.string.media_info_load_failed))
         }
     }
 
@@ -92,6 +92,7 @@ private fun MediaInfoContent(
     detail: MediaDetail,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     LazyLargeTopAppBarScaffold(
         title = stringResource(R.string.media_info),
         onNavigateBack = onNavigateBack
@@ -186,7 +187,11 @@ private fun MediaInfoContent(
                             LocalLocale.current.platformLocale,
                             "%.2fmm  %s",
                             detail.focalLength,
-                            if (detail.isFlashUsed) "使用了闪光灯" else "未使用闪光灯"
+                            if (detail.isFlashUsed) {
+                                stringResource(R.string.media_flash_used)
+                            } else {
+                                stringResource(R.string.media_flash_not_used)
+                            }
                         )
                         Text(param1, style = MaterialTheme.typography.bodyMedium)
                         Text(param2, style = MaterialTheme.typography.bodyMedium)
@@ -209,6 +214,7 @@ private fun MediaInfoContent(
                     )
                     Text(
                         text = LocationHelper.locationToString(
+                            context,
                             detail.latitude,
                             detail.longitude,
                             null,

@@ -212,7 +212,7 @@ suspend fun saveMediaToGallery(context: Context, mediaUri: Uri?): Uri? = withCon
                         outputStream.write(buffer, 0, byteCount)
                     }
                     outputStream.flush()
-                } ?: throw IOException("无法打开输出流")
+                } ?: throw IOException(context.getString(R.string.media_error_open_output_stream))
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

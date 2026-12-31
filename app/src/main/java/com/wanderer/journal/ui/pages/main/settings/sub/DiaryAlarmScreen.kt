@@ -83,7 +83,6 @@ fun DiaryAlarmScreen(
     // 权限解释对话框
     var permissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
 
-    // TODO:将此处文案放到 strings.xml 中
     fun enableReminder() {
         val notifications = PermissionLists.getPostNotificationsPermission()
         val exactAlarm = PermissionLists.getScheduleExactAlarmPermission()
@@ -99,8 +98,11 @@ fun DiaryAlarmScreen(
         permissionRequest = PermissionRequest.Common(
             permissions = listOf(missing),
             descriptionFun = {
-                if (needsNotifications) "请允许发送通知，以便在当天还没写日记时收到提醒。"
-                else "请授予精确闹钟权限，以便在指定时间提醒写日记。"
+                if (needsNotifications) {
+                    context.getString(R.string.alarm_notification_permission_message)
+                } else {
+                    context.getString(R.string.alarm_exact_permission_message)
+                }
             },
             onAllGranted = {
                 permissionRequest = null
@@ -110,7 +112,9 @@ fun DiaryAlarmScreen(
                 if (granted.isNotEmpty()) {
                     enableReminder()
                 } else {
-                    scope.launch { snackMessageChannel.send("权限未授予，日记提醒未开启。") }
+                    scope.launch {
+                        snackMessageChannel.send(context.getString(R.string.alarm_permission_denied))
+                    }
                 }
             },
             onDoNotAskAgain = if (needsNotifications) {
@@ -229,12 +233,12 @@ fun DiaryAlarmScreen(
                     val seconds = timePickerState.hour * 3600 + timePickerState.minute * 60
                     vm.addAlarmTime(seconds)
                     timePickerVisible = false
-                }) { Text("确定") }
+                }) { Text(stringResource(R.string.confirm_ok)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     timePickerVisible = false
-                }) { Text("取消") }
+                }) { Text(stringResource(R.string.cancel)) }
             },
             title = {
                 Text(stringResource(R.string.select_alarm_time))

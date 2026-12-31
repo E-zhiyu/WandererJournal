@@ -18,12 +18,7 @@ import com.wanderer.journal.ui.components.dialogs.MessageDialog
 @Composable
 internal fun NotificationSettingsItem(channel: ChannelInfo) {
     val context = LocalContext.current
-    val channelName = stringResource(
-        when (channel) {
-            ChannelInfo.DIARY_ALARM -> R.string.diary_alarm
-            ChannelInfo.BACKUP_AND_RESTORE -> R.string.backup_and_restore
-        }
-    )
+    val channelName = stringResource(channel.nameRes)
     var visible by remember { mutableStateOf(false) }
     SettingClickableItem(
         title = stringResource(R.string.notification_display),

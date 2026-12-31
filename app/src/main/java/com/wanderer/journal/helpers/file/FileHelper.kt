@@ -9,6 +9,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
+import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +80,7 @@ suspend fun shareFile(context: Context, targetFile: File?, intentType: String) =
     Dispatchers.Main
 ) {
     if (targetFile == null || !targetFile.exists()) {
-        throw RuntimeException("分享的文件不存在")
+        throw RuntimeException(context.getString(R.string.share_error_file_missing))
     }
 
     // 获取 content 类型的 Uri
@@ -103,7 +104,7 @@ suspend fun shareFile(context: Context, targetFile: File?, intentType: String) =
             context.startActivity(chooserIntent)
         }
     } else {
-        throw RuntimeException("未找到可分享的应用")
+        throw RuntimeException(context.getString(R.string.share_error_no_app))
     }
 }
 

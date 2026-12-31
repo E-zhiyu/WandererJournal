@@ -240,7 +240,7 @@ fun RepositoryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择项目仓库") },
+        title = { Text(stringResource(R.string.repository_select_title)) },
         text = {
             Column {
                 addresses.forEach { repo ->
@@ -249,7 +249,7 @@ fun RepositoryDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = repo.title,
+                            text = stringResource(repo.titleRes),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -259,7 +259,7 @@ fun RepositoryDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.cancel))
             }
         }
     )

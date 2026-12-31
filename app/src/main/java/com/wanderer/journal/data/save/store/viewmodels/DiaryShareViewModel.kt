@@ -1,5 +1,6 @@
 package com.wanderer.journal.data.save.store.viewmodels
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.core.DataStore
@@ -96,7 +97,7 @@ fun dsDiaryShareViewModel(): DiaryShareViewModel {
  * @param shareSettings 日记分享设置项
  * @return 转换得到的分段 JSON 字符串列表
  */
-fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare): List<String> {
+fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare, context: Context): List<String> {
     val jsonList = mutableListOf<String>()
     var previousDate: LocalDate? = null
 
@@ -141,6 +142,7 @@ fun List<ParagraphUnionModel>.toJson(shareSettings: DiaryShare): List<String> {
             paragraphJson.put(
                 "location",
                 LocationHelper.locationToString(
+                    context,
                     location.latitude,
                     location.longitude,
                     location.altitude,

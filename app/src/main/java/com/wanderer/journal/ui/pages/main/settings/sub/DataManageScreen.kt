@@ -98,12 +98,10 @@ fun DataManageScreen(
             vm.setBackupDir(it.toString())
             scope.launch {
                 snackMessageChannel.send(
-                    "已将备份目录设置为${
-                        getReadablePathFromSafUri(
-                            context,
-                            it
-                        )
-                    }"
+                    context.getString(
+                        R.string.backup_directory_set,
+                        getReadablePathFromSafUri(context, it)
+                    )
                 )
             }
         }
@@ -158,7 +156,7 @@ fun DataManageScreen(
         openSaf = { request ->
             permissionRequest = PermissionRequest.Common(
                 descriptionFun = {
-                    "请授予通知权限以显示备份与恢复的进度。"
+                    context.getString(R.string.backup_notification_permission_message)
                 },
                 onAllGranted = { safRequest = request },
                 onRequested = { _, _ ->
@@ -205,7 +203,7 @@ fun DataManageScreen(
                                     selectedTypes - type // 移除
                                 }
                             },
-                            text = type.title,
+                            text = stringResource(type.titleRes),
                         )
                     }
                 }
@@ -228,7 +226,7 @@ fun DataManageScreen(
                                     selectedTypes - type // 移除
                                 }
                             },
-                            text = type.title
+                            text = stringResource(type.titleRes)
                         )
                     }
                 }
@@ -321,7 +319,7 @@ private fun DataManageContent(
                             WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER)
                         }
                     } else {
-                        scope.launch { snackMessageChannel.send("请先设置备份目录再启用自动备份") }
+                        scope.launch { snackMessageChannel.send(context.getString(R.string.backup_directory_required)) }
                     }
                 },
                 normalRadius = Radius.TopArray,
@@ -339,7 +337,7 @@ private fun DataManageContent(
                 normalRadius = Radius.MiddleArray,
                 options = backupFrequencies,
                 selected = backupFrequencies[backupSettings.backupFrequency],
-                optionText = { it.title },
+                optionText = { stringResource(it.titleRes) },
                 optionIcon = { frequency ->
                     when (frequency) {
                         BackupFrequency.MIN_15 -> ImageVector.vectorResource(R.drawable.outline_timer_24)

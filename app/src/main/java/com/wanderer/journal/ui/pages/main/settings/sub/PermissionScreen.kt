@@ -105,19 +105,19 @@ fun PermissionScreen(
     // 权限申请通用回调
     val doNotShowAgainMessage = stringResource(R.string.permission_dont_show_again_message)
     val allGrantedCallback: (List<IPermission>) -> Unit = {
-        sendSnackMessage(scope, "权限已授予")
+        sendSnackMessage(scope, context.getString(R.string.permission_granted))
     }
     val requestedCallback: (List<IPermission>, List<IPermission>) -> Unit = { grantedList, _ ->
         if (grantedList.isNotEmpty()) {
-            sendSnackMessage(scope, "权限已授予")
+            sendSnackMessage(scope, context.getString(R.string.permission_granted))
         } else {
-            sendSnackMessage(scope, "权限申请被拒绝")
+            sendSnackMessage(scope, context.getString(R.string.permission_denied))
         }
     }
 
     // 界面可见时刷新权限授予情况
-    val grantedText = "已授予"
-    val notGrantedText = "未授予"
+    val grantedText = stringResource(R.string.permission_state_granted)
+    val notGrantedText = stringResource(R.string.permission_state_not_granted)
     val permissionStates by permissionStates.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME, LocalLifecycleOwner.current) {
         refreshPermissionStates(context)
@@ -136,7 +136,7 @@ fun PermissionScreen(
                 arrowText = permissionStates?.let { if (permissionStates!!.camera) grantedText else notGrantedText },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
-                        descriptionFun = { "该权限允许应用调用摄像头，应用范围如下：\n- 写日记时使用系统相机添加媒体文件。\n" },
+                        descriptionFun = { context.getString(R.string.permission_camera_description) },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
                             permissionDoNotShowAgainEvent = PermissionDoNotShowAgainEvent(
@@ -170,7 +170,7 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            "该权限允许应用发送通知，应用范围如下：\n- 没写日记时发送提醒通知；\n- 进行数据备份时发送反馈通知。\n"
+                            context.getString(R.string.permission_notification_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -199,8 +199,7 @@ fun PermissionScreen(
                     onClick = {
                         permissionRequest = PermissionRequest.AutoStart(
                             descriptionFun = {
-                                "该权限允许应用在后台退出后自动启动，若关闭该权限会导致某些自动化任务无法正常运行，影响范围如下：\n" +
-                                        "- 日记提醒是否准时触发。\n"
+                                context.getString(R.string.permission_autostart_description)
                             }
                         )
                     },
@@ -220,13 +219,14 @@ fun PermissionScreen(
             SettingClickableItem(
                 title = stringResource(R.string.ignore_battery_optimization),
                 subtitle = stringResource(R.string.ignore_battery_optimization_subtitle),
-                arrowText = permissionStates?.let { if (permissionStates!!.battery) "已忽略" else "未忽略" },
+                arrowText = permissionStates?.let {
+                    if (permissionStates!!.battery) context.getString(R.string.battery_state_ignored)
+                    else context.getString(R.string.battery_state_not_ignored)
+                },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            "该设置项可以调整应用的省电策略，影响范围如下：\n" +
-                                    "- 日记提醒是否能够准点发送通知。\n" +
-                                    "> HyperOS用户若无法忽略电池优化，请长按该选项找到本应用，然后点击开关左侧的文本并勾选“无限制”。"
+                            context.getString(R.string.permission_battery_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -259,8 +259,7 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            "该权限允许应用执行某些定时任务，以实现一些自动化功能，应用范围如下：\n" +
-                                    "- 根据用户设置自动检测当天是否有日记并发送通知提醒。\n"
+                            context.getString(R.string.permission_alarm_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -293,31 +292,32 @@ fun PermissionScreen(
                 subtitle = stringResource(R.string.location_permission_subtitle),
                 arrowText = permissionStates?.let {
                     if (permissionStates!!.fineLocation) {
-                        "精确位置"
+                        context.getString(R.string.location_state_fine)
                     } else if (permissionStates!!.coarseLocation) {
-                        "粗略位置"
+                        context.getString(R.string.location_state_coarse)
                     } else {
                         notGrantedText
                     }
                 },
                 onClick = {
                     permissionRequest = PermissionRequest.Location(
-                        hasFineLocation = { sendSnackMessage(scope, "已授予精确位置权限") },
+                        hasFineLocation = {
+                            sendSnackMessage(scope, context.getString(R.string.location_fine_granted))
+                        },
                         descriptionFun = {
-                            "该权限允许应用获取设备所处的位置，应用范围如下：\n" +
-                                    "- 写日记时将位置信息保存至日记段落中。\n"
+                            context.getString(R.string.permission_location_description)
                         },
                         onRequested = { grantedList, deniedList ->
                             val noDenied = deniedList.isEmpty()
                             val noGranted = grantedList.isEmpty()
                             if (noGranted && !noDenied) {
-                                sendSnackMessage(scope, "权限申请被拒绝")
+                                sendSnackMessage(scope, context.getString(R.string.permission_denied))
                             } else if (noDenied && !noGranted) {
-                                sendSnackMessage(scope, "已授予精确位置权限")
+                                sendSnackMessage(scope, context.getString(R.string.location_fine_granted))
                             } else {
                                 sendSnackMessage(
                                     scope,
-                                    "已授予粗略位置权限，若需要更改精确程度，可长按定位权限选项进入设置界面手动调节"
+                                    context.getString(R.string.location_coarse_granted)
                                 )
                             }
                         },

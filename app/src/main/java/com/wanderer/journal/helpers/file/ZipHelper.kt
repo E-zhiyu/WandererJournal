@@ -17,6 +17,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.wanderer.journal.R
 
 object ZipHelper {
     /**
@@ -68,12 +69,12 @@ object ZipHelper {
         includeMedia: Boolean,
     ) = withContext(Dispatchers.IO) {
         val tempDir = DirectoryPaths.DATA_TEMP.getDir(context)
-            ?: throw IOException("无法获取临时数据目录")
+            ?: throw IOException(context.getString(R.string.zip_error_temp_dir))
         val mediaDir = DirectoryPaths.MEDIA.getDir(context)
 
         // 1. 获取 SAF 的输出流
         val os: OutputStream = context.contentResolver.openOutputStream(targetUri)
-            ?: throw IOException("无法打开输出流，请检查权限或路径")
+            ?: throw IOException(context.getString(R.string.zip_error_open_output_stream))
 
         try {
             // 将 ZipOutputStream 包装在外部传入的流上
@@ -153,7 +154,7 @@ object ZipHelper {
     ): List<File> = withContext(Dispatchers.IO) {
         // 获取存放解压文件的目标文件夹
         val tempJsonDir = DirectoryPaths.DATA_TEMP.getDir(context)
-            ?: throw IOException("无法获取临时数据目录")
+            ?: throw IOException(context.getString(R.string.zip_error_temp_dir))
         val mediaDir = DirectoryPaths.MEDIA.getDir(context)
         val mediaDirName = DirectoryPaths.MEDIA.childDirName + "/"
 
@@ -169,7 +170,7 @@ object ZipHelper {
 
         // 开始执行解压逻辑
         val inputStream = context.contentResolver.openInputStream(zipUri)
-            ?: throw IOException("无法打开备份文件的输入流")
+            ?: throw IOException(context.getString(R.string.zip_error_open_input_stream))
 
         inputStream.use { input ->
             ZipInputStream(input).use { zis ->
@@ -180,7 +181,7 @@ object ZipHelper {
                     if (name.startsWith(mediaDirName) && name != mediaDirName && includeMedia) {
                         // 处理媒体文件，去掉开头的文件夹路径
                         val mediaRoot = mediaDir
-                            ?: throw IOException("无法获取媒体文件目录")
+                            ?: throw IOException(context.getString(R.string.zip_error_media_dir))
                         val outFile = File(mediaRoot, name.substring(mediaDirName.length))
                         extractFile(zis, outFile, mediaBuffer)
                     } else if (allowedFiles.contains(name)) {

@@ -1,13 +1,16 @@
 package com.wanderer.journal.auxiliary.enums.settings
 
+import androidx.annotation.StringRes
+import com.wanderer.journal.R
+
 enum class AuthOpportunity(
     private val second: Int,
-    val title: String,
+    @param:StringRes val titleRes: Int,
 ) {
-    EVERY_TIME(second = 0, title = "每次"),
-    SECOND_10(second = 10, title = "间隔10秒"),
-    SECOND_30(second = 30, title = "间隔30秒"),
-    SECOND_60(second = 60, title = "间隔60秒");
+    EVERY_TIME(second = 0, titleRes = R.string.auth_opportunity_every_time),
+    SECOND_10(second = 10, titleRes = R.string.auth_opportunity_10_seconds),
+    SECOND_30(second = 30, titleRes = R.string.auth_opportunity_30_seconds),
+    SECOND_60(second = 60, titleRes = R.string.auth_opportunity_60_seconds);
 
     /**
      * 获取间隔时间

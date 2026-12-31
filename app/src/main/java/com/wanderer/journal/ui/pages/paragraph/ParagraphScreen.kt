@@ -630,7 +630,7 @@ fun ParagraphScreen(
                     .filter { paragraph -> selectedIds.contains(paragraph.paragraph.paragraphId) }
 
                 // 将段落内容序列化为 JSON
-                val jsonList = selectedParagraphs.toJson(shareSettings)
+                val jsonList = selectedParagraphs.toJson(shareSettings, context)
 
                 // 生成图片
                 shareAndroidBridge = generateWebViewImage(
