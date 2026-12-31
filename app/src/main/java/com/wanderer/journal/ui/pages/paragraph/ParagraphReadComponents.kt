@@ -70,7 +70,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.input.FilledTextField
@@ -78,6 +77,15 @@ import com.wanderer.journal.ui.components.PressableCard
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.DefaultEmotionDegreeRange
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.MAX_EMOTION_DEGREE
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.MIN_EMOTION_DEGREE
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.MatchBoundary
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMatchPosition
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.normalizedDegreeRange
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.toRomanRangeText
 import kotlin.math.roundToInt
 
 /** 情绪等级范围悬浮面板的宽度 */

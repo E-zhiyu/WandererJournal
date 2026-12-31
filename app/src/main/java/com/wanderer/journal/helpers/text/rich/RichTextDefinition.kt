@@ -21,7 +21,7 @@ import java.util.regex.Pattern
  * 例如新增日期富文本：
  * ```
  * object DateRichText : RichTextDefinition(
- *     key = KeyStrings.DATE_ID.s,
+ *     key = KeyStrings.DATE_ID,
  *     regex = RichTextRegex.DATE_REF.pattern.toRegex(),
  * ) {
  *     override fun displayText(match: MatchResult): String = ...

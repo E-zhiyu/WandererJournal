@@ -13,8 +13,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
-import com.wanderer.journal.auxiliary.classes.ParagraphFilter
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.auxiliary.enums.text.groupByRelationship
 import com.wanderer.journal.data.save.db.entities.RoleEntity
@@ -22,6 +20,9 @@ import com.wanderer.journal.data.save.db.entities.composite.ParagraphUnionModel
 import com.wanderer.journal.data.save.db.services.EmotionTagService
 import com.wanderer.journal.data.save.db.services.ParagraphService
 import com.wanderer.journal.data.save.db.services.RoleService
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

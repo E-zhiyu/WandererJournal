@@ -120,8 +120,8 @@ fun DataManageScreen(
         uri?.let {
             val choice = dataTypes.map { type -> selectedTypes.contains(type) }
             val data = Data.Builder()
-                .putBooleanArray(KeyStrings.BACKUP_CHOICES.s, choice.toBooleanArray())
-                .putString(KeyStrings.BACKUP_TARGET.s, it.toString())
+                .putBooleanArray(KeyStrings.BACKUP_CHOICES, choice.toBooleanArray())
+                .putString(KeyStrings.BACKUP_TARGET, it.toString())
                 .build()
             val uuid =
                 WorkerScheduler.executeWorkOnceNow(context, RestoreWorker::class.java, data)
@@ -139,8 +139,8 @@ fun DataManageScreen(
         uri?.let {
             val choice = dataTypes.map { u -> selectedTypes.contains(u) }
             val data = Data.Builder()
-                .putBooleanArray(KeyStrings.BACKUP_CHOICES.s, choice.toBooleanArray())
-                .putString(KeyStrings.BACKUP_TARGET.s, it.toString())
+                .putBooleanArray(KeyStrings.BACKUP_CHOICES, choice.toBooleanArray())
+                .putString(KeyStrings.BACKUP_TARGET, it.toString())
                 .build()
             val uuid = WorkerScheduler.executeWorkOnceNow(context, BackupWorker::class.java, data)
             observeWorker(uuid, context, scope, lifeOwner)
@@ -314,11 +314,11 @@ private fun DataManageContent(
                             WorkerScheduler.schedulePeriodicTask(
                                 context,
                                 backupFrequencies[frequency].intervalMillis,
-                                TagStrings.BACKUP_WORKER.t(),
+                                TagStrings.BACKUP_WORKER,
                                 BackupWorker::class.java
                             )
                         } else {
-                            WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER.t())
+                            WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER)
                         }
                     } else {
                         scope.launch { snackMessageChannel.send("请先设置备份目录再启用自动备份") }

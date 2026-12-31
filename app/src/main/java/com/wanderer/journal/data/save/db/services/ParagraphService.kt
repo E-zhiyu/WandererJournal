@@ -6,8 +6,8 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
-import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
-import com.wanderer.journal.auxiliary.classes.ParagraphFilter
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.DiaryDb

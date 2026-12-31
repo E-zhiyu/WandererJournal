@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.paragraph
+package com.wanderer.journal.ui.pages.paragraph.auxiliary
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -12,7 +12,7 @@ import com.wanderer.journal.ui.navigation.SharedElementTarget
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import kotlin.math.min
 
-/** 段落媒体预览每行最多几格，与 [ParagraphMediaPreview] 的分行规则保持一致 */
+/** 段落媒体预览每行最多几格，与 [com.wanderer.journal.ui.pages.paragraph.ParagraphMediaPreview] 的分行规则保持一致 */
 internal const val PARAGRAPH_MEDIA_COLUMNS = 3
 
 /**

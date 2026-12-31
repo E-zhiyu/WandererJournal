@@ -31,8 +31,8 @@ class RestoreWorker(
         // 获取输入的数据
         val context = applicationContext
         val inputData = inputData
-        val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET.s)
-        val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES.s)
+        val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET)
+        val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES)
 
         // 判断输入参数是否为空
         if (inputUriStr == null) {

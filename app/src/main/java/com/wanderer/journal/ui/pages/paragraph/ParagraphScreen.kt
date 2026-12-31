@@ -103,9 +103,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
-import com.wanderer.journal.auxiliary.classes.ParagraphFilter
-import com.wanderer.journal.auxiliary.classes.ParagraphLocationMode
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
 import com.wanderer.journal.data.save.db.TypeConverter
@@ -139,6 +136,20 @@ import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
 import com.wanderer.journal.ui.navigation.back.NavBackHandler
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachmentTab
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphLocationMode
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMatch
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMode
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.getDate
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.getIndexRange
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.groupByDiary
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.matchPosition
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.matchViewport
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.paragraphMatches
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.previewEmotionTags
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
@@ -149,6 +160,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.time.Duration.Companion.milliseconds
 
 sealed class ParagraphAction(val model: ParagraphUnionModel) {
@@ -1539,5 +1551,5 @@ private val previewAttachment: ParagraphAttachment = ParagraphAttachment(
     emotions = mapOf(1L to 3, 3L to 2),
     privacyType = ParagraphPrivacyType.HIDE_CONTENT.ordinal,
     date = LocalDate.now(),
-    time = java.time.LocalTime.of(21, 30)
+    time = LocalTime.of(21, 30)
 )

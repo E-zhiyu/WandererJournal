@@ -47,7 +47,7 @@ import com.wanderer.journal.ui.pages.main.settings.sub.TroubleshootingScreen
 import com.wanderer.journal.ui.pages.main.settings.sub.media.MediaListScreen
 import com.wanderer.journal.ui.pages.media.FullScreenMediaScreen
 import com.wanderer.journal.ui.pages.media.MediaInfoScreen
-import com.wanderer.journal.ui.pages.paragraph.ParagraphMode
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMode
 import com.wanderer.journal.ui.pages.paragraph.ParagraphRoute
 import com.wanderer.journal.ui.pages.role.RoleInputScreen
 import com.wanderer.journal.ui.pages.role.RoleListScreen

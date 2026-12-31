@@ -1,4 +1,4 @@
-package com.wanderer.journal.auxiliary.classes
+package com.wanderer.journal.ui.pages.paragraph.auxiliary
 
 import android.location.Location
 import android.net.Uri

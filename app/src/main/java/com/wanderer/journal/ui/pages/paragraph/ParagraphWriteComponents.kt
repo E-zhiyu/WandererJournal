@@ -122,8 +122,6 @@ import com.hjq.permissions.permission.PermissionLists
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.classes.Interval
-import com.wanderer.journal.auxiliary.classes.ParagraphAttachment
-import com.wanderer.journal.auxiliary.classes.ParagraphLocationMode
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
@@ -146,6 +144,10 @@ import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
 import com.wanderer.journal.ui.components.rememberBlurStyle
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachment
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphAttachmentTab
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphLocationMode
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur

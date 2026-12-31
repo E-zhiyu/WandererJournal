@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.paragraph
+package com.wanderer.journal.ui.pages.paragraph.auxiliary
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes

@@ -1,4 +1,4 @@
-package com.wanderer.journal.ui.pages.paragraph
+package com.wanderer.journal.ui.pages.paragraph.auxiliary
 
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 
@@ -10,10 +10,10 @@ internal fun List<ParagraphListEntry>.paragraphMatches(ids: List<Long>): List<Pa
     val matchedIds = ids.toHashSet()
     return buildList {
         var itemIndex = 0
-        for (entry in this@paragraphMatches) {
+        for ([_, paragraphs] in this@paragraphMatches) {
             itemIndex++ // 日期头部
-            for (model in entry.paragraphs) {
-                val id = model.paragraph.paragraphId
+            for ([paragraph] in paragraphs) {
+                val id = paragraph.paragraphId
                 if (matchedIds.remove(id)) {
                     add(ParagraphMatch(id, itemIndex))
                     if (matchedIds.isEmpty()) return@buildList

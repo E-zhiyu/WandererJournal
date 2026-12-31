@@ -16,7 +16,7 @@ import com.wanderer.journal.data.save.db.entities.RoleEntity
  * 原文格式为 `[role_ref:@名字](编号)`，对应 [RichTextRegex.ROLE_REF]。
  */
 object RoleRichText : RichTextDefinition(
-    key = KeyStrings.ROLE_ID.s,
+    key = KeyStrings.ROLE_ID,
     regex = RichTextRegex.ROLE_REF.pattern.toRegex(),
 ) {
 

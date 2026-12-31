@@ -135,7 +135,7 @@ class WandererJournal : Application() {
             WorkerScheduler.schedulePeriodicTask(
                 this,
                 frequency.intervalMillis,
-                TagStrings.BACKUP_WORKER.t(),
+                TagStrings.BACKUP_WORKER,
                 BackupWorker::class.java
             )
         }

@@ -88,6 +88,11 @@ import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
 import com.wanderer.journal.ui.navigation.SharedElementTransition
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.PARAGRAPH_MEDIA_COLUMNS
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphListEntry
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMediaGeometry
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.rememberParagraphMediaGeometry
+import com.wanderer.journal.ui.pages.paragraph.auxiliary.sharedElementFrom
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
