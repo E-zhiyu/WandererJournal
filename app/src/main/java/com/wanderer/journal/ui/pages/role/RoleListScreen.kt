@@ -202,7 +202,7 @@ private fun RoleCard(
         onOpen = onEdit,
         onDelete = onDelete,
         modifier = modifier,
-        deleteLabel = R.string.role_delete_title,
+        deleteLabel = R.string.common_action_delete,
     ) {
         Column(
             modifier = Modifier.padding(
