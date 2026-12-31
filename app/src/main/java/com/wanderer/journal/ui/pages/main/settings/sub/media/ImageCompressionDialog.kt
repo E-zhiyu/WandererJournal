@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.helpers.file.CompressionPreview
 import com.wanderer.journal.helpers.file.ImageFormat
 import com.wanderer.journal.helpers.file.MediaFileInfo
@@ -54,6 +56,7 @@ internal fun ImageCompressionDialog(
     onDismiss: () -> Unit,
     onCompressed: () -> Unit
 ) {
+    val context = LocalContext.current
     val slider = rememberSliderState(
         value = 80f,
         trackRange = 1f..100f
@@ -99,13 +102,14 @@ internal fun ImageCompressionDialog(
 
     // 仅在实际压缩质量发生变化时重新执行
     LaunchedEffect(file.uri, compressionQuality) {
+        val tempDir = DirectoryPaths.COMPRESS_TEMP.getDir(context = context)
         val saved = try {
             compressImage(
-                file.uri,
-                compressionQuality
+                uri = file.uri,
+                quality = compressionQuality,
+                tempDir = tempDir
             ) { result ->
                 preview = result
-
                 result.isSmaller && confirmation.await()
             }
         } catch (e: CancellationException) {

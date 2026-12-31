@@ -72,7 +72,9 @@ import coil3.request.ImageRequest
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.enums.DirectoryPaths
 import com.wanderer.journal.helpers.file.MediaFileInfo
+import com.wanderer.journal.helpers.file.clearDir
 import com.wanderer.journal.helpers.text.shortenFileSize
 import com.wanderer.journal.ui.components.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -171,7 +173,10 @@ fun MediaListScreen(
                         .forEach { cache.remove(it) }
                 }
                 viewModel.refresh()
-                scope.launch { snackHostState.showSnackbar(tipCompressSuccess) }
+                scope.launch {
+                    snackHostState.showSnackbar(tipCompressSuccess)
+                    clearDir(DirectoryPaths.COMPRESS_TEMP.getDir(context))  // 清理预压缩临时文件目录
+                }
             }
         )
     }

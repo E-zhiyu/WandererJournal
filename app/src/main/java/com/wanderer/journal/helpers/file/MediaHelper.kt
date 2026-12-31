@@ -379,13 +379,15 @@ private fun ExifInterface.originalDateTime(): LocalDateTime? {
 internal suspend fun compressImage(
     uri: Uri,
     quality: Int,
+    tempDir: File?,
     awaitConfirmation: suspend (CompressionPreview) -> Boolean
 ): Boolean = withContext(Dispatchers.IO) {
     require(quality in 1..100)
     val source = uri.toFile()
     val path = source.toPath()
     val before = Files.readAttributes(path, BasicFileAttributes::class.java)
-    val candidate = File.createTempFile(".preview-", ".tmp", source.parentFile)
+    if (tempDir == null) return@withContext false
+    val candidate = File.createTempFile(".preview-", ".tmp", tempDir)
     try {
         val preview = prepareCompression(source, candidate, quality)
         ensureActive()
@@ -400,7 +402,12 @@ internal suspend fun compressImage(
         }
         Files.setLastModifiedTime(candidate.toPath(), before.lastModifiedTime())
         ensureActive()
-        Files.move(candidate.toPath(), path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files.move(
+            candidate.toPath(),
+            path,
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING
+        )
         true
     } finally {
         candidate.delete()
