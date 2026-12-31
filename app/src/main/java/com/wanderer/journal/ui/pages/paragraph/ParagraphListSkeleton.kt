@@ -21,7 +21,7 @@ import com.wanderer.journal.ui.components.screen.ShimmerSkeleton
 import com.wanderer.journal.ui.components.screen.SkeletonScope
 import com.wanderer.journal.ui.theme.MaterialAppTheme
 
-/** 段落列表首次加载时的骨架屏。[bottomPadding] 为输入栏或导航栏预留空间。 */
+/** 段落列表首次加载时的骨架屏。仅写日记时用 [bottomPadding] 避让输入栏。 */
 @Composable
 fun ParagraphLoadingState(
     modifier: Modifier = Modifier,
@@ -94,12 +94,18 @@ private fun SkeletonScope.paragraph(
     return bottom
 }
 
-@Preview(name = "段落加载 · 浅色", widthDp = 390, heightDp = 695)
+@Preview(
+    name = "段落加载 · 浅色",
+    widthDp = 390,
+    heightDp = 695,
+    showSystemUi = true
+)
 @Preview(
     name = "段落加载 · 深色",
     widthDp = 390,
     heightDp = 695,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showSystemUi = true
 )
 @Composable
 private fun ParagraphLoadingPreview() {

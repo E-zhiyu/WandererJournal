@@ -70,7 +70,7 @@ fun ShimmerSkeleton(
             val to = size.width + size.height * tilt
             onDrawBehind {
                 clipRect {
-                    backgrounds.forEach { (color, path) -> drawPath(path, color) }
+                    backgrounds.forEach { [color, path] -> drawPath(path, color) }
                     drawPath(placeholders, baseColor)
                     // 只在绘制阶段读取进度，动画帧复用同一份轮廓和渐变。
                     val x = from + (to - from) * progress.value

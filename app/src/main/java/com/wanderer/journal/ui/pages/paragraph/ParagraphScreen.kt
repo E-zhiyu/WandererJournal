@@ -825,7 +825,8 @@ fun ParagraphScreen(
                     // ---------------- 读日记模式 ----------------
                     Box(modifier = Modifier.weight(1f)) {
                         if (isLoading) {
-                            ParagraphLoadingState(bottomPadding = navigationBarsDp)
+                            // 手势导航条悬浮在骨架屏上，底部留白只加在可滚动列表的末尾。
+                            ParagraphLoadingState()
                         } else if (entries.isEmpty()) {
                             ParagraphEmptyState()
                         } else {
