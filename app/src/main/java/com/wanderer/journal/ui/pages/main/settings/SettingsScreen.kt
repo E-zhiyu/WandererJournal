@@ -32,6 +32,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
+import com.wanderer.journal.auxiliary.classes.CHANGELOG
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
@@ -118,7 +119,7 @@ fun SettingsScreen(
             onConfirm = null,
             cancelTitle = stringResource(R.string.close),
             title = stringResource(R.string.changelog),
-            message = stringResource(R.string.changelog_content).replace("# ", "#### "),
+            message = CHANGELOG.replace("# ", "#### "),
             markdown = true,
         )
     }
