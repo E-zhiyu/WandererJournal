@@ -228,9 +228,9 @@
     <string name="media_no_unlinked_message">没有未关联的媒体文件</string>
     <string name="media_compress_format">输出格式</string>
     <string name="media_compress_format_help">如何选择图片格式</string>
-    <string name="media_compress_help_jpeg">JPG 适合照片和风景，兼容性好，无法保存透明背景。</string>
-    <string name="media_compress_help_png">PNG 适合截图、文字和透明插画。无损编码，缩小尺寸会减少细节。</string>
-    <string name="media_compress_help_webp">WebP 适合希望节省空间的照片和透明图片。这里使用有损编码。</string>
+    <string name="media_compress_help_jpeg">JPG 适合照片和风景，支持保存 HDR 效果，但无法保存透明背景。</string>
+    <string name="media_compress_help_png">PNG 适合截图、文字和透明图像，但无法保存 HDR 效果。由于 PNG 是一种无损编码格式，因此只能通过缩小尺寸减少细节。</string>
+    <string name="media_compress_help_webp">WebP 适合希望节省空间的照片和透明图片，无法保存 HDR 效果。此处使用有损编码。</string>
     <string name="media_compress_source_format">原图 %1$s</string>
     <string name="media_compress_scale">尺寸比例</string>
     <string name="media_compress_limited">受内存或尺寸上限限制，将按上方实际尺寸保存。</string>
@@ -259,7 +259,7 @@
     <string name="media_compress_size">%1$s → %2$s</string>
     <string name="media_compress_bytes">%1$d B</string>
     <string name="media_compress_dimensions">%1$d × %2$d px</string>
-    <string name="media_compress_png">PNG 使用无损编码，可缩小尺寸来减小文件。</string>
+    <string name="media_compress_png">PNG 使用无损编码，可缩小尺寸来节省存储空间。</string>
     <string name="media_compress_not_smaller">文件没有变小，请降低尺寸比例或选择其他格式。</string>
     <string name="media_compressing">正在保存…</string>
     <string name="media_compress_error">压缩失败，已保留原图</string>

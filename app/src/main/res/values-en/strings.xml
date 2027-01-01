@@ -228,9 +228,9 @@
     <string name="media_no_unlinked_message">No unlinked media files</string>
     <string name="media_compress_format">Output format</string>
     <string name="media_compress_format_help">Choosing an image format</string>
-    <string name="media_compress_help_jpeg">JPG is widely supported and works well for photos and landscapes. It cannot store transparency.</string>
-    <string name="media_compress_help_png">PNG suits screenshots, text and transparent artwork. Encoding is lossless, but downsizing removes detail.</string>
-    <string name="media_compress_help_webp">WebP suits photos and transparent images when saving space matters. This option uses lossy encoding.</string>
+    <string name="media_compress_help_jpeg">JPG is suitable for photos and landscapes, and supports saving HDR effects, but it cannot save transparent backgrounds.</string>
+    <string name="media_compress_help_png">PNG is suitable for screenshots, text, and transparent images, but it cannot preserve HDR effects. Since PNG is a lossless encoding format, details can only be reduced by reducing the size.</string>
+    <string name="media_compress_help_webp">WebP is suitable for photos and transparent images that require space-saving, but it cannot preserve HDR effects. Lossy encoding is used here.</string>
     <string name="media_compress_source_format">Original %1$s</string>
     <string name="media_compress_scale">Scale</string>
     <string name="media_compress_limited">The image will be saved at the size shown due to memory or dimension limits.</string>
