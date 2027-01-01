@@ -17,14 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,12 +64,9 @@ internal fun FormatChooser(
     enabled: Boolean,
     onSelect: (ImageFormat) -> Unit
 ) {
-    var showHelp by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.media_compress_format), style = MaterialTheme.typography.labelLarge)
-        IconButton(enabled = enabled, onClick = { showHelp = true }) {
-            Icon(painterResource(R.drawable.outline_info_24), stringResource(R.string.media_compress_format_help))
-        }
+        FormatHelpButton(enabled = enabled)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Text(
                 stringResource(R.string.media_compress_source_format, stringResource(original.label)),
@@ -110,22 +102,6 @@ internal fun FormatChooser(
                 }
             }
         }
-    }
-    if (showHelp) {
-        AlertDialog(
-            onDismissRequest = { showHelp = false },
-            title = { Text(stringResource(R.string.media_compress_format_help)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.media_compress_help_jpeg))
-                    Text(stringResource(R.string.media_compress_help_png))
-                    Text(stringResource(R.string.media_compress_help_webp))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHelp = false }) { Text(stringResource(R.string.common_action_close)) }
-            }
-        )
     }
 }
 
