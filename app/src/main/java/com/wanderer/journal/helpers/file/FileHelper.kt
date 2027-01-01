@@ -1,5 +1,7 @@
 package com.wanderer.journal.helpers.file
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -69,42 +71,39 @@ fun detectMimeType(context: Context, uri: Uri): String {
 
 // ==================== 分享 ====================
 
-/**
- * 分享单个文件
- *
- * 注意：`context.startActivity` 属于 UI 操作，需在主线程执行；
- * 但此方法内没有耗时 IO，故整个方法就在调用方所在线程执行，
- * 不要在 IO 调度器里调用它（或者调用方切回 Main）。
- */
-suspend fun shareFile(context: Context, targetFile: File?, intentType: String) = withContext(
-    Dispatchers.Main
-) {
-    if (targetFile == null || !targetFile.exists()) {
+/** 分享单个文件，文件检查和 FileProvider 的路径解析在后台完成。 */
+suspend fun shareFile(context: Context, targetFile: File?, intentType: String) {
+    val chooser = withContext(Dispatchers.IO) {
+        createFileShareChooser(context, targetFile, intentType)
+    }
+    withContext(Dispatchers.Main.immediate) {
+        try {
+            context.startActivity(chooser)
+        } catch (e: ActivityNotFoundException) {
+            throw IllegalStateException(context.getString(R.string.share_error_no_app), e)
+        }
+    }
+}
+
+internal fun createFileShareChooser(context: Context, targetFile: File?, intentType: String): Intent {
+    if (targetFile == null || !targetFile.isFile) {
         throw RuntimeException(context.getString(R.string.share_error_file_missing))
     }
 
-    // 获取 content 类型的 Uri
     val contentUri = FileProvider.getUriForFile(
         context,
         context.packageName + ".fileprovider",
         targetFile
     )
 
-    // 创建分享 Intent
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = intentType
         putExtra(Intent.EXTRA_STREAM, contentUri)
+        // createChooser 只从 ClipData 或 data 传递 URI 授权。预览面板也需要读取原图。
+        clipData = ClipData.newUri(context.contentResolver, targetFile.name, contentUri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-
-    val chooserIntent = Intent.createChooser(shareIntent, targetFile.name)
-    if (chooserIntent.resolveActivity(context.packageManager) != null) {
-        withContext(Dispatchers.Main) {
-            context.startActivity(chooserIntent)
-        }
-    } else {
-        throw RuntimeException(context.getString(R.string.share_error_no_app))
-    }
+    return Intent.createChooser(shareIntent, targetFile.name)
 }
 
 // ==================== 删除 / 移动 / 复制 ====================
