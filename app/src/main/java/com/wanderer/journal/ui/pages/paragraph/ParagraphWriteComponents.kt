@@ -687,7 +687,7 @@ fun ParagraphAttachmentSheet(
 
 @Composable
 internal fun rememberAttachmentPagerState(
-    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.MEDIA
+    initialTab: ParagraphAttachmentTab = ParagraphAttachmentTab.entries.first()
 ): PagerState = rememberPagerState(initialPage = initialTab.ordinal) { ParagraphAttachmentTab.entries.size }
 
 /**

@@ -152,8 +152,8 @@ enum class ParagraphAttachmentTab(
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int
 ) {
-    MEDIA(R.string.media_title, R.drawable.outline_perm_media_24),
     EMOTION(R.string.emotion_tag_title, R.drawable.outline_mood_24),
+    MEDIA(R.string.media_title, R.drawable.outline_perm_media_24),
     LOCATION(R.string.location_title, R.drawable.outline_location_on_24),
     PRIVACY(R.string.paragraph_privacy_type_title, R.drawable.outline_security_24),
     DATE_TIME(R.string.paragraph_date_time_title, R.drawable.outline_date_range_24)
