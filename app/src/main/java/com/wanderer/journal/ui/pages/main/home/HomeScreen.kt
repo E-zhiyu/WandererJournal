@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,26 @@ import dev.chrisbanes.haze.rememberHazeState
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.random.Random
+
+/** 队首是当前提示，点击时移除它，整轮用完后再洗牌。 */
+internal fun nextHomeTipOrder(
+    count: Int,
+    remaining: IntArray = intArrayOf(),
+    random: Random = Random.Default,
+): IntArray {
+    if (remaining.size > 1) return remaining.copyOfRange(1, remaining.size)
+
+    val order = IntArray(count) { it }
+    order.shuffle(random)
+    // 避免上一轮的最后一条紧接着再次出现。
+    if (count > 1 && order[0] == remaining.firstOrNull()) {
+        val other = random.nextInt(1, count)
+        order[0] = order[other]
+        order[other] = remaining[0]
+    }
+    return order
+}
 
 @Composable
 fun HomeScreen(
@@ -63,11 +84,14 @@ fun HomeScreen(
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val formats = LocalDateTimeFormats.current
-    val tips = stringArrayResource(R.array.home_tips).toList() +
+    val tips = buildList {
+        addAll(stringArrayResource(R.array.home_tips))
         if (Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)) {
-            stringArrayResource(R.array.home_xiaomi_tips).toList()
-        } else emptyList()
-    var tip by remember(tips) { mutableStateOf(tips.randomOrNull()) }
+            addAll(stringArrayResource(R.array.home_xiaomi_tips))
+        }
+    }.distinct()
+    var tipOrder by rememberSaveable(tips) { mutableStateOf(nextHomeTipOrder(tips.size)) }
+    val tip = tipOrder.firstOrNull()?.let(tips::getOrNull)
 
     // 统一弹错误对话框
     var exceptionMessage: String? by remember { mutableStateOf(null) }
@@ -108,7 +132,7 @@ fun HomeScreen(
 
             // 随机提示卡片
             PressableCard(
-                onClick = { tip = tips.randomOrNull() },
+                onClick = { tipOrder = nextHomeTipOrder(tips.size, tipOrder) },
                 onClickLabel = stringResource(R.string.a11y_next_tip),
                 normalRadius = Radius.SingleArray,
                 modifier = Modifier.fillMaxWidth(),
