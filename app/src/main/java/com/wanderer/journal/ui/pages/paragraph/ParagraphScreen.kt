@@ -10,34 +10,26 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -51,6 +43,7 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -91,12 +85,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,6 +122,7 @@ import com.wanderer.journal.helpers.generateWebViewImage
 import com.wanderer.journal.helpers.text.detectAddedChar
 import com.wanderer.journal.helpers.text.rich.RoleRichText
 import com.wanderer.journal.ui.components.screen.BlurTopBar
+import com.wanderer.journal.ui.components.screen.TopBarListScope
 import com.wanderer.journal.ui.components.dialogs.DatePickerDialogWithFilter
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
@@ -400,12 +395,9 @@ fun ParagraphScreen(
         }
     }
 
-    // ---- 输入框高度与导航栏高度 ----
+    // ---- 底部阅读工具栏和输入栏的实际高度 ----
     val density = LocalDensity.current
-    val navigationBarsDp = with(density) {
-        WindowInsets.navigationBars.getBottom(density).toDp()
-    }
-
+    var readToolbarHeightPx by remember { mutableIntStateOf(0) }
     var inputBarHeightPx by remember { mutableIntStateOf(0) }
     val inputBarHeightDp = with(density) { inputBarHeightPx.toDp() }
 
@@ -457,7 +449,8 @@ fun ParagraphScreen(
         } else if (firstVisible > index + 5) {
             listState.scrollToItem(index + 5)
         }
-        listState.animateScrollToItem(index)
+        // 列表零点在顶栏下沿，继续为吸顶日期留出空间，避免遮住目标段落首行。
+        listState.animateScrollToItem(index, scrollOffset = -TopBarListScope.headerHeightPx(listState))
         flashParagraphId = target.paragraphId
     }
 
@@ -698,7 +691,6 @@ fun ParagraphScreen(
             ParagraphTopBar(
                 hazeState = paragraphHazeState,
                 mode = mode,
-                filterCount = filter.conditionCount,
                 onNavigateBack = onNavigateBack,
                 onToggleMode = {
                     mode = if (mode.isRead) ParagraphMode.WRITE else ParagraphMode.READ
@@ -712,9 +704,8 @@ fun ParagraphScreen(
                         keyboard?.hide()
                     }
                 },
-                onOpenFilter = { showFilterSheet = true },
                 onShowDateSkipPickerDialog = { showDatePicker = true },
-                paragraphFilter = filter,
+                showHiddenParagraph = filter.showHiddenParagraph,
                 onToggleParagraphVisibility = {
                     val toggleVisibility: (Boolean) -> Unit = { show ->
                         paragraphViewModel.setFilter(
@@ -759,6 +750,21 @@ fun ParagraphScreen(
                     }
                 }
             )
+        },
+        // 将筛选和匹配导航作为整体交给 Scaffold，Snackbar 自动排在它们上方。
+        floatingActionButton = {
+            if (mode.isRead) {
+                ParagraphReadToolbar(
+                    modifier = Modifier.onSizeChanged { readToolbarHeightPx = it.height },
+                    filterCount = filter.conditionCount,
+                    position = matchPosition,
+                    totalCount = matches.size,
+                    onOpenFilter = { showFilterSheet = true },
+                    onJumpToPosition = { showJumpDialog = true },
+                    onPrevious = { jumpToMatch(matchPosition?.previousIndex) },
+                    onNext = { jumpToMatch(matchPosition?.nextIndex) }
+                )
+            }
         },
         bottomBar = {
             // 贴在键盘上方的输入框
@@ -813,93 +819,44 @@ fun ParagraphScreen(
         }
     ) { innerPadding ->
         val topBarHeight = innerPadding.calculateTopPadding()
-        // 骨架屏和空状态避开顶栏。列表从屏幕顶部开始布局，让卡片滚入顶栏背后。
+        // 骨架屏和空状态避开顶栏与输入栏，阅读时仍延伸到手势导航条下方。
+        val inputPadding = if (mode.isWrite) inputBarHeightDp else 0.dp
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (isLoading || entries.isEmpty()) topBarHeight else 0.dp)
+                .imePadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
-            ) {
-                if (mode.isRead) {
-                    // ---------------- 读日记模式 ----------------
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (isLoading) {
-                            // 手势导航条悬浮在骨架屏上，底部留白只加在可滚动列表的末尾。
-                            ParagraphLoadingState()
-                        } else if (entries.isEmpty()) {
-                            ParagraphEmptyState()
-                        } else {
-                            ParagraphLazyList(
-                                entries = entries,
-                                hazeState = paragraphHazeState,
-                                listState = listState,
-                                contentPadding = PaddingValues(
-                                    top = topBarHeight,
-                                    // 筛选时右下角会显示跳转面板，底部需要额外避让
-                                    bottom = navigationBarsDp + Interval.ListEdgeContentPadding + if (filter.hasFilter) 176.dp else 0.dp
-                                ),
-                                flashParagraphId = flashParagraphId,
-                                onFlashFinished = { flashParagraphId = null },
-                                isMutiChoice = isMutiChoice,
-                                selectedIds = selectedIds,
-                                revealedParagraphIds = revealedParagraphIds,
-                                highlightKeywords = highlightKeywords,
-                                onRevealContent = { paragraphId ->
-                                    revealedParagraphIds += paragraphId
-                                },
-                                onDoAction = doParagraphAction,
-                                onOpenRole = onOpenRole,
-                                onOpenMedia = openMedia,
-                            )
-                        }
-
-                        this@Column.AnimatedVisibility(
-                            modifier = Modifier.align(Alignment.BottomEnd),
-                            visible = filter.hasFilter,
-                            enter = fadeIn() + slideInHorizontally { it } + scaleIn(),
-                            exit = fadeOut() + slideOutHorizontally { it } + scaleOut()
-                        ) {
-                            ParagraphJumpPanel(
-                                position = matchPosition,
-                                totalCount = matches.size,
-                                onJumpToPosition = { showJumpDialog = true },
-                                onPrevious = { jumpToMatch(matchPosition?.previousIndex) },
-                                onNext = { jumpToMatch(matchPosition?.nextIndex) }
-                            )
-                        }
-                    }
-                } else {
-                    // ---------------- 写日记模式 ----------------
-                    if (isLoading) {
-                        ParagraphLoadingState(bottomPadding = inputBarHeightDp)
-                    } else if (entries.isEmpty()) {
-                        ParagraphEmptyState(bottomPadding = inputBarHeightDp)
+            when {
+                isLoading -> ParagraphLoadingState(bottomPadding = inputPadding)
+                entries.isEmpty() -> ParagraphEmptyState(bottomPadding = inputPadding)
+                else -> {
+                    // Scaffold 的内容边距只包含系统栏或 bottomBar，悬浮工具栏需另外留出空间。
+                    val bottomInset = if (mode.isRead) {
+                        innerPadding.calculateBottomPadding() + FloatingToolbarDefaults.ScreenOffset +
+                                with(density) { readToolbarHeightPx.toDp() }
                     } else {
-                        ParagraphLazyList(
-                            entries = entries,
-                            hazeState = paragraphHazeState,
-                            listState = listState,
-                            contentPadding = PaddingValues(
-                                top = topBarHeight,
-                                bottom = inputBarHeightDp + Interval.ListEdgeContentPadding
-                            ),
-                            flashParagraphId = flashParagraphId,
-                            onFlashFinished = { flashParagraphId = null },
-                            isMutiChoice = isMutiChoice,
-                            selectedIds = selectedIds,
-                            revealedParagraphIds = revealedParagraphIds,
-                            onRevealContent = { paragraphId ->
-                                revealedParagraphIds += paragraphId
-                            },
-                            onDoAction = doParagraphAction,
-                            onOpenRole = onOpenRole,
-                            onOpenMedia = openMedia,
-                        )
+                        inputPadding
                     }
+                    ParagraphLazyList(
+                        entries = entries,
+                        hazeState = paragraphHazeState,
+                        listState = listState,
+                        contentPadding = PaddingValues(
+                            top = topBarHeight,
+                            bottom = bottomInset + Interval.ListEdgeContentPadding
+                        ),
+                        flashParagraphId = flashParagraphId,
+                        onFlashFinished = { flashParagraphId = null },
+                        isMutiChoice = isMutiChoice,
+                        selectedIds = selectedIds,
+                        revealedParagraphIds = revealedParagraphIds,
+                        highlightKeywords = if (mode.isRead) highlightKeywords else emptyList(),
+                        onRevealContent = { paragraphId -> revealedParagraphIds += paragraphId },
+                        onDoAction = doParagraphAction,
+                        onOpenRole = onOpenRole,
+                        onOpenMedia = openMedia,
+                    )
                 }
             }
         }
@@ -1161,22 +1118,18 @@ private fun ShareImageBottomSheet(
  * 段落界面顶部的标题栏。
  *
  * @param mode 当前模式
- * @param filterCount 已启用的筛选条件数量
  * @param onNavigateBack 返回回调
  * @param onToggleMode 切换读/写模式
- * @param onOpenFilter 打开筛选对话框
  * @param onShowDateSkipPickerDialog 打开日期跳转的日期选择对话框
  */
 @Composable
 private fun ParagraphTopBar(
     hazeState: HazeState,
     mode: ParagraphMode,
-    filterCount: Int,
     onNavigateBack: () -> Unit,
     onToggleMode: () -> Unit,
-    onOpenFilter: () -> Unit,
     onShowDateSkipPickerDialog: () -> Unit,
-    paragraphFilter: ParagraphFilter,
+    showHiddenParagraph: Boolean,
     onToggleParagraphVisibility: (visible: Boolean) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -1198,47 +1151,19 @@ private fun ParagraphTopBar(
                         )
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(
-                                if (mode.isRead) R.string.diary_read_action else R.string.diary_write_action
-                            ),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-
-                    // 读日记模式：筛选入口
-                    AnimatedVisibility(
-                        visible = mode.isRead,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        val filterState = if (filterCount > 0) {
-                            stringResource(R.string.a11y_active_filters, filterCount)
-                        } else null
-                        IconButton(
-                            onClick = onOpenFilter,
-                            modifier = Modifier.semantics {
-                                if (filterState != null) stateDescription = filterState
-                            }
-                        ) {
-                            Box {
-                                Icon(
-                                    painter = painterResource(R.drawable.outline_filter_alt_24),
-                                    contentDescription = stringResource(R.string.search_filter_title)
-                                )
-                                if (filterCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(colorScheme.primary)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = stringResource(
+                            if (mode.isRead) R.string.diary_read_action else R.string.diary_write_action
+                        ),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 16.sp,
+                            maxFontSize = MaterialTheme.typography.titleLarge.fontSize
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     // 日期跳转
                     IconButton(onClick = onShowDateSkipPickerDialog) {
@@ -1250,9 +1175,9 @@ private fun ParagraphTopBar(
 
                     // 隐私段落可见性切换
                     IconButton(
-                        onClick = { onToggleParagraphVisibility(!paragraphFilter.showHiddenParagraph) }
+                        onClick = { onToggleParagraphVisibility(!showHiddenParagraph) }
                     ) {
-                        if (paragraphFilter.showHiddenParagraph) {
+                        if (showHiddenParagraph) {
                             Icon(
                                 painter = painterResource(R.drawable.outline_visibility_24),
                                 contentDescription = stringResource(R.string.paragraph_hide_private_action)

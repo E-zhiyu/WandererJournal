@@ -1,25 +1,30 @@
 package com.wanderer.journal.ui.pages.paragraph
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -27,14 +32,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +50,7 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.runtime.Composable
@@ -58,13 +66,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -73,7 +86,7 @@ import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
 import com.wanderer.journal.ui.components.input.FilledTextField
-import com.wanderer.journal.ui.components.PressableCard
+import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
@@ -94,64 +107,93 @@ private val EmotionRangePanelWidth = 300.dp
 private val EmotionRangePanelMargin = 16.dp
 
 /**
- * 匹配项跳转面板：匹配项计数、上一项与下一项。
+ * 阅读模式下的筛选入口。启用筛选后，匹配导航从按钮旁向外展开。
  *
+ * @param filterCount 已启用的筛选条件数量
  * @param position 当前匹配项或相邻跳转目标，无匹配结果时为空
  * @param totalCount 匹配项总数
- * @param onJumpToPosition 点击计数卡片直接输入跳转位置
+ * @param onOpenFilter 打开筛选面板
+ * @param onJumpToPosition 点击计数直接输入跳转位置
  * @param onPrevious 上一项
  * @param onNext 下一项
  */
 @Composable
-internal fun ParagraphJumpPanel(
+internal fun ParagraphReadToolbar(
     modifier: Modifier = Modifier,
+    filterCount: Int,
     position: ParagraphMatchPosition?,
     totalCount: Int,
+    onOpenFilter: () -> Unit,
     onJumpToPosition: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(end = Interval.SidePadding, bottom = Interval.DefaultPadding),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    val hasFilter = filterCount > 0
+    val filterState = if (hasFilter) stringResource(R.string.a11y_active_filters, filterCount) else null
+    Row(
+        // Scaffold 已留出末端与底部的间距，另一侧也为窄屏保留同样的边距。
+        modifier = modifier.padding(start = FloatingToolbarDefaults.ScreenOffset),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        PressableCard(
-            modifier = Modifier.animateContentSize(),
-            onClick = { onJumpToPosition() },
-            onClickLabel = stringResource(R.string.a11y_jump_to_match),
-            colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)
+        AnimatedVisibility(
+            visible = hasFilter,
+            modifier = Modifier.weight(1f, fill = false),
+            enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
+            exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End)
         ) {
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
+            HorizontalFloatingToolbar(
+                expanded = true,
+                modifier = Modifier.padding(end = 8.dp),
+                expandedShadowElevation = FloatingToolbarDefaults.ContainerExpandedElevationWithFab
             ) {
-                Text(
-                    modifier = Modifier.animateContentSize(),
-                    text = position?.formatPosition(totalCount)
-                        ?: stringResource(R.string.common_label_not_applicable),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1
-                )
+                // 只让计数向起始侧伸缩，两个方向键始终紧靠筛选按钮。
+                val jumpLabel = stringResource(R.string.a11y_jump_to_match)
+                TextButton(
+                    onClick = onJumpToPosition,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .semantics { onClick(label = jumpLabel, action = null) },
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    Text(
+                        text = position?.formatPosition(totalCount)
+                            ?: stringResource(R.string.common_label_not_applicable),
+                        style = MaterialTheme.typography.titleMedium,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 12.sp,
+                            maxFontSize = MaterialTheme.typography.titleMedium.fontSize
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onPrevious, enabled = totalCount > 0) {
+                    Icon(
+                        painter = painterResource(R.drawable.outline_keyboard_arrow_up_24),
+                        contentDescription = stringResource(R.string.search_previous_match_content_desc)
+                    )
+                }
+                IconButton(onClick = onNext, enabled = totalCount > 0) {
+                    Icon(
+                        painter = painterResource(R.drawable.outline_keyboard_arrow_down_24),
+                        contentDescription = stringResource(R.string.search_next_match_content_desc)
+                    )
+                }
             }
         }
 
-        FilledTonalIconButton(onClick = onPrevious, enabled = totalCount > 0) {
-            Icon(
-                painter = painterResource(R.drawable.outline_keyboard_arrow_up_24),
-                contentDescription = stringResource(R.string.search_previous_match_content_desc)
-            )
-        }
-
-        FilledTonalIconButton(onClick = onNext, enabled = totalCount > 0) {
-            Icon(
-                painter = painterResource(R.drawable.outline_keyboard_arrow_down_24),
-                contentDescription = stringResource(R.string.search_next_match_content_desc)
-            )
+        PressableFab(
+            onClick = onOpenFilter,
+            modifier = Modifier.semantics {
+                if (filterState != null) stateDescription = filterState
+            }
+        ) {
+            BadgedBox(badge = { if (hasFilter) Badge() }) {
+                Icon(
+                    painter = painterResource(R.drawable.outline_filter_alt_24),
+                    contentDescription = stringResource(R.string.search_filter_title)
+                )
+            }
         }
     }
 }

@@ -321,6 +321,12 @@ internal class TopBarListScope(
 ) : LazyListScope by list {
     private data class HeaderType(val contentType: Any?)
 
+    companion object {
+        /** 按当前布局测量值为跳转目标留出吸顶标题的空间。 */
+        fun headerHeightPx(state: LazyListState): Int =
+            state.layoutInfo.visibleItemsInfo.firstOrNull { it.contentType is HeaderType }?.size ?: 0
+    }
+
     override fun stickyHeader(
         key: Any?,
         contentType: Any?,

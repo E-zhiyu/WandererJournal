@@ -44,7 +44,7 @@ data class ParagraphFilter(
                 mediaRequired ||
                 locationRequired
 
-    /** 已启用的筛选条件数量（用于标题栏角标） */
+    /** 阅读工具栏上已启用的筛选条件数量。 */
     val conditionCount: Int
         get() = (if (keyword.isNotBlank()) 1 else 0) +
                 emotionWhiteList.size +
