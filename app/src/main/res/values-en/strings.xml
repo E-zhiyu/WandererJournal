@@ -306,12 +306,10 @@
 
     <!-- Location -->
     <string name="location_title">Location</string>
-    <string name="location_record">Record location</string>
-    <string name="location_record_subtitle">Save your current location when writing a paragraph</string>
     <string name="location_locating">Getting your location…</string>
     <string name="location_source">Location source</string>
     <string name="location_current">Current location</string>
-    <string name="location_current_unavailable">Turn on “Record location” to use your current location</string>
+    <string name="location_current_desc">Update your location while this panel is open</string>
     <string name="location_original">Original location</string>
     <string name="location_none">No location</string>
     <string name="location_none_desc">Send the paragraph without saving a location</string>

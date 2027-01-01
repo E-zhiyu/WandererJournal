@@ -79,6 +79,20 @@ data class ParagraphAttachment(
     val isLocationRecording: Boolean
         get() = locationMode == ParagraphLocationMode.CURRENT
 
+    /** 只有切入当前位置时才检查定位条件并清空旧坐标。等待授权时保留原选择。 */
+    internal fun selectLocationMode(
+        mode: ParagraphLocationMode,
+        originalLocation: LocationEntity?,
+        canStartRecording: () -> Boolean
+    ): ParagraphAttachment {
+        if (mode == locationMode) return this
+        if (mode == ParagraphLocationMode.CURRENT && !canStartRecording()) return this
+        return copy(
+            locationMode = mode,
+            location = if (mode == ParagraphLocationMode.ORIGINAL) originalLocation else null
+        )
+    }
+
     /** 是否没有设置任何附属数据 */
     val isEmpty: Boolean
         get() = mediaUris.isEmpty() &&
@@ -90,7 +104,7 @@ data class ParagraphAttachment(
 /**
  * 段落位置的来源。
  *
- * @property CURRENT 记录当前位置，需要「位置记录」开关处于开启状态
+ * @property CURRENT 在附属数据面板打开期间监听当前位置
  * @property ORIGINAL 沿用段落原有的位置，只有段落本来就有位置时才可选
  * @property NONE 不记录位置
  */

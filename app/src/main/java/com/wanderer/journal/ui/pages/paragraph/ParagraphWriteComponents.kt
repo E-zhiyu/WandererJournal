@@ -49,7 +49,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -75,7 +75,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,7 +106,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
@@ -459,42 +457,14 @@ fun ParagraphAttachmentSheet(
 
     val context = LocalContext.current
 
-    // 切到「当前位置」前先确认真的能定位，否则开关会先亮起来、再被失败回调灭回去。
-    // 检查放在这里而不是监听回调里，开关在视觉上就不会出现「开了又关」的闪动。
-    fun startLocationRecording() {
-        val problemRes = LocationHelper.checkLocationAvailable(context)
-        if (problemRes == null) {
-            // 先清掉手上的位置，等第一帧定位结果，否则原有位置会被当成当前位置显示
-            attachment = attachment.copy(
-                locationMode = ParagraphLocationMode.CURRENT,
-                location = null
-            )
-            return
-        }
-
+    // 确认可以定位后再切换来源，失败时保留原来的选择和坐标。
+    fun checkLocationAvailable(): Boolean {
+        val problemRes = LocationHelper.checkLocationAvailable(context) ?: return true
         Toast.makeText(context, problemRes, Toast.LENGTH_SHORT).show()
         if (problemRes == R.string.location_service_disabled) {
             LocationHelper.openLocationServiceSettings(context)
         }
-    }
-
-    // 停止记录并切到不需要定位的来源
-    fun stopLocationRecording(target: ParagraphLocationMode) {
-        attachment = attachment.copy(
-            locationMode = target,
-            location = if (target == ParagraphLocationMode.ORIGINAL) originalLocation else null
-        )
-    }
-
-    // 关闭开关后「当前位置」不再可选，退回到段落原有的位置（有的话）或干脆不记录
-    fun cancelLocationRecording() {
-        stopLocationRecording(
-            if (originalLocation != null) {
-                ParagraphLocationMode.ORIGINAL
-            } else {
-                ParagraphLocationMode.NONE
-            }
-        )
+        return false
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -502,7 +472,9 @@ fun ParagraphAttachmentSheet(
     ) { grants ->
         if (grants.values.any { it }) {
             // 授权后同样先确认定位服务是否开启，再切到当前位置
-            startLocationRecording()
+            attachment = attachment.selectLocationMode(
+                ParagraphLocationMode.CURRENT, originalLocation, ::checkLocationAvailable
+            )
         } else {
             Toast.makeText(
                 context,
@@ -512,34 +484,27 @@ fun ParagraphAttachmentSheet(
         }
     }
 
-    fun setLocationRecording(open: Boolean) {
-        if (!open) {
-            cancelLocationRecording()
-        } else if (XXPermissions.isGrantedPermission(
-                context,
-                PermissionLists.getAccessCoarseLocationPermission()
-            )
-        ) {
-            startLocationRecording()
-        } else {
-            locationPermissionLauncher.launch(LocationPermissions)
+    fun requestLocationAccess(): Boolean {
+        val permission = PermissionLists.getAccessCoarseLocationPermission()
+        if (XXPermissions.isGrantedPermission(context, permission)) {
+            return checkLocationAvailable()
         }
+        locationPermissionLauncher.launch(LocationPermissions)
+        return false
     }
 
-    // 关闭对话框时如果还在等第一次定位结果，就把段落原有的位置留下，
-    // 免得开关一开一关、定位又迟迟没有回调，原有位置就这么丢了
+    // 定位失败或关闭面板时还没拿到第一次定位结果，保留段落原有的位置。
+    fun restoreOriginalLocation() = attachment.copy(
+        locationMode = if (originalLocation != null) ParagraphLocationMode.ORIGINAL else ParagraphLocationMode.NONE,
+        location = originalLocation
+    )
+
     fun settleLocation(): ParagraphAttachment {
-        if (!attachment.isLocationRecording || attachment.location != null) {
-            return attachment
+        return if (attachment.isLocationRecording && attachment.location == null) {
+            restoreOriginalLocation()
+        } else {
+            attachment
         }
-        return attachment.copy(
-            locationMode = if (originalLocation != null) {
-                ParagraphLocationMode.ORIGINAL
-            } else {
-                ParagraphLocationMode.NONE
-            },
-            location = originalLocation
-        )
     }
 
     LocationTrackingEffect(
@@ -556,8 +521,7 @@ fun ParagraphAttachmentSheet(
             )
         },
         onFailed = { message ->
-            // 记录途中定位服务被关掉：开关退回关闭状态，不能停留在「当前位置」上
-            cancelLocationRecording()
+            attachment = restoreOriginalLocation()
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     )
@@ -634,13 +598,8 @@ fun ParagraphAttachmentSheet(
             onPickDate = { showDatePicker = true },
             onPickTime = { showTimePicker = true },
             originalLocation = originalLocation,
-            onLocationRecordingChange = { open -> setLocationRecording(open) },
             onLocationModeChange = { mode ->
-                if (mode == ParagraphLocationMode.CURRENT) {
-                    setLocationRecording(true)
-                } else {
-                    stopLocationRecording(mode)
-                }
+                attachment = attachment.selectLocationMode(mode, originalLocation, ::requestLocationAccess)
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -705,7 +664,6 @@ internal fun rememberAttachmentPagerState(
  * @param onPickTime 选择时间
  * @param pagerState 附属数据分页状态
  * @param originalLocation 打开对话框时段落原有的位置，为 null 时没有「原始位置」选项
- * @param onLocationRecordingChange 位置记录开关变更回调
  * @param onLocationModeChange 位置来源变更回调
  */
 @Composable
@@ -721,7 +679,6 @@ internal fun ParagraphAttachmentContent(
     modifier: Modifier = Modifier,
     pagerState: PagerState = rememberAttachmentPagerState(),
     originalLocation: LocationEntity? = null,
-    onLocationRecordingChange: (Boolean) -> Unit = {},
     onLocationModeChange: (ParagraphLocationMode) -> Unit = {}
 ) {
     val tabs = ParagraphAttachmentTab.entries
@@ -788,7 +745,6 @@ internal fun ParagraphAttachmentContent(
                 ParagraphAttachmentTab.LOCATION -> AttachmentLocationPage(
                     attachment = attachment,
                     originalLocation = originalLocation,
-                    onRecordingChange = onLocationRecordingChange,
                     onLocationModeChange = onLocationModeChange
                 )
 
@@ -1059,89 +1015,49 @@ private fun AttachmentEmotionPage(
 /**
  * 地理位置类别分页。
  *
- * 上半部分是「位置记录」开关，下半部分是三选一的位置来源：「当前位置」只有在开关开启时
- * 才能选中，「原始位置」只有段落本来就有位置时才会出现。
- *
  * @param attachment 当前的附属数据，位置来源见 [ParagraphAttachment.locationMode]
  * @param originalLocation 段落原有的位置，为 null 时没有「原始位置」选项
- * @param onRecordingChange 位置记录开关变更回调
- * @param onLocationModeChange 位置来源变更回调。「当前位置」只能通过开关进入，因此这里只会
- * 收到 [ParagraphLocationMode.ORIGINAL] 与 [ParagraphLocationMode.NONE]
+ * @param onLocationModeChange 选择不同的位置来源时回调
  */
 @Composable
 private fun AttachmentLocationPage(
     attachment: ParagraphAttachment,
     originalLocation: LocationEntity?,
-    onRecordingChange: (Boolean) -> Unit,
     onLocationModeChange: (ParagraphLocationMode) -> Unit
 ) {
     val mode = attachment.locationMode
-    val recording = attachment.isLocationRecording
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .selectableGroup()
             .padding(
                 start = Interval.DefaultPadding,
                 end = Interval.DefaultPadding,
                 bottom = immersiveSheetBottomInset()
             )
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = Interval.DefaultPadding)
-                .clip(RoundedCornerShape(Radius.Medium))
-                .toggleable(
-                    value = recording,
-                    role = Role.Switch,
-                    onValueChange = onRecordingChange
-                )
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.location_record),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = stringResource(R.string.location_record_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Switch(
-                modifier = Modifier.clearAndSetSemantics {},
-                checked = recording,
-                onCheckedChange = onRecordingChange
-            )
-        }
-
         Text(
             text = stringResource(R.string.location_source),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(
-                top = Interval.AdjacentPadding,
+                top = Interval.DefaultPadding,
                 start = 8.dp,
                 bottom = 4.dp
             )
         )
 
-        // 当前位置：开关开启后才可选
         LocationOptionRow(
             title = stringResource(R.string.location_current),
             description = when {
-                !recording -> stringResource(R.string.location_current_unavailable)
-                attachment.location != null -> LocationHelper.locationToString(LocalResources.current, attachment.location)
-                else -> stringResource(R.string.location_locating)
+                !attachment.isLocationRecording -> stringResource(R.string.location_current_desc)
+                attachment.location == null -> stringResource(R.string.location_locating)
+                else -> LocationHelper.locationToString(LocalResources.current, attachment.location)
             },
             selected = mode == ParagraphLocationMode.CURRENT,
-            enabled = recording,
-            onClick = { onRecordingChange(true) }
+            onClick = { onLocationModeChange(ParagraphLocationMode.CURRENT) }
         )
 
         // 原始位置：只有段落本来就有位置时才出现
@@ -1188,15 +1104,13 @@ private fun AttachmentLocationPage(
  * @param title 选项标题
  * @param description 选项说明，位置选项为坐标文本
  * @param selected 是否选中
- * @param enabled 是否可选，不可选时置灰且不响应点击
- * @param onClick 点击回调
+ * @param onClick 选中该项时回调，重复点击已选项不触发
  */
 @Composable
 private fun LocationOptionRow(
     title: String,
     description: String,
     selected: Boolean,
-    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Row(
@@ -1205,27 +1119,18 @@ private fun LocationOptionRow(
             .clip(RoundedCornerShape(Radius.Medium))
             .selectable(
                 selected = selected,
-                enabled = enabled,
                 role = Role.RadioButton,
-                onClick = onClick
+                onClick = { if (!selected) onClick() }
             )
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            enabled = enabled
-        )
+        RadioButton(selected = selected, onClick = null)
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.outline
-                }
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = description,
@@ -1239,7 +1144,7 @@ private fun LocationOptionRow(
 /**
  * 持续获取当前位置。
  *
- * 监听的生命周期跟随调用处的组合：只要 [enabled] 为 true 就注册监听，离开组合或关闭开关时自动注销。
+ * 选择当前位置时注册监听，离开组合或切换到其他位置来源时自动注销。
  *
  * @param enabled 是否开启位置记录
  * @param onLocation 位置更新回调
@@ -1272,7 +1177,7 @@ private fun LocationTrackingEffect(
             }
         )
 
-        // 正常情况下开关打开前已经检查过，这里只会拦住检查之后才发生的变化
+        // 切换来源前已经检查过，这里处理检查后才发生的变化。
         result.message(context)?.let { currentOnFailed(it) }
 
         onDispose {

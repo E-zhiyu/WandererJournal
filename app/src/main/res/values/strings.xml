@@ -309,12 +309,10 @@
 
     <!-- 位置 -->
     <string name="location_title">地理位置</string>
-    <string name="location_record">位置记录</string>
-    <string name="location_record_subtitle">开启后编写段落时将记录当前位置</string>
     <string name="location_locating">正在获取当前位置…</string>
     <string name="location_source">位置来源</string>
     <string name="location_current">当前位置</string>
-    <string name="location_current_unavailable">开启“位置记录”后可选择当前位置</string>
+    <string name="location_current_desc">选中后持续更新位置，直到关闭面板</string>
     <string name="location_original">原始位置</string>
     <string name="location_none">不记录位置</string>
     <string name="location_none_desc">发送段落时不保存地理位置</string>
