@@ -3,8 +3,7 @@ package com.wanderer.journal.helpers.file.compress
 import com.wanderer.journal.R
 import java.io.File
 import java.io.RandomAccessFile
-
-internal enum class ImageFormat { JPEG, PNG, WEBP }
+import java.util.zip.CRC32
 
 internal data class FilePart(val offset: Long, val length: Long) {
     val end get() = offset + length
@@ -15,28 +14,39 @@ internal fun checkImage(condition: Boolean) {
 }
 
 /**
- * 只替换图像数据。EXIF 可能包含未知的 IFD、MakerNote、缩略图和相对偏移，
- * 因此按原始字节复制整个区段，写完后再与源文件核对。
+ * 同格式沿用原始区段。跨格式直接迁移 TIFF 内容，包括未知标签、缩略图及 MakerNote。
+ * 返回 false 仅表示 EXIF 不能完整迁移，结构损坏、动图、读写错误均直接中止。
  */
 internal fun restoreImageMetadata(
     source: File,
     encoded: File,
     target: File,
+    metadata: SourceMetadata,
     format: ImageFormat,
     width: Int,
     height: Int
-) {
+): Boolean {
+    val converting = metadata.format != format
+    val exif = metadata.exif.takeIf { converting }
+    // JPEG 的段长包含两字节长度及六字节 Exif 前缀。
+    if (converting && metadata.incompatibleExif) return false
+    if (format == ImageFormat.JPEG && exif != null && exif.length > 65527) return false
+
     RandomAccessFile(source, "r").use { original ->
         RandomAccessFile(encoded, "r").use { pixels ->
             RandomAccessFile(target, "rw").use { output ->
                 output.setLength(0)
                 val writer = ImageWriter(original, pixels, output)
                 when (format) {
-                    ImageFormat.JPEG -> writer.writeJpeg()
-                    ImageFormat.PNG -> writer.writePng()
-                    ImageFormat.WEBP -> writer.writeWebp(width, height)
+                    ImageFormat.JPEG -> if (metadata.jpeg != null) {
+                        writer.writeJpeg(metadata.jpeg)
+                    } else {
+                        writer.writeNewJpeg(exif)
+                    }
+                    ImageFormat.PNG -> writer.writePng(metadata, exif)
+                    ImageFormat.WEBP -> writer.writeWebp(metadata, exif, width, height)
                 }
-                writer.verifyMetadata()
+                return writer.verifyMetadata(metadata.exif)
             }
         }
     }
@@ -50,26 +60,27 @@ internal class ImageWriter(
     private val copies = mutableListOf<Pair<FilePart, Long>>()
     private val buffer = ByteArray(64 * 1024)
 
-    fun copyMetadata(part: FilePart) {
+    fun copyMetadata(part: FilePart, crc: CRC32? = null) {
         copies += part to output.filePointer
-        copy(original, part)
+        copy(original, part, crc)
     }
 
     fun copyPixels(part: FilePart) = copy(pixels, part)
 
-    private fun copy(input: RandomAccessFile, part: FilePart) {
+    private fun copy(input: RandomAccessFile, part: FilePart, crc: CRC32? = null) {
         checkImage(part.offset >= 0 && part.length >= 0 && part.end <= input.length())
         input.seek(part.offset)
         var remaining = part.length
         while (remaining > 0) {
             val count = minOf(remaining, buffer.size.toLong()).toInt()
             input.readFully(buffer, 0, count)
+            crc?.update(buffer, 0, count)
             output.write(buffer, 0, count)
             remaining -= count
         }
     }
 
-    fun verifyMetadata() {
+    fun verifyMetadata(exif: FilePart?): Boolean {
         val actual = buffer.copyOf()
         for ([part, position] in copies) {
             original.seek(part.offset)
@@ -80,76 +91,58 @@ internal class ImageWriter(
                 original.readFully(buffer, 0, count)
                 output.readFully(actual, 0, count)
                 if (!buffer.contentEquals(actual)) {
+                    // 只有 EXIF 可以经明确授权舍弃，其他区段校验失败仍须中止。
+                    if (exif != null && part.offset <= exif.offset && exif.end <= part.end) return false
                     throw CompressionException(R.string.media_compress_error_metadata)
                 }
                 remaining -= count
             }
         }
+        return true
     }
 }
 
-private data class Chunk(val name: String, val part: FilePart)
-
-private fun RandomAccessFile.fourCC() = String(ByteArray(4).also { readFully(it) }, Charsets.US_ASCII)
-
-private fun RandomAccessFile.chunks(webp: Boolean): List<Chunk> {
-    seek(0)
-    val end = length()
-    if (webp) {
-        checkImage(fourCC() == "RIFF" && readUIntLE() + 8 == end && fourCC() == "WEBP")
-    } else {
-        checkImage(readLong() == PNG_SIGNATURE)
+private fun ImageWriter.writeNewJpeg(exif: FilePart?) {
+    checkImage(pixels.readUnsignedShort() == 0xffd8)
+    output.writeShort(0xffd8)
+    if (exif != null) {
+        output.writeShort(0xffe1)
+        output.writeShort(exif.length.toInt() + 8)
+        output.write(exifPrefix)
+        copyMetadata(exif)
     }
-    val chunks = mutableListOf<Chunk>()
-    while (filePointer < end) {
-        val start = filePointer
-        val name: String
-        val size: Long
-        if (webp) {
-            name = fourCC()
-            val length = readUIntLE()
-            size = 8 + length + length % 2
-        } else {
-            val length = readInt()
-            checkImage(length >= 0)
-            name = fourCC()
-            size = 12L + length
-        }
-        checkImage(start + size <= end && chunks.size < 100_000)
-        if (name == "acTL" || name == "ANIM" || name == "ANMF") {
-            throw CompressionException(R.string.media_compress_error_animated)
-        }
-        chunks += Chunk(name, FilePart(start, size))
-        seek(start + size)
-    }
-    if (!webp) checkImage(chunks.firstOrNull()?.name == "IHDR" && chunks.last().name == "IEND")
-    return chunks
+    copyPixels(FilePart(2, pixels.length() - 2))
 }
 
-private const val PNG_SIGNATURE = -8552249625308161526L // 89 50 4E 47 0D 0A 1A 0A
 private val pngMetadata = setOf("eXIf", "iTXt", "tEXt", "zTXt", "pHYs", "tIME")
 
-private fun ImageWriter.writePng() {
-    val chunks = original.chunks(webp = false)
-    original.seek(24) // IHDR 位深
-    if (original.readUnsignedByte() > 8 || chunks.any { it.name == "cICP" }) {
-        throw CompressionException(R.string.media_compress_error_png_color)
-    }
+private fun ImageWriter.writePng(source: SourceMetadata, exif: FilePart?) {
     val encoded = pixels.chunks(webp = false)
     output.writeLong(PNG_SIGNATURE)
     var inserted = false
     for ((name, part) in encoded) {
         if (name == "IDAT" && !inserted) {
-            // 包含 CRC 和旧式文本 EXIF，避免重新序列化。
-            chunks.filter { it.name in pngMetadata }.forEach { copyMetadata(it.part) }
+            if (source.format == ImageFormat.PNG) {
+                source.chunks.filter { it.name in pngMetadata }.forEach { copyMetadata(it.part) }
+            } else if (exif != null) {
+                checkImage(exif.length <= Int.MAX_VALUE)
+                val type = "eXIf".toByteArray(Charsets.US_ASCII)
+                val crc = CRC32().apply { update(type) }
+                output.writeInt(exif.length.toInt())
+                output.write(type)
+                copyMetadata(exif, crc)
+                output.writeInt(crc.value.toInt())
+            }
             inserted = true
         }
         if (name !in pngMetadata) copyPixels(part)
     }
     checkImage(inserted)
+    if (source.format == ImageFormat.PNG) {
+        val end = source.chunks.last().part.end
+        if (end < original.length()) copyMetadata(FilePart(end, original.length() - end))
+    }
 }
-
-private fun RandomAccessFile.readUIntLE() = Integer.reverseBytes(readInt()).toLong() and 0xffffffffL
 
 private fun RandomAccessFile.writeUIntLE(value: Long) {
     checkImage(value in 0..0xffffffffL)
@@ -163,11 +156,13 @@ private fun RandomAccessFile.write24(value: Int) {
     writeByte(value ushr 16)
 }
 
-private fun ImageWriter.writeWebp(width: Int, height: Int) {
-    val metadata = original.chunks(webp = true).filter { it.name == "EXIF" || it.name == "XMP " }
+private fun ImageWriter.writeWebp(source: SourceMetadata, exif: FilePart?, width: Int, height: Int) {
+    val metadata = if (source.format == ImageFormat.WEBP) {
+        source.chunks.filter { it.name == "EXIF" || it.name == "XMP " }
+    } else emptyList()
     val encoded = pixels.chunks(webp = true)
     checkImage(encoded.any { it.name == "VP8 " || it.name == "VP8L" })
-    if (metadata.isEmpty()) {
+    if (metadata.isEmpty() && exif == null) {
         copyPixels(FilePart(0, pixels.length()))
         return
     }
@@ -182,7 +177,7 @@ private fun ImageWriter.writeWebp(width: Int, height: Int) {
         pixels.seek(it.part.offset + 12)
         flags = flags or (pixels.readUnsignedByte() and 0x10)
     }
-    if (metadata.any { it.name == "EXIF" }) flags = flags or 0x08
+    if (exif != null || metadata.any { it.name == "EXIF" }) flags = flags or 0x08
     if (metadata.any { it.name == "XMP " }) flags = flags or 0x04
     output.writeBytes("RIFF")
     output.writeInt(0)
@@ -197,6 +192,12 @@ private fun ImageWriter.writeWebp(width: Int, height: Int) {
         }
     }
     metadata.forEach { copyMetadata(it.part) }
+    if (exif != null) {
+        output.writeBytes("EXIF")
+        output.writeUIntLE(exif.length)
+        copyMetadata(exif)
+        if (exif.length % 2 != 0L) output.writeByte(0)
+    }
     output.seek(4)
     output.writeUIntLE(output.length() - 8)
 }

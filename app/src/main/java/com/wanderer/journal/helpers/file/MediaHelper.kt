@@ -19,12 +19,16 @@ import androidx.exifinterface.media.ExifInterface
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.CustomDateTimeFormatter
 import com.wanderer.journal.auxiliary.enums.DirectoryPaths
+import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.TypeConverter
+import com.wanderer.journal.helpers.file.compress.CompressionComparison
 import com.wanderer.journal.helpers.file.compress.CompressionException
-import com.wanderer.journal.helpers.file.compress.CompressionPreview
+import com.wanderer.journal.helpers.file.compress.CompressionOptions
+import com.wanderer.journal.helpers.file.compress.ImageFormat
+import com.wanderer.journal.helpers.file.compress.installCompression
 import com.wanderer.journal.helpers.file.compress.prepareCompression
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,7 +37,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
@@ -369,58 +372,45 @@ private fun ExifInterface.originalDateTime(): LocalDateTime? {
 
 // ==================== 图片压缩 ====================
 
+internal data class CompressionChoice(val format: ImageFormat, val allowExifLoss: Boolean)
+
 /**
- * 在 [tempDir] 生成压缩预览。仅在 [awaitConfirmation] 返回 true 时提交。
- * 关闭对话框、修改质量或取消协程只会删除本次生成的临时文件。
+ * 所有候选文件只归本次预览所有。对话框关闭、参数变化、提交或出错时统一清理。
+ * 预览和提交共享同一份文件，确保实际大小和用户确认的数值一致。
  */
 internal suspend fun compressImage(
+    context: Context,
     uri: Uri,
-    quality: Int,
-    tempDir: File?,
-    awaitConfirmation: suspend (CompressionPreview) -> Boolean
+    options: CompressionOptions,
+    onProgress: (CompressionComparison) -> Unit,
+    awaitConfirmation: suspend () -> CompressionChoice
 ): Boolean = withContext(Dispatchers.IO) {
-    require(quality in 1..100)
-    val source = uri.toFile()
-    withCompressionPreview(source, tempDir) { candidate ->
-        val preview = prepareCompression(source, candidate, quality)
-        this@withContext.ensureActive()
-        val confirmed = withContext(Dispatchers.Main.immediate) { awaitConfirmation(preview) }
-        preview.takeIf { confirmed }
-    }
-}
-
-/** [prepareAndConfirm] 返回已确认的预览，返回 null 表示放弃替换。 */
-internal suspend fun withCompressionPreview(
-    source: File,
-    tempDir: File?,
-    prepareAndConfirm: suspend (File) -> CompressionPreview?
-): Boolean = withContext(Dispatchers.IO) {
+    val tempDir = DirectoryPaths.COMPRESS_TEMP.getDir(context)
     if (tempDir?.isDirectory != true) {
         throw CompressionException(R.string.media_compress_error_temp_dir)
     }
-    val path = source.toPath()
-    val before = Files.readAttributes(path, BasicFileAttributes::class.java)
-    val candidate = File.createTempFile(".preview-", ".tmp", tempDir)
+    val source = uri.toFile()
+    val before = Files.readAttributes(source.toPath(), BasicFileAttributes::class.java)
+    val candidates = mutableMapOf<ImageFormat, File>()
     try {
-        val preview = prepareAndConfirm(candidate) ?: return@withContext false
-        if (!preview.isSmaller) return@withContext false
-
-        val current = Files.readAttributes(path, BasicFileAttributes::class.java)
-        if (before.size() != current.size() || before.lastModifiedTime() != current.lastModifiedTime() ||
-            before.fileKey() != current.fileKey() || candidate.length() != preview.targetBytes
-        ) {
-            throw CompressionException(R.string.media_compress_error_file_changed)
+        for (format in ImageFormat.entries) {
+            candidates[format] = File.createTempFile(".preview-", ".tmp", tempDir)
         }
-        Files.setLastModifiedTime(candidate.toPath(), before.lastModifiedTime())
-        currentCoroutineContext().ensureActive()
-        Files.move(
-            candidate.toPath(),
-            path,
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING
-        )
-        return@withContext true
+        val comparison = prepareCompression(source, candidates, options) { result ->
+            withContext(Dispatchers.Main.immediate) { onProgress(result) }
+        }
+        val choice = withContext(Dispatchers.Main.immediate) { awaitConfirmation() }
+        val preview = comparison.previews.getValue(choice.format)
+        ensureActive()
+        withContext(NonCancellable) {
+            installCompression(
+                source, before, candidates.getValue(choice.format), preview,
+                DiaryDb.getInstance(context), choice.allowExifLoss
+            )
+        }
+    } catch (e: OutOfMemoryError) {
+        throw CompressionException(R.string.media_compress_error_out_of_memory, e)
     } finally {
-        candidate.delete()
+        candidates.values.forEach { it.delete() }
     }
 }

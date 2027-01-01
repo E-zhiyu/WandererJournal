@@ -5,18 +5,18 @@ import kotlin.math.sqrt
 
 internal data class CompressionSize(val width: Int, val height: Int, val sampleSize: Int)
 
-/** 质量同时控制像素预算，PNG 也可通过缩小尺寸压缩。限制长边及解码峰值。 */
+/** 比例作用于宽高，编码质量不影响尺寸。保留长边、总像素及解码峰值限制。 */
 internal fun compressionSize(
     width: Int,
     height: Int,
-    quality: Int,
+    scalePercent: Int,
     heapBytes: Long = Runtime.getRuntime().maxMemory()
 ): CompressionSize {
-    require(width > 0 && height > 0 && quality in 1..100)
+    require(width > 0 && height > 0 && scalePercent in 1..100)
     val pixels = width.toDouble() * height
     val maxPixels = minOf(8_000_000.0, heapBytes / 32.0)
     val limit = minOf(1.0, 4096.0 / maxOf(width, height), sqrt(maxPixels / pixels))
-    val scale = limit * sqrt(quality / 100.0)
+    val scale = minOf(limit, scalePercent / 100.0)
 
     // 先按 2 的幂采样，再精确缩放。保留原图和目标位图同时存在时的内存余量。
     var sample = 1

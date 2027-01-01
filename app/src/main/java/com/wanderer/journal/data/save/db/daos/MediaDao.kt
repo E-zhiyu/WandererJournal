@@ -58,6 +58,10 @@ interface MediaDao {
     @Query("SELECT DISTINCT fileUri FROM medias WHERE fileUri IN (:uris)")
     fun getReferencedUris(uris: List<Uri>): List<Uri>
 
+    /** 同一文件可能被多个段落共享，转换格式时一并更新。 */
+    @Query("UPDATE medias SET fileUri = :newUri WHERE fileUri = :oldUri")
+    fun replaceFileUri(oldUri: Uri, newUri: Uri)
+
     /**
      * 获取数据库中所有媒体文件
      */

@@ -5,7 +5,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-private data class Jpeg(
+internal data class Jpeg(
     val metadata: List<FilePart>,
     val end: Long
 )
@@ -14,7 +14,7 @@ private data class Jpeg(
  * 解析主图，跳过熵编码数据中的 FF 00 和重启标记。渐进式 JPEG 可以有多个扫描段。
  * 不能简单搜索第一个 FF D9，EXIF 缩略图本身就可能是 JPEG。
  */
-private fun RandomAccessFile.readJpeg(): Jpeg {
+internal fun RandomAccessFile.readJpeg(): Jpeg {
     seek(0)
     checkImage(readUnsignedShort() == 0xffd8)
     val metadata = mutableListOf<FilePart>()
@@ -64,8 +64,7 @@ private fun RandomAccessFile.skipScan(buffer: ByteArray) {
  * 使用新主图的编码段，保留原图的 APP/COM 段以及主图 EOI 后的全部内容。
  * Ultra HDR 的增益图可与主图分辨率不同，保持原画幅比例便可复用原增益图。
  */
-internal fun ImageWriter.writeJpeg() {
-    val source = original.readJpeg()
+internal fun ImageWriter.writeJpeg(source: Jpeg) {
     val encoded = pixels.readJpeg()
     val newEnd = encoded.end - encoded.metadata.sumOf { it.length } + source.metadata.sumOf { it.length }
     output.writeShort(0xffd8)

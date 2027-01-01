@@ -226,7 +226,32 @@
     <string name="media_file_size_short_tb">%1$sT</string>
     <string name="media_filter_unlinked_title">仅显示未关联</string>
     <string name="media_no_unlinked_message">没有未关联的媒体文件</string>
-    <string name="media_compress_confirm_message">确认后将替换原图，画质和分辨率可能降低，部分 HDR 或动态照片效果可能失效。</string>
+    <string name="media_compress_format">输出格式</string>
+    <string name="media_compress_format_help">如何选择图片格式</string>
+    <string name="media_compress_help_jpeg">JPG 适合照片和风景，兼容性好，无法保存透明背景。</string>
+    <string name="media_compress_help_png">PNG 适合截图、文字和透明插画。无损编码，缩小尺寸会减少细节。</string>
+    <string name="media_compress_help_webp">WebP 适合希望节省空间的照片和透明图片。这里使用有损编码。</string>
+    <string name="media_compress_source_format">原图 %1$s</string>
+    <string name="media_compress_scale">尺寸比例</string>
+    <string name="media_compress_limited">受内存或尺寸上限限制，将按上方实际尺寸保存。</string>
+    <string name="media_compress_alpha">JPG 无法保存透明背景。透明区域将填充为所选颜色。</string>
+    <string name="media_compress_white">白色</string>
+    <string name="media_compress_black">黑色</string>
+    <string name="media_compress_custom">自定义</string>
+    <string name="media_compress_color_hex">背景色（#RRGGBB）</string>
+    <string name="media_compress_color_invalid">请输入 6 位十六进制颜色值</string>
+    <string name="media_compress_hdr">所选的 %1$s 输出不支持这张图片的 HDR 效果，保存后会丢失 HDR。</string>
+    <string name="media_compress_exif_loss">无法完整迁移 EXIF 信息，保存后将丢失拍摄时间、位置等原始信息。</string>
+    <string name="media_compress_allow_exif_loss">我接受丢失 EXIF，仍要覆盖原图</string>
+    <string name="media_compress_rename">将替换为 %1$s，并更新日记中的引用。</string>
+    <string name="media_compress_error_conflict">同名目标文件或日记引用已存在，请选择其他格式。</string>
+    <string name="media_compress_original_retained">已保存并更新引用，旧文件未删除。</string>
+    <string name="media_compress_unavailable">不可用</string>
+    <string name="media_compress_pending">计算中</string>
+    <string name="media_compress_format_jpeg" translatable="false">JPG</string>
+    <string name="media_compress_format_png" translatable="false">PNG</string>
+    <string name="media_compress_format_webp" translatable="false">WebP</string>
+    <string name="media_compress_confirm_message">确认后将替换原图，部分动态照片效果可能失效。</string>
     <string name="media_compress_quality">压缩质量</string>
     <string name="media_compress_quality_value">%1$d%%</string>
     <string name="media_compress_release_to_preview">松手后预览压缩结果</string>
@@ -234,8 +259,8 @@
     <string name="media_compress_size">%1$s → %2$s</string>
     <string name="media_compress_bytes">%1$d B</string>
     <string name="media_compress_dimensions">%1$d × %2$d px</string>
-    <string name="media_compress_png">PNG 使用无损编码，滑动条通过调整尺寸控制体积。</string>
-    <string name="media_compress_not_smaller">文件没有变小，请调低质量后重试。</string>
+    <string name="media_compress_png">PNG 使用无损编码，可缩小尺寸来减小文件。</string>
+    <string name="media_compress_not_smaller">文件没有变小，请降低尺寸比例或选择其他格式。</string>
     <string name="media_compressing">正在保存…</string>
     <string name="media_compress_error">压缩失败，已保留原图</string>
     <string name="media_compress_error_temp_dir">无法获取压缩临时目录，已保留原图</string>
@@ -244,7 +269,7 @@
     <string name="media_compress_error_unsupported_format">暂时只能安全压缩 JPEG、PNG 和静态 WebP 图片，已保留原图</string>
     <string name="media_compress_error_animated">暂不支持压缩动图，已保留原图</string>
     <string name="media_compress_error_png_color">无法无损保留这张 PNG 的位深或色彩信息，已保留原图</string>
-    <string name="media_compress_error_out_of_memory">内存不足，请调低压缩质量后重试</string>
+    <string name="media_compress_error_out_of_memory">内存不足，请降低尺寸比例后重试。</string>
     <string name="media_compress_error_read_bounds">无法读取图片尺寸</string>
     <string name="media_compress_error_decode">图片解码失败</string>
     <string name="media_compress_error_encode">图片编码失败，已保留原图</string>
