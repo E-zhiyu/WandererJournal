@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.wanderer.journal.R
@@ -48,6 +49,14 @@ private enum class ShortcutBuildInfo(
                             Intent.FLAG_ACTIVITY_SINGLE_TOP
                 )
             }
+        },
+    ),
+    BATTERY_OPTIMIZATION(
+        shortLabelRes = R.string.shortcut_battery_optimization,
+        id = "battery_optimization",
+        iconRes = R.drawable.outline_battery_android_frame_3_24,
+        intentBuilder = {
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         },
     );
 

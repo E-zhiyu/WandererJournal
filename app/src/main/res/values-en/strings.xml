@@ -66,6 +66,7 @@
     <string name="diary_jump_target">Jumped to the selected date</string>
     <string name="diary_skip_date_title">Jump to date</string>
     <string name="diary_read_action">Read entries</string>
+    <string name="shortcut_battery_optimization">Battery optimization</string>
     <string name="diary_toggle_read_mode">Switch to reading</string>
     <string name="diary_toggle_write_mode">Switch to writing</string>
     <string name="diary_use_send_date">Date when sent</string>
