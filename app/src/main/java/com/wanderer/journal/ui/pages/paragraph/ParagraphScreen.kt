@@ -756,6 +756,7 @@ fun ParagraphScreen(
             if (mode.isRead) {
                 ParagraphReadToolbar(
                     modifier = Modifier.onSizeChanged { readToolbarHeightPx = it.height },
+                    hazeState = paragraphHazeState,
                     filterCount = filter.conditionCount,
                     position = matchPosition,
                     totalCount = matches.size,

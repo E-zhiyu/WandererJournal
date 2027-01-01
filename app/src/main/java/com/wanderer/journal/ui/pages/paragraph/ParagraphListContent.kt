@@ -107,7 +107,7 @@ import kotlin.math.min
  * 写日记模式需要为贴在键盘上方的输入框留出空间。
  *
  * @param entries 列表内容（按日记分组）
- * @param hazeState 顶栏和底部输入栏共用的列表模糊源
+ * @param hazeState 顶栏、跳转工具栏和输入栏共用的列表模糊源
  * @param modifier 布局修饰符
  * @param listState 列表滚动状态
  * @param contentPadding 顶部预留顶栏高度，底部避让输入栏或跳转面板
@@ -142,7 +142,7 @@ fun ParagraphLazyList(
     // 缩略图的位置由各格子自己登记，点开时据此构造共享元素转场。
     // 放在列表这一层：格子被回收时只丢这一格，段落重新组合后仍能找到别的格子当基准。
     val mediaGeometry = rememberParagraphMediaGeometry(spacing = Interval.AdjacentPadding)
-    // 顶栏和输入栏模糊整张列表，日期胶囊只模糊自身下方的段落卡片。
+    // 顶栏和底部控件模糊整张列表，日期胶囊只模糊自身下方的段落卡片。
     val headerHazeState = rememberHazeState()
 
     LazyColumn(

@@ -85,11 +85,12 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.helpers.text.toRoman
-import com.wanderer.journal.ui.components.input.FilledTextField
 import com.wanderer.journal.ui.components.PressableFab
 import com.wanderer.journal.ui.components.dialogs.EditTextDialog
 import com.wanderer.journal.ui.components.immersiveSheetBottomInset
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
+import com.wanderer.journal.ui.components.input.FilledTextField
+import com.wanderer.journal.ui.components.rememberBlurBottomBarStyle
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.DefaultEmotionDegreeRange
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.MAX_EMOTION_DEGREE
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.MIN_EMOTION_DEGREE
@@ -98,6 +99,9 @@ import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphEmotion
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphFilter
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.ParagraphMatchPosition
 import com.wanderer.journal.ui.pages.paragraph.auxiliary.normalizedDegreeRange
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlin.math.roundToInt
 
 /** 情绪等级范围悬浮面板的宽度 */
@@ -109,6 +113,7 @@ private val EmotionRangePanelMargin = 16.dp
 /**
  * 阅读模式下的筛选入口。启用筛选后，匹配导航从按钮旁向外展开。
  *
+ * @param hazeState 用于模糊跳转工具栏背后的段落列表
  * @param filterCount 已启用的筛选条件数量
  * @param position 当前匹配项或相邻跳转目标，无匹配结果时为空
  * @param totalCount 匹配项总数
@@ -120,6 +125,7 @@ private val EmotionRangePanelMargin = 16.dp
 @Composable
 internal fun ParagraphReadToolbar(
     modifier: Modifier = Modifier,
+    hazeState: HazeState,
     filterCount: Int,
     position: ParagraphMatchPosition?,
     totalCount: Int,
@@ -141,10 +147,24 @@ internal fun ParagraphReadToolbar(
             enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
             exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End)
         ) {
+            val shape = FloatingToolbarDefaults.ContainerShape
+            val colors = MaterialTheme.colorScheme
             HorizontalFloatingToolbar(
                 expanded = true,
-                modifier = Modifier.padding(end = 8.dp),
-                expandedShadowElevation = FloatingToolbarDefaults.ContainerExpandedElevationWithFab
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clip(shape)
+                    .hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = rememberBlurBottomBarStyle()
+                    ),
+                shape = shape,
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                    toolbarContainerColor = colors.surfaceContainer.copy(alpha = 0.4f),
+                    toolbarContentColor = colors.onSurface
+                ),
+                expandedShadowElevation = 0.dp,
+                collapsedShadowElevation = 0.dp
             ) {
                 // 只让计数向起始侧伸缩，两个方向键始终紧靠筛选按钮。
                 val jumpLabel = stringResource(R.string.a11y_jump_to_match)
