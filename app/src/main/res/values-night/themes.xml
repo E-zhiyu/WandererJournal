@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 仅用于启动窗口。应用界面的配色由 Compose 的 MaterialAppTheme 决定。 -->
-    <style name="Theme.WandererJournal" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.WandererJournal" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/md_theme_surface</item>
         <item name="android:colorBackground">@color/md_theme_surface</item>
         <item name="android:colorAccent">@color/md_theme_primary</item>

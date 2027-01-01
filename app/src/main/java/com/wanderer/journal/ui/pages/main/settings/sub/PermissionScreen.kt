@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -82,6 +83,7 @@ fun PermissionScreen(
     onNavigateBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     // Snackbar
@@ -105,13 +107,13 @@ fun PermissionScreen(
     // 权限申请通用回调
     val doNotShowAgainMessage = stringResource(R.string.permission_dont_show_again_message)
     val allGrantedCallback: (List<IPermission>) -> Unit = {
-        sendSnackMessage(scope, context.getString(R.string.permission_granted))
+        sendSnackMessage(scope, resources.getString(R.string.permission_granted))
     }
     val requestedCallback: (List<IPermission>, List<IPermission>) -> Unit = { grantedList, _ ->
         if (grantedList.isNotEmpty()) {
-            sendSnackMessage(scope, context.getString(R.string.permission_granted))
+            sendSnackMessage(scope, resources.getString(R.string.permission_granted))
         } else {
-            sendSnackMessage(scope, context.getString(R.string.permission_denied))
+            sendSnackMessage(scope, resources.getString(R.string.permission_denied))
         }
     }
 
@@ -136,7 +138,7 @@ fun PermissionScreen(
                 arrowText = permissionStates?.let { if (permissionStates!!.camera) grantedText else notGrantedText },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
-                        descriptionFun = { context.getString(R.string.permission_camera_description) },
+                        descriptionFun = { resources.getString(R.string.permission_camera_description) },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
                             permissionDoNotShowAgainEvent = PermissionDoNotShowAgainEvent(
@@ -170,7 +172,7 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            context.getString(R.string.permission_notification_description)
+                            resources.getString(R.string.permission_notification_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -199,7 +201,7 @@ fun PermissionScreen(
                     onClick = {
                         permissionRequest = PermissionRequest.AutoStart(
                             descriptionFun = {
-                                context.getString(R.string.permission_auto_start_description)
+                                resources.getString(R.string.permission_auto_start_description)
                             }
                         )
                     },
@@ -220,13 +222,13 @@ fun PermissionScreen(
                 title = stringResource(R.string.permission_battery_optimization_title),
                 subtitle = stringResource(R.string.permission_battery_optimization_subtitle),
                 arrowText = permissionStates?.let {
-                    if (permissionStates!!.battery) context.getString(R.string.permission_battery_state_ignored)
-                    else context.getString(R.string.permission_battery_state_not_ignored)
+                    if (permissionStates!!.battery) resources.getString(R.string.permission_battery_state_ignored)
+                    else resources.getString(R.string.permission_battery_state_not_ignored)
                 },
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            context.getString(R.string.permission_battery_description)
+                            resources.getString(R.string.permission_battery_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -259,7 +261,7 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Common(
                         descriptionFun = {
-                            context.getString(R.string.permission_alarm_description)
+                            resources.getString(R.string.permission_alarm_description)
                         },
                         onAllGranted = allGrantedCallback,
                         onDoNotAskAgain = { permissionList ->
@@ -292,9 +294,9 @@ fun PermissionScreen(
                 subtitle = stringResource(R.string.permission_location_subtitle),
                 arrowText = permissionStates?.let {
                     if (permissionStates!!.fineLocation) {
-                        context.getString(R.string.permission_location_state_fine)
+                        resources.getString(R.string.permission_location_state_fine)
                     } else if (permissionStates!!.coarseLocation) {
-                        context.getString(R.string.permission_location_state_coarse)
+                        resources.getString(R.string.permission_location_state_coarse)
                     } else {
                         notGrantedText
                     }
@@ -302,22 +304,22 @@ fun PermissionScreen(
                 onClick = {
                     permissionRequest = PermissionRequest.Location(
                         hasFineLocation = {
-                            sendSnackMessage(scope, context.getString(R.string.permission_location_fine_granted))
+                            sendSnackMessage(scope, resources.getString(R.string.permission_location_fine_granted))
                         },
                         descriptionFun = {
-                            context.getString(R.string.permission_location_description)
+                            resources.getString(R.string.permission_location_description)
                         },
                         onRequested = { grantedList, deniedList ->
                             val noDenied = deniedList.isEmpty()
                             val noGranted = grantedList.isEmpty()
                             if (noGranted && !noDenied) {
-                                sendSnackMessage(scope, context.getString(R.string.permission_denied))
+                                sendSnackMessage(scope, resources.getString(R.string.permission_denied))
                             } else if (noDenied && !noGranted) {
-                                sendSnackMessage(scope, context.getString(R.string.permission_location_fine_granted))
+                                sendSnackMessage(scope, resources.getString(R.string.permission_location_fine_granted))
                             } else {
                                 sendSnackMessage(
                                     scope,
-                                    context.getString(R.string.permission_location_coarse_granted)
+                                    resources.getString(R.string.permission_location_coarse_granted)
                                 )
                             }
                         },

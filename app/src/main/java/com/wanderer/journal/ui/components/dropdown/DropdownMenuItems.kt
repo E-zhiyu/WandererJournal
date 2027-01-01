@@ -55,7 +55,7 @@ internal fun DeleteMenuItem(
 @Composable
 internal fun SelectableMenuOption(
     text: String,
-    icon: ImageVector,
+    icon: ImageVector? = null,
     selected: Boolean,
     shapes: MenuItemShapes,
     onClick: () -> Unit,
@@ -63,7 +63,7 @@ internal fun SelectableMenuOption(
     SelectableDropdownMenuItem(
         selected = selected,
         text = { Text(text) },
-        leadingIcon = { Icon(icon, contentDescription = null) },
+        leadingIcon = icon?.let { { Icon(it, contentDescription = null) } },
         trailingContent = {
             if (selected) Icon(Icons.Filled.Check, contentDescription = null)
         },

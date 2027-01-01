@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +66,7 @@ fun DiaryAlarmScreen(
     vm: DiaryAlarmViewModel = dsDiaryAlarmViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val formats = LocalDateTimeFormats.current
     val scope = rememberCoroutineScope()
 
@@ -100,9 +102,9 @@ fun DiaryAlarmScreen(
             permissions = listOf(missing),
             descriptionFun = {
                 if (needsNotifications) {
-                    context.getString(R.string.diary_alarm_notification_permission_message)
+                    resources.getString(R.string.diary_alarm_notification_permission_message)
                 } else {
-                    context.getString(R.string.diary_alarm_exact_permission_message)
+                    resources.getString(R.string.diary_alarm_exact_permission_message)
                 }
             },
             onAllGranted = {
@@ -114,7 +116,7 @@ fun DiaryAlarmScreen(
                     enableReminder()
                 } else {
                     scope.launch {
-                        snackMessageChannel.send(context.getString(R.string.diary_alarm_permission_denied))
+                        snackMessageChannel.send(resources.getString(R.string.diary_alarm_permission_denied))
                     }
                 }
             },

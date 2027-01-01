@@ -138,7 +138,7 @@ fun ExceptionDialog(
                     val clipData = ClipData.newPlainText(clipboardLabel, message)
                     val clipEntry = ClipEntry(clipData)
                     clipboard.setClipEntry(clipEntry)
-                    Toast.makeText(context, context.getString(R.string.error_info_copied), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.error_info_copied, Toast.LENGTH_SHORT).show()
                 }
             }
         },

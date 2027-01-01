@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,8 +44,9 @@ fun LifeNoteListScreen(
     onNavigateBack: () -> Unit,
     onOpenLifeNote: (Long?) -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
-    val vm = viewModel { LifeNoteListViewModel(LifeNoteService(context)) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val vm = viewModel { LifeNoteListViewModel(LifeNoteService(context.applicationContext)) }
     val result by vm.notes.collectAsStateWithLifecycle()
     val notes = result.orEmpty()
     val query = vm.query
@@ -69,7 +71,7 @@ fun LifeNoteListScreen(
     NavBackHandler(enabled = query != null, onBack = ::closeSearch)
     LaunchedEffect(vm.deleted) {
         if (vm.deleted) {
-            snackHost.showSnackbar(context.getString(R.string.life_note_deleted))
+            snackHost.showSnackbar(resources.getString(R.string.life_note_deleted))
             vm.onDeletedShown()
         }
     }

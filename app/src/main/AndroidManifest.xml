@@ -43,11 +43,22 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/common_app_name"
+        android:localeConfig="@xml/locales_config"
         android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.WandererJournal"
         tools:targetApi="33">
+        <!-- Android 12 及以下由 AppCompat 保存语言选择，升级后迁移至系统。 -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <activity
             android:name=".ui.pages.main.MainActivity"
             android:exported="true"

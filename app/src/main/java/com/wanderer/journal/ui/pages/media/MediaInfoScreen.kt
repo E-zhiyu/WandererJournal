@@ -46,6 +46,7 @@ fun MediaInfoScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     var state by remember { mutableStateOf<MediaInfoUiState>(MediaInfoUiState.Loading) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -56,7 +57,7 @@ fun MediaInfoScreen(
         state = try {
             MediaInfoUiState.Success(getMediaDetail(context, uri.toUri()))
         } catch (e: Exception) {
-            MediaInfoUiState.Error(e.message ?: context.getString(R.string.media_info_load_failed))
+            MediaInfoUiState.Error(e.message ?: resources.getString(R.string.media_info_load_failed))
         }
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,8 +58,9 @@ fun RoleListScreen(
     onNavigateBack: () -> Unit,
     onOpenRole: (Long?) -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
-    val vm = viewModel { RoleListViewModel(context) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val vm = viewModel { RoleListViewModel(context.applicationContext) }
     val result by vm.result.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val listState = rememberLazyListState()
@@ -85,7 +87,7 @@ fun RoleListScreen(
     LaunchedEffect(query.text) { vm.search(query.text.toString()) }
     LaunchedEffect(vm.deleted) {
         if (vm.deleted) {
-            snackHost.showSnackbar(context.getString(R.string.role_deleted))
+            snackHost.showSnackbar(resources.getString(R.string.role_deleted))
             vm.onDeletedShown()
         }
     }

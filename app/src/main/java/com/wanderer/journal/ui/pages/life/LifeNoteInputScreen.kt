@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,9 +52,10 @@ fun LifeNoteInputScreen(
     lifeNoteId: Long?,
     onNavigateBack: () -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val vm = viewModel {
-        LifeNoteInputViewModel(lifeNoteId, LifeNoteService(context), createSavedStateHandle())
+        LifeNoteInputViewModel(lifeNoteId, LifeNoteService(context.applicationContext), createSavedStateHandle())
     }
     val form = vm.form
     val history by vm.history.collectAsStateWithLifecycle()
@@ -73,7 +75,7 @@ fun LifeNoteInputScreen(
     }
     LaunchedEffect(vm.historyDeleted) {
         if (vm.historyDeleted) {
-            snackHost.showSnackbar(context.getString(R.string.life_note_history_deleted))
+            snackHost.showSnackbar(resources.getString(R.string.life_note_history_deleted))
             vm.onHistoryDeletedShown()
         }
     }

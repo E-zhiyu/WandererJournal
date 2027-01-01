@@ -3,7 +3,10 @@ package com.wanderer.journal
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.LocaleList
+import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -29,7 +32,9 @@ import com.wanderer.journal.ui.pages.AuthState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,24 +42,41 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class WandererJournal : Application() {
+    private val displayLocales = MutableStateFlow(LocaleList.getEmptyLocaleList())
+
+    // Android 12 及以下，AppCompat 将应用语言应用在 Activity 上，Application 仍可能使用系统语言。
+    internal fun syncLanguage(context: Context) {
+        val locales = context.resources.configuration.locales
+        if (displayLocales.value == locales) return
+        displayLocales.value = locales
+        NotificationHelper.createNotificationChannels(context)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        syncLanguage(ContextCompat.getContextForLanguage(this))
+    }
+
     override fun onCreate() {
         super.onCreate()
 
-        NotificationHelper.createNotificationChannels(context = this)
+        syncLanguage(ContextCompat.getContextForLanguage(this))
 
         // 判断是否为主进程
         if (getProcessName() != packageName) return
 
-        // 冷启动时同步已保存的图标，之后仅在图标设置改变时重新绑定桌面快捷方式。
+        // 冷启动、图标或显示语言变化时更新桌面快捷方式。
         applicationScope.launch {
             appSettingStore.data
                 .catch { if (it is IOException) emit(AppSettingSerializer.defaultValue) else throw it }
                 .map { it.launcherIcon() }
                 .distinctUntilChanged()
-                .collect { icon ->
+                .combine(displayLocales) { icon, locales -> icon to locales }
+                .collect { [icon, locales] ->
                     try {
                         val launcher = icon.applyTo(this@WandererJournal)
-                        ShortcutHelper.buildShortcuts(this@WandererJournal, launcher)
+                        val config = Configuration().apply { setLocales(locales) }
+                        ShortcutHelper.buildShortcuts(createConfigurationContext(config), launcher)
                     } catch (_: RuntimeException) {
                         // 本次同步失败时继续监听图标设置。
                     }

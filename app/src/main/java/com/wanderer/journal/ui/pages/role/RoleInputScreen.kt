@@ -52,9 +52,9 @@ import com.wanderer.journal.ui.navigation.back.NavBackHandler
 
 @Composable
 fun RoleInputScreen(roleId: Long?, onNavigateBack: () -> Unit) {
-    val context = LocalContext.current.applicationContext
+    val context = LocalContext.current
     val vm =
-        viewModel { RoleInputViewModel(roleId, RoleService(context), createSavedStateHandle()) }
+        viewModel { RoleInputViewModel(roleId, RoleService(context.applicationContext), createSavedStateHandle()) }
     val form = vm.form
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }

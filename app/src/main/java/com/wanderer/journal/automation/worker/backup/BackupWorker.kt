@@ -2,6 +2,7 @@ package com.wanderer.journal.automation.worker.backup
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
@@ -34,17 +35,18 @@ class BackupWorker(
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
-        val notifications = BackupNotifications(applicationContext, R.string.backup_export_title)
-        notifications.progress(applicationContext.getString(R.string.backup_exporting))
+        val context = ContextCompat.getContextForLanguage(applicationContext)
+        val notifications = BackupNotifications(context, R.string.backup_export_title)
+        notifications.progress(context.getString(R.string.backup_exporting))
         return try {
-            exportData(applicationContext)
-            notifications.complete(applicationContext.getString(R.string.backup_export_complete))
+            exportData(context)
+            notifications.complete(context.getString(R.string.backup_export_complete))
             Result.success()
         } catch (e: CancellationException) {
             notifications.cancel()
             throw e
         } catch (_: Exception) {
-            notifications.complete(applicationContext.getString(R.string.backup_export_failed))
+            notifications.complete(context.getString(R.string.backup_export_failed))
             Result.failure()
         }
     }

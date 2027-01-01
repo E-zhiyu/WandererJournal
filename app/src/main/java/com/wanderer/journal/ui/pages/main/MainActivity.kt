@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -35,11 +36,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.AppSettings
 import com.wanderer.journal.R
 import com.wanderer.journal.SecuritySettings
+import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
@@ -77,10 +78,12 @@ import java.time.LocalDate
 /**
  * 主界面
  */
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        (application as WandererJournal).syncLanguage(this)
+        val isRecreation = lastNonConfigurationInstance != null
 
         // 仅冷启动时处理外部跳转 Intent；配置变更/进程重建由导航栈恢复，避免重复入栈
         if (savedInstanceState == null) {
@@ -107,6 +110,7 @@ class MainActivity : FragmentActivity() {
                     CompositionLocalProvider(LocalAppIcon provides it.launcherIcon()) {
                         MainScreen(
                             initialSettings = initialSettings,
+                            isRecreation = isRecreation,
                             currentFirstScreen = it.firstScreen
                         )
                     }
@@ -145,6 +149,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun MainScreen(
     initialSettings: AppSettings,
+    isRecreation: Boolean,
     currentFirstScreen: Int,
     updateViewModel: UpdateViewModel = dsUpdateViewModel(),
     securityViewModel: SecurityViewModel = dsSecurityViewModel()
@@ -165,6 +170,8 @@ private fun MainScreen(
     var updateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }  // 更新检测结果
     var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }        // 安装包下载结果
     LaunchedEffect(Unit) {
+        // 切换语言等配置变更会重建 Activity，无需重复执行冷启动任务。
+        if (isRecreation) return@LaunchedEffect
         // 检查更新
         val updateSettings = updateViewModel.loadSettingsOnce()
         if (updateSettings.autoUpdateCheck) {
@@ -193,11 +200,11 @@ private fun MainScreen(
     // 只有在 settings 到达后才启动扩张动画
     val animatable = remember { Animatable(0f) }
     val iconAlpha = remember { Animatable(1f) }
-    var splashVisible by remember { mutableStateOf(true) }
+    var splashVisible by remember { mutableStateOf(!isRecreation) }
 
     // 开屏遮罩
     LaunchedEffect(securitySettings) {
-        if (securitySettings == null) return@LaunchedEffect
+        if (securitySettings == null || !splashVisible) return@LaunchedEffect
         // 扩张 + 淡出并行
         launch {
             animatable.animateTo(

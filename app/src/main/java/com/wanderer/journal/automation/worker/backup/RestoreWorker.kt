@@ -3,6 +3,7 @@ package com.wanderer.journal.automation.worker.backup
 import android.content.Context
 import android.content.res.Resources
 import android.icu.text.ListFormatter
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -27,7 +28,7 @@ class RestoreWorker(
 
     override suspend fun doWork(): Result {
         // 获取输入的数据
-        val context = applicationContext
+        val context = ContextCompat.getContextForLanguage(applicationContext)
         val notifications = BackupNotifications(context, R.string.restore_import_title)
         val inputUriStr = inputData.getString(KeyStrings.BACKUP_TARGET)
         val choices = inputData.getBooleanArray(KeyStrings.BACKUP_CHOICES)

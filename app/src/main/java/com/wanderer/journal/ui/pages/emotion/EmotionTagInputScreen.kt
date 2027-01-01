@@ -44,9 +44,9 @@ fun EmotionTagInputScreen(
     emotionId: Long?,
     onNavigateBack: () -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
+    val context = LocalContext.current
     val vm = viewModel {
-        EmotionTagInputViewModel(emotionId, EmotionTagService(context), createSavedStateHandle())
+        EmotionTagInputViewModel(emotionId, EmotionTagService(context.applicationContext), createSavedStateHandle())
     }
     val form = vm.form
     val focus = LocalFocusManager.current

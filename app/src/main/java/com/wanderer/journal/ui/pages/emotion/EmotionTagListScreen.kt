@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,8 +56,9 @@ fun EmotionTagListScreen(
     onNavigateBack: () -> Unit,
     onOpenEmotionTag: (Long?) -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
-    val vm = viewModel { EmotionTagListViewModel(EmotionTagService(context)) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val vm = viewModel { EmotionTagListViewModel(EmotionTagService(context.applicationContext)) }
     val result by vm.result.collectAsStateWithLifecycle()
     val groups = result?.groups.orEmpty()
     val query = vm.query
@@ -83,7 +85,7 @@ fun EmotionTagListScreen(
     NavBackHandler(enabled = query != null, onBack = ::closeSearch)
     LaunchedEffect(vm.deleted) {
         if (vm.deleted) {
-            snackHost.showSnackbar(context.getString(R.string.emotion_tag_deleted))
+            snackHost.showSnackbar(resources.getString(R.string.emotion_tag_deleted))
             vm.onDeletedShown()
         }
     }

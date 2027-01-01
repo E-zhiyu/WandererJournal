@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.IntentActions
 import com.wanderer.journal.auxiliary.enums.unique.NotificationID
@@ -69,7 +70,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         try {
             val count = ParagraphService(context).countOn(LocalDate.now())
             if (count == 0) {
-                sendNotification(context)
+                sendNotification(ContextCompat.getContextForLanguage(context))
             }
         } catch (e: CancellationException) {
             throw e

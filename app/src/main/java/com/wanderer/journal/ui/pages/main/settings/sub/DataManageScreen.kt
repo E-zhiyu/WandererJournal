@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,6 +77,7 @@ fun DataManageScreen(
     vm: AutoBackupViewModel = dsAutoBackupViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val lifeOwner = LocalLifecycleOwner.current
 
@@ -98,7 +100,7 @@ fun DataManageScreen(
             vm.setBackupDir(it.toString())
             scope.launch {
                 snackMessageChannel.send(
-                    context.getString(
+                    resources.getString(
                         R.string.backup_directory_set_message,
                         getReadablePathFromSafUri(context, it)
                     )
@@ -156,7 +158,7 @@ fun DataManageScreen(
         openSaf = { request ->
             permissionRequest = PermissionRequest.Common(
                 descriptionFun = {
-                    context.getString(R.string.backup_notification_permission_message)
+                    resources.getString(R.string.backup_notification_permission_message)
                 },
                 onAllGranted = { safRequest = request },
                 onRequested = { _, _ ->
@@ -248,6 +250,7 @@ private fun DataManageContent(
     vm: AutoBackupViewModel = dsAutoBackupViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     // 设置项
@@ -319,7 +322,7 @@ private fun DataManageContent(
                             WorkerScheduler.cancelUniqueWork(context, TagStrings.BACKUP_WORKER)
                         }
                     } else {
-                        scope.launch { snackMessageChannel.send(context.getString(R.string.backup_directory_required_message)) }
+                        scope.launch { snackMessageChannel.send(resources.getString(R.string.backup_directory_required_message)) }
                     }
                 },
                 normalRadius = Radius.TopArray,

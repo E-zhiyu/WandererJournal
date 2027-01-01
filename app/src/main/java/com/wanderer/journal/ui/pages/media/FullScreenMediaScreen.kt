@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
@@ -91,6 +92,7 @@ fun FullScreenMediaScreen(
     vm: AppSettingsViewModel = dsAppSettingsViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
     val appSettings = vm.appSettings.collectAsStateWithLifecycle().value
@@ -142,7 +144,7 @@ fun FullScreenMediaScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorMessage = e.message ?: context.getString(R.string.media_hdr_check_failed)
+            errorMessage = e.message ?: resources.getString(R.string.media_hdr_check_failed)
             isHdr = false
         }
     }
@@ -235,11 +237,11 @@ fun FullScreenMediaScreen(
                                     try {
                                         val uri = uriStr.toUri()
                                         val file =
-                                            File(uri.path ?: error(context.getString(R.string.media_error_file_path)))
+                                            File(uri.path ?: error(resources.getString(R.string.media_error_file_path)))
                                         val mime = detectMimeType(context, uri)
                                         shareFile(context, file, mime)
                                     } catch (e: Exception) {
-                                        errorMessage = e.message ?: context.getString(R.string.media_share_failed)
+                                        errorMessage = e.message ?: resources.getString(R.string.media_share_failed)
                                     }
                                 }
                             }
@@ -260,7 +262,7 @@ fun FullScreenMediaScreen(
                                         saveMediaToGallery(context, uriStr.toUri())
                                         snackHostState.showSnackbar(savedMessage)
                                     } catch (e: Exception) {
-                                        errorMessage = e.message ?: context.getString(R.string.media_save_failed)
+                                        errorMessage = e.message ?: resources.getString(R.string.media_save_failed)
                                     }
                                 }
                             }

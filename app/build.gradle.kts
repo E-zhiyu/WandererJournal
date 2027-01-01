@@ -10,6 +10,9 @@ android {
     namespace = "com.wanderer.journal"
     compileSdk = 37
 
+    // 从 App Bundle 安装后也能离线切换全部应用语言。
+    bundle.language.enableSplit = false
+
     // 配置构建分包 (ABI Split)
     splits {
         abi {
@@ -62,6 +65,33 @@ android {
     compileSdkMinor = 2
 }
 
+// 指定中文时，系统语言（例如英文）仍会排在无语言限定的默认资源之前。
+// 构建时给默认中文文案生成显式的 zh 资源，避免维护两份中文翻译。
+abstract class GenerateChineseResources : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val strings: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val target = outputDirectory.file("values-zh/strings.xml").get().asFile
+        strings.get().asFile.copyTo(target, overwrite = true)
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val source = layout.projectDirectory.file("src/main/res/values/strings.xml")
+    val task = tasks.register<GenerateChineseResources>(
+        "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}ChineseResources"
+    ) {
+        strings.set(source)
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(task, GenerateChineseResources::outputDirectory)
+}
+
 // 告诉 Room 将数据库架构导出到指定的 JSON 文件中
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -84,6 +114,7 @@ protobuf {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)         // 应用语言及 Android 12 及以下版本的语言偏好存储
     implementation(libs.androidx.fragment)          // BiometricPrompt 的 FragmentActivity 宿主
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.foundation.layout)

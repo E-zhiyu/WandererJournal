@@ -2,6 +2,7 @@ package com.wanderer.journal.ui.pages.main.settings
 
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -29,13 +30,17 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.WandererJournal
 import com.wanderer.journal.auxiliary.classes.CHANGELOG
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.enums.settings.AppLanguage
 import com.wanderer.journal.auxiliary.enums.settings.AuthOpportunity
 import com.wanderer.journal.auxiliary.enums.settings.FirstScreen
 import com.wanderer.journal.auxiliary.enums.settings.ThemeMode
@@ -224,13 +229,16 @@ private fun SettingsContent(
         // ==================== 1. App 设置 ====================
         item { SettingCategoryTitle(stringResource(id = R.string.settings_app_title)) }
 
+        item { LanguageSetting() }
+
         // 主题模式
         item {
+            Spacer(modifier = Modifier.height(Interval.AdjacentPadding))
             SettingSpinnerItem(
                 title = stringResource(id = R.string.settings_theme_mode_title),
                 subtitle = stringResource(R.string.settings_theme_mode_subtitle),
                 icon = themeModeIcon(selectedTheme.isDark(isSystemInDarkTheme())),
-                normalRadius = Radius.TopArray,
+                normalRadius = Radius.MiddleArray,
                 options = ThemeMode.entries,
                 selected = selectedTheme,
                 optionText = { stringResource(it.titleRes) },
@@ -509,6 +517,33 @@ private fun SettingsContent(
             )
         }
     }
+}
+
+@Composable
+private fun LanguageSetting() {
+    fun currentLanguage() = AppLanguage.fromLocale(AppCompatDelegate.getApplicationLocales()[0])
+
+    var selected by remember { mutableStateOf(currentLanguage()) }
+    // 系统设置也能更改应用语言，显示语言相同时 Activity 可能不会重建。
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { selected = currentLanguage() }
+
+    SettingSpinnerItem(
+        title = stringResource(R.string.settings_language_title),
+        subtitle = stringResource(R.string.settings_language_subtitle),
+        icon = ImageVector.vectorResource(R.drawable.outline_language_24),
+        normalRadius = Radius.TopArray,
+        options = AppLanguage.entries,
+        selected = selected,
+        optionText = { stringResource(it.titleRes) },
+        onSelect = { language ->
+            if (language != selected) {
+                AppCompatDelegate.setApplicationLocales(
+                    LocaleListCompat.forLanguageTags(language.languageTag)
+                )
+                selected = language
+            }
+        }
+    )
 }
 
 @Composable

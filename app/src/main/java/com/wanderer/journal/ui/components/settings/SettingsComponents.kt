@@ -162,7 +162,7 @@ fun <T> SettingSpinnerItem(
     options: List<T>,
     selected: T,
     optionText: @Composable (T) -> String,
-    optionIcon: @Composable (T) -> ImageVector,
+    optionIcon: (@Composable (T) -> ImageVector)? = null,
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -197,7 +197,7 @@ fun <T> SettingSpinnerItem(
                 options.forEachIndexed { index, option ->
                     SelectableMenuOption(
                         text = optionText(option),
-                        icon = optionIcon(option),
+                        icon = optionIcon?.let { it(option) },
                         selected = selected == option,
                         shapes = MenuDefaults.itemShape(index, options.size),
                     ) {

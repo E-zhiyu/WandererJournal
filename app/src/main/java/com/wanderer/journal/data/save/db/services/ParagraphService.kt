@@ -3,6 +3,7 @@ package com.wanderer.journal.data.save.db.services
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -67,7 +68,8 @@ internal class ParagraphService(
             for (uri in attachment.mediaUris) {
                 if (uri.scheme != ContentResolver.SCHEME_CONTENT) continue
                 val file = copyFile(appContext, uri, DirectoryPaths.MEDIA.getDir(appContext))
-                copied.add(checkNotNull(file) { appContext.getString(R.string.paragraph_error_copy_media) }.toUri())
+                checkNotNull(file) { ContextCompat.getString(appContext, R.string.paragraph_error_copy_media) }
+                copied.add(file.toUri())
             }
 
             db.withTransaction {
@@ -81,7 +83,9 @@ internal class ParagraphService(
                 val id = if (paragraphId == null) {
                     dao.insertParagraph(paragraph)
                 } else {
-                    check(dao.updateParagraph(paragraph) == 1) { appContext.getString(R.string.paragraph_error_not_found) }
+                    check(dao.updateParagraph(paragraph) == 1) {
+                        ContextCompat.getString(appContext, R.string.paragraph_error_not_found)
+                    }
                     dao.deleteLocationByParagraphId(paragraphId)
                     val obsolete = dao.getMediaByParagraphId(paragraphId)
                         .filterNot { it.fileUri in attachment.mediaUris }
