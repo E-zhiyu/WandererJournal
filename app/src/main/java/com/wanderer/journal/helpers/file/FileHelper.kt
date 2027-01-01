@@ -94,7 +94,6 @@ suspend fun shareFile(context: Context, targetFile: File?, intentType: String) =
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = intentType
         putExtra(Intent.EXTRA_STREAM, contentUri)
-        putExtra(Intent.EXTRA_TEXT, targetFile.name)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
