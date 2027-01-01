@@ -210,6 +210,7 @@
     <!-- Media -->
     <string name="media_title">Media</string>
     <string name="media_save_to_album">Save to gallery</string>
+    <string name="media_save">Save</string>
     <string name="media_hdr_title">HDR</string>
     <string name="media_empty">No media</string>
     <string name="media_order_by_time">Sort by date</string>

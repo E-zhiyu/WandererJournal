@@ -210,6 +210,7 @@
     <!-- 媒体 -->
     <string name="media_title">媒体</string>
     <string name="media_save_to_album">保存到相册</string>
+    <string name="media_save">保存</string>
     <string name="media_hdr_title">HDR</string>
     <string name="media_empty">无媒体</string>
     <string name="media_order_by_time">按时间排序</string>

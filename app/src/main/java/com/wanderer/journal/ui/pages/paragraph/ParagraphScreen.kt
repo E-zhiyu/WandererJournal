@@ -1104,7 +1104,7 @@ private fun ShareImageBottomSheet(
                 if (!isPictureSaved) {
                     Icon(painter = painterResource(R.drawable.save_24px), contentDescription = null)
                     Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
-                    Text(text = stringResource(R.string.media_save_to_album))
+                    Text(text = stringResource(R.string.media_save))
                 } else {
                     Icon(imageVector = Icons.Default.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(Interval.TextButtonIconPadding))
