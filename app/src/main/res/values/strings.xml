@@ -680,7 +680,7 @@
         <item>@string/share_bottom_text_default</item>
     </string-array>
     <string-array name="home_xiaomi_tips">
-        <item>两行干碎一加魂，长官我是小米人。</item>
+        <item>两行干碎一加魂，长官我是小米人！</item>
         <item>2026年3月8被戏称为“小米解锁节”。</item>
         <item>Are you OK?</item>
         <item>你知道吗？只有小米可以直接跳转自启动界面。</item>
