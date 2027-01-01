@@ -376,9 +376,16 @@ fun FullScreenMediaScreen(
                     .padding(start = 20.dp, bottom = 120.dp)
             ) {
                 Card(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.large)
+                        .hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = blurStyle
+                        ),
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f)
+                        containerColor = glassColor,
+                        contentColor = glassContentColor
                     )
                 ) {
                     Text(
