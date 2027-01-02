@@ -493,6 +493,22 @@ fun ParagraphCard(
     }
 }
 
+/** 角的两条边都没有相邻缩略图时才用大圆角。末行的空位不算邻居。 */
+internal fun paragraphMediaShape(index: Int, count: Int, columns: Int): RoundedCornerShape {
+    val column = index % columns
+    val atStart = column == 0
+    val atEnd = column == columns - 1 || index == count - 1
+    val atTop = index < columns
+    val atBottom = index + columns >= count
+
+    return RoundedCornerShape(
+        topStart = if (atTop && atStart) Radius.Large else Radius.Small,
+        topEnd = if (atTop && atEnd) Radius.Large else Radius.Small,
+        bottomStart = if (atBottom && atStart) Radius.Large else Radius.Small,
+        bottomEnd = if (atBottom && atEnd) Radius.Large else Radius.Small
+    )
+}
+
 /**
  * 段落的媒体预览网格。
  *
@@ -532,35 +548,8 @@ private fun ParagraphMediaPreview(
                 rowUris.forEachIndexed { columnIndex, uri ->
                     val position = rowIndex * columns + columnIndex
                     val uriString = uriStrings[position]
-                    val shape = when (uris.size) {
-                        1 -> RoundedCornerShape(Radius.Large)
-                        2 -> {
-                            if (columnIndex == 0) RoundedCornerShape(
-                                topStart = Radius.Large,
-                                topEnd = Radius.Small,
-                                bottomStart = Radius.Large,
-                                bottomEnd = Radius.Small
-                            ) else RoundedCornerShape(
-                                topStart = Radius.Small,
-                                topEnd = Radius.Large,
-                                bottomStart = Radius.Small,
-                                bottomEnd = Radius.Large
-                            )
-                        }
-
-                        else -> {
-                            // 3 列及以上：按列位置决定左右两侧圆角
-                            val isFirst = columnIndex == 0
-                            val isLast = columnIndex == rowUris.lastIndex
-                            val leftRadius = if (isFirst) Radius.Large else Radius.Small
-                            val rightRadius = if (isLast) Radius.Large else Radius.Small
-                            RoundedCornerShape(
-                                topStart = leftRadius,
-                                topEnd = rightRadius,
-                                bottomStart = leftRadius,
-                                bottomEnd = rightRadius
-                            )
-                        }
+                    val shape = remember(position, uris.size, columns) {
+                        paragraphMediaShape(position, uris.size, columns)
                     }
 
                     // 图片比例用来算「缩到多小刚好铺满这一格」，与缩略图的 Crop 对齐
