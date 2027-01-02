@@ -550,6 +550,8 @@
     <string name="stats_emotion_title">Mood tag stats</string>
     <string name="stats_used_emotion_tag_type">Mood types used</string>
     <string name="stats_memory_pixel_guide_tip">Tap a square to view that day\'s entry.</string>
+    <string name="stats_expand_years">Show all years</string>
+    <string name="stats_collapse_years">Collapse year list</string>
     <string name="stats_diary_length_chars">Characters: %1$d</string>
     <string name="stats_character_count">%1$d chars</string>
     <string name="stats_chip_count_format">%1$s × %2$d</string>

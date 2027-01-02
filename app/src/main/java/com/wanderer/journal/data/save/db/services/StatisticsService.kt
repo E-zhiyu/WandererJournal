@@ -3,6 +3,7 @@ package com.wanderer.journal.data.save.db.services
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionTagUsage
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionTypeCount
+import com.wanderer.journal.auxiliary.classes.statistics.MemoryPixels
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.RelationshipCount
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 internal data class DiaryOverview(
@@ -28,8 +28,41 @@ internal data class DiaryOverview(
     val maxContinuousDays: Int = 0,
     val maxLength: Int? = null,
     val averageLength: Int? = null,
-    val memoryPixels: List<DiaryLengthUnionModel?> = emptyList(),
+    val calendar: MemoryPixelCalendar? = null,
 )
+
+/** 日记更新时按年分组，切换年份时只需填充所选年份的日历。 */
+internal class MemoryPixelCalendar(diaries: List<DiaryLengthUnionModel>, private val today: LocalDate) {
+    private val byYear = diaries.asSequence()
+        .filter { it.diaryLength > 0 && !it.diaryDate.isAfter(today) }
+        .groupBy { it.diaryDate.year }
+    private val years = (byYear.keys + today.year).sortedDescending()
+
+    fun select(requestedYear: Int?): MemoryPixels {
+        val year = requestedYear?.takeIf { it in years } ?: byYear.keys.maxOrNull() ?: today.year
+        val entries = byYear[year].orEmpty().associateBy { it.diaryDate }
+        val totalLength = entries.values.sumOf { it.diaryLength.toLong() }
+        val start = LocalDate.of(year, 1, 1)
+        val offset = start.dayOfWeek.value - 1
+        val days = buildList {
+            repeat(offset) { add(null) }
+            repeat(start.lengthOfYear()) { index ->
+                val date = start.plusDays(index.toLong())
+                add(entries[date] ?: DiaryLengthUnionModel(date, 0))
+            }
+        }
+        // 初次展示时让最近一篇日记可见，空白的今年则定位到今天。
+        val focus = entries.keys.maxOrNull() ?: today
+        return MemoryPixels(
+            years = years,
+            selectedYear = year,
+            days = days,
+            averageLength = if (entries.isEmpty()) 0 else (totalLength / entries.size).toInt(),
+            focusWeek = (offset + focus.dayOfYear - 1) / 7,
+            today = today,
+        )
+    }
+}
 
 private data class ContinuousDays(val current: Int, val max: Int)
 
@@ -47,15 +80,10 @@ internal class StatisticsService(private val db: DiaryDb) {
                     maxContinuousDays = days.max,
                     maxLength = lengths.maxOrNull() ?: 0,
                     averageLength = if (lengths.isEmpty()) 0 else lengths.sum() / lengths.size,
-                    memoryPixels = buildMemoryPixels(today.minusYears(1).plusDays(1), today, diaryList),
+                    calendar = MemoryPixelCalendar(diaryList, today),
                 )
             }
             .flowOn(Dispatchers.Default)
-
-    /** 记忆像素颜色分级所依据的近一年平均日记长度。 */
-    fun pixelAverageLength(now: LocalDateTime): Flow<Int> =
-        db.diaryDao().getAverageDiaryLengthFlow(now.minusYears(1), now)
-            .flowOn(Dispatchers.IO)
 
     fun roleStatistics(): Flow<RoleStatistics?> =
         db.roleDao().getAllRoleFlow()
@@ -104,38 +132,6 @@ internal class StatisticsService(private val db: DiaryDb) {
         }
 
         return ContinuousDays(current = currentContinuous, max = maxContinuous)
-    }
-
-    /**
-     * 把数据库中的日记长度数据组装为按周排列的记忆像素数据。
-     *
-     * @param start 起始日期（包含）
-     * @param end 截止日期（包含）
-     * @param diaryLengthList 所有日记的长度数据（仅使用落入起止日期范围内的部分）
-     * @return 可直接按每行 7 天切分为星期的像素数据列表
-     */
-    private fun buildMemoryPixels(
-        start: LocalDate,
-        end: LocalDate,
-        diaryLengthList: List<DiaryLengthUnionModel>,
-    ): List<DiaryLengthUnionModel?> {
-        val dateMap = diaryLengthList.associate { it.diaryDate to it.diaryLength }
-        val resultList = mutableListOf<DiaryLengthUnionModel?>()
-
-        // 填充头部 null 占位项，使开始日期与星期对齐（例如：日期为周一时恰好对齐到每列的第一行）
-        val nullCount = start.dayOfWeek.value - 1
-        repeat(nullCount) {
-            resultList.add(null)
-        }
-
-        // 逐日填充数据，没有写日记的日期长度记为 0
-        val dateDiff = ChronoUnit.DAYS.between(start, end)
-        for (i in 0..dateDiff) {
-            val date = start.plusDays(i)
-            resultList.add(DiaryLengthUnionModel(date, dateMap[date] ?: 0))
-        }
-
-        return resultList
     }
 
     /**

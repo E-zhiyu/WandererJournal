@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +44,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,6 +90,7 @@ import com.wanderer.journal.auxiliary.classes.Size
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionTagUsage
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionTypeCount
+import com.wanderer.journal.auxiliary.classes.statistics.MemoryPixels
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.RelationshipCount
@@ -196,6 +199,7 @@ fun StatisticsScreen(
         showContent = showContent,
         onNavigateBack = onNavigateBack,
         onSkipToRead = onSkipToRead,
+        onSelectPixelYear = viewModel::selectPixelYear,
         onConsumeError = viewModel::consumeError,
     )
 }
@@ -207,6 +211,7 @@ fun StatisticsScreen(
  * @param showContent 是否展示统计内容，转场动画期间为 false，只保留顶栏
  * @param onNavigateBack 返回回调
  * @param onSkipToRead 跳转到读日记界面回调
+ * @param onSelectPixelYear 切换记忆像素年份
  * @param onConsumeError 消费错误信息回调
  */
 @Composable
@@ -215,6 +220,7 @@ private fun StatisticsContent(
     showContent: Boolean,
     onNavigateBack: () -> Unit,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onSelectPixelYear: (Int) -> Unit,
     onConsumeError: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
@@ -254,6 +260,7 @@ private fun StatisticsContent(
                 hazeState = hazeState,
                 scrollBehavior = scrollBehavior,
                 onSkipToRead = onSkipToRead,
+                onSelectPixelYear = onSelectPixelYear,
             )
         }
     }
@@ -278,6 +285,7 @@ private fun StatisticsContent(
  * @param hazeState 毛玻璃模糊状态
  * @param scrollBehavior 顶栏滚动行为
  * @param onSkipToRead 跳转到读日记界面回调
+ * @param onSelectPixelYear 切换记忆像素年份
  */
 @Composable
 private fun StatisticsList(
@@ -286,6 +294,7 @@ private fun StatisticsList(
     hazeState: HazeState,
     scrollBehavior: TopAppBarScrollBehavior,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
+    onSelectPixelYear: (Int) -> Unit,
 ) {
     // 落地后的第一帧先展示顶部概览与记忆像素，
     // 其余统计卡片等下一帧再组合，把首次渲染的工作量分散到多帧，避免单帧过长
@@ -379,12 +388,25 @@ private fun StatisticsList(
             item(key = "memory_pixel") {
                 val pixelColors = memoryPixelColors()
                 Column(modifier = Modifier.padding(top = 15.dp)) {
-                    MemoryPixelSection(
-                        pixels = uiState.memoryPixels,
-                        averageLength = uiState.pixelAverageLength,
-                        pixelColors = pixelColors,
-                        onSkipToRead = onSkipToRead,
-                    )
+                    val pixels = uiState.memoryPixels
+                    if (pixels == null) {
+                        Spacer(Modifier.height(MemoryPixelHeight + 53.dp))
+                    } else {
+                        MemoryPixelYearSelector(
+                            years = pixels.years,
+                            selectedYear = pixels.selectedYear,
+                            onSelect = onSelectPixelYear,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        // 换年时重新定位网格，同时清除上一年选中的浮窗。
+                        key(pixels.selectedYear) {
+                            MemoryPixelSection(
+                                pixels = pixels,
+                                pixelColors = pixelColors,
+                                onSkipToRead = onSkipToRead,
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(5.dp))
                     PixelLegend(
                         pixelColors = pixelColors,
@@ -485,21 +507,19 @@ private fun StatCard(
  *
  * 点击任意像素格子会弹出该日期的日记字数浮窗，字数不为 0 时提供跳转到读日记界面的按钮。
  *
- * @param pixels 按日期顺序排列的记忆像素数据，null 为对齐星期的占位项
- * @param averageLength 平均日记长度，作为像素颜色分级的依据
+ * @param pixels 所选年份的记忆像素数据
  * @param pixelColors 像素配色
  * @param onSkipToRead 跳转到读日记界面回调
  */
 @Composable
 private fun MemoryPixelSection(
-    pixels: List<DiaryLengthUnionModel?>,
-    averageLength: Int,
+    pixels: MemoryPixels,
     pixelColors: PixelColors,
     onSkipToRead: (ScreenNavKey.Read) -> Unit,
 ) {
-    val weeks = remember(pixels) {
-        pixels.chunked(7).map { column ->
-            MemoryPixelWeek(List(7) { index -> column.getOrNull(index) })
+    val weeks = remember(pixels.days) {
+        pixels.days.chunked(WeekDayCount).map { column ->
+            MemoryPixelWeek(List(WeekDayCount) { index -> column.getOrNull(index) })
         }
     }
 
@@ -520,27 +540,20 @@ private fun MemoryPixelSection(
             WeekdayLabels()
             Spacer(Modifier.width(6.dp))
 
-            if (weeks.isEmpty()) {
-                // 数据尚未加载时只占据相同高度的空白区域，
-                // 避免网格先从头排版一次、数据到达后又滚动到末尾重新排版
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(horizontal = 10.dp),
-                )
-            } else {
-                // 初始位置设为最大值，排版时会被钳制到最大滚动距离，即直接显示最新的一周
-                val scrollState = rememberScrollState(initial = Int.MAX_VALUE)
+            BoxWithConstraints(
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp),
+            ) {
+                val focusCenter = PixelCellSize * (pixels.focusWeek + 0.5f)
+                val initial = with(LocalDensity.current) {
+                    (focusCenter - maxWidth / 2).roundToPx().coerceAtLeast(0)
+                }
+                val scrollState = rememberScrollState(initial = initial)
                 MemoryPixelGrid(
                     weeks = weeks,
-                    averageLength = averageLength,
+                    today = pixels.today,
+                    averageLength = pixels.averageLength,
                     pixelColors = pixelColors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(horizontal = 10.dp)
-                        .horizontalScroll(scrollState),
+                    modifier = Modifier.horizontalScroll(scrollState),
                     onSelect = { model, anchorBounds ->
                         displayedPixel = SelectedPixel(model, anchorBounds)
                         popupVisible = true
@@ -618,6 +631,7 @@ private fun WeekdayLabels(modifier: Modifier = Modifier) {
  * 不为一周或一个格子创建单独的组合节点，避免进入界面时大量子节点组合与测量造成的卡顿。
  *
  * @param weeks 按周排列的像素数据
+ * @param today 今天之后的格子淡化显示且不可点击
  * @param averageLength 平均日记长度
  * @param pixelColors 像素配色
  * @param onSelect 选中某个像素格子回调，参数为对应数据与格子在窗口中的矩形范围
@@ -626,6 +640,7 @@ private fun WeekdayLabels(modifier: Modifier = Modifier) {
 @Composable
 private fun MemoryPixelGrid(
     weeks: List<MemoryPixelWeek>,
+    today: LocalDate,
     averageLength: Int,
     pixelColors: PixelColors,
     onSelect: (DiaryLengthUnionModel, IntRect) -> Unit,
@@ -635,14 +650,14 @@ private fun MemoryPixelGrid(
     val labelColor = MaterialTheme.colorScheme.outline
     val textMeasurer = rememberTextMeasurer()
 
-    // 周一落在当月前 7 天时，在该列上方显示月份缩写作为月份分隔标签
+    // 按每月 1 日定位标签，兼容元旦所在的不完整周。
     val monthLabels = remember(weeks, locale, textMeasurer, labelColor) {
         val style = ComposeTextStyle(color = labelColor, fontSize = 9.sp)
         weeks.mapIndexedNotNull { index, week ->
-            val monday = week.days.firstOrNull()?.diaryDate ?: return@mapIndexedNotNull null
-            if (monday.dayOfMonth > 7) return@mapIndexedNotNull null
+            val first = week.days.firstOrNull { it?.diaryDate?.dayOfMonth == 1 }
+                ?: return@mapIndexedNotNull null
             index to textMeasurer.measure(
-                text = monday.month.getDisplayName(TextStyle.SHORT, locale),
+                text = first.diaryDate.month.getDisplayName(TextStyle.SHORT, locale),
                 style = style,
                 softWrap = false,
                 maxLines = 1,
@@ -659,7 +674,7 @@ private fun MemoryPixelGrid(
             .width(PixelCellSize * weeks.size)
             .fillMaxHeight()
             .onGloballyPositioned { gridOrigin = it.positionInWindow() }
-            .pointerInput(weeks) {
+            .pointerInput(weeks, today) {
                 detectTapGestures { offset ->
                     val columnWidth = PixelCellSize.toPx()
                     val headerHeight = MonthHeaderHeight.toPx()
@@ -672,6 +687,7 @@ private fun MemoryPixelGrid(
                         return@detectTapGestures
                     }
                     val model = weeks[column].days.getOrNull(row) ?: return@detectTapGestures
+                    if (model.diaryDate.isAfter(today)) return@detectTapGestures
 
                     val left = gridOrigin.x + column * columnWidth
                     val top = gridOrigin.y + headerHeight + row * rowHeight
@@ -699,7 +715,7 @@ private fun MemoryPixelGrid(
             drawText(
                 textLayoutResult = label,
                 topLeft = Offset(
-                    x = index * columnWidth + (columnWidth - label.size.width) / 2f,
+                    x = (index * columnWidth + (columnWidth - label.size.width) / 2f).coerceAtLeast(0f),
                     y = (headerHeight - label.size.height) / 2f,
                 ),
             )
@@ -712,6 +728,7 @@ private fun MemoryPixelGrid(
                 if (model != null) {
                     drawRoundRect(
                         color = pixelColorFor(model.diaryLength, averageLength, pixelColors),
+                        alpha = if (model.diaryDate.isAfter(today)) 0.35f else 1f,
                         topLeft = Offset(left, headerHeight + row * rowHeight + (rowHeight - cubeSize) / 2f),
                         size = CanvasSize(cubeSize, cubeSize),
                         cornerRadius = cornerRadius,
@@ -1263,13 +1280,13 @@ private class MemoryPixelPopupPositionProvider(
 )
 @Composable
 private fun StatisticsScreenPreview() {
-    val start = LocalDate.now().minusDays(20)
+    val today = LocalDate.now()
+    val start = today.minusYears(1).withDayOfYear(1)
     val pixels = buildList {
         repeat(start.dayOfWeek.value - 1) { add(null) }
-        for (i in 0L..20L) {
+        for (i in 0L until start.lengthOfYear().toLong()) {
             val date = start.plusDays(i)
             val length = when {
-                date == LocalDate.now() -> 0
                 i % 5 == 0L -> 0
                 else -> (i * 37 % 200).toInt()
             }
@@ -1281,8 +1298,14 @@ private fun StatisticsScreenPreview() {
         maxContinuousDays = 12,
         maxDiaryLength = 213,
         averageDiaryLength = 45,
-        memoryPixels = pixels,
-        pixelAverageLength = 45,
+        memoryPixels = MemoryPixels(
+            years = (today.year downTo today.year - 8).toList(),
+            selectedYear = start.year,
+            days = pixels,
+            averageLength = 100,
+            focusWeek = 52,
+            today = today,
+        ),
         roleStatistics = RoleStatistics(
             commonRoles = listOf(
                 RoleUsage("朋友", 8, "小林"),
@@ -1315,6 +1338,7 @@ private fun StatisticsScreenPreview() {
             showContent = true,
             onNavigateBack = {},
             onSkipToRead = {},
+            onSelectPixelYear = {},
             onConsumeError = {},
         )
     }

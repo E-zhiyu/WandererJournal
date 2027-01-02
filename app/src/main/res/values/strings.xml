@@ -553,6 +553,8 @@
     <string name="stats_emotion_title">情绪标签统计</string>
     <string name="stats_used_emotion_tag_type">使用过的情绪标签种类</string>
     <string name="stats_memory_pixel_guide_tip">点击可查看当天日记。</string>
+    <string name="stats_expand_years">展开所有年份</string>
+    <string name="stats_collapse_years">收起年份列表</string>
     <string name="stats_diary_length_chars">%1$d字符</string>
     <string name="stats_character_count">%1$d字</string>
     <string name="stats_chip_count_format">%1$s ×%2$d</string>

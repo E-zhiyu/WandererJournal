@@ -9,20 +9,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wanderer.journal.auxiliary.classes.statistics.EmotionStatistics
+import com.wanderer.journal.auxiliary.classes.statistics.MemoryPixels
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.RoleStatistics
 import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
 import com.wanderer.journal.data.save.db.services.DiaryOverview
 import com.wanderer.journal.data.save.db.services.StatisticsService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import java.time.LocalDateTime
+import java.time.LocalDate
 
 /**
  * 数据统计界面状态。
@@ -31,8 +33,7 @@ import java.time.LocalDateTime
  * @param maxContinuousDays 最大连续记日记天数
  * @param maxDiaryLength 最大日记长度，null 表示尚未加载
  * @param averageDiaryLength 平均日记长度，null 表示尚未加载
- * @param memoryPixels 记忆像素数据，null 为对齐星期用的占位项
- * @param pixelAverageLength 记忆像素颜色分级所依据的平均日记长度
+ * @param memoryPixels 可选年份和当前年份的记忆像素，null 表示尚未加载
  * @param roleStatistics 角色统计数据，null 表示不显示角色统计卡片
  * @param emotionStatistics 情绪标签统计数据，null 表示不显示情绪标签统计卡片
  * @param paragraphStatistics 段落统计数据，null 表示尚未加载
@@ -43,8 +44,7 @@ data class StatisticsUiState(
     val maxContinuousDays: Int = 0,
     val maxDiaryLength: Int? = null,
     val averageDiaryLength: Int? = null,
-    val memoryPixels: List<DiaryLengthUnionModel?> = emptyList(),
-    val pixelAverageLength: Int = 0,
+    val memoryPixels: MemoryPixels? = null,
     val roleStatistics: RoleStatistics? = null,
     val emotionStatistics: EmotionStatistics? = null,
     val paragraphStatistics: ParagraphStatistics? = null,
@@ -54,7 +54,7 @@ data class StatisticsUiState(
 /** 组合统计数据流并管理界面状态。 */
 class StatisticsViewModel(context: Context) : ViewModel() {
     private val service = StatisticsService(DiaryDb.getInstance(context))
-    private val now = LocalDateTime.now()
+    private val selectedPixelYear = MutableStateFlow<Int?>(null)
     private val _errorMessage = MutableStateFlow<String?>(null)
 
     /**
@@ -67,17 +67,20 @@ class StatisticsViewModel(context: Context) : ViewModel() {
     }
 
     private val overviewFlow = combine(
-        service.diaryOverview(now.toLocalDate()).catchError(DiaryOverview()),
-        service.pixelAverageLength(now).catchError(0),
-    ) { diary, pixelAverage ->
+        service.diaryOverview(LocalDate.now()).catchError(DiaryOverview()),
+        selectedPixelYear,
+    ) { diary, year ->
         StatisticsUiState(
             currentContinuousDays = diary.currentContinuousDays,
             maxContinuousDays = diary.maxContinuousDays,
             maxDiaryLength = diary.maxLength,
             averageDiaryLength = diary.averageLength,
-            memoryPixels = diary.memoryPixels,
-            pixelAverageLength = pixelAverage,
+            memoryPixels = diary.calendar?.select(year),
         )
+    }.flowOn(Dispatchers.Default)
+
+    fun selectPixelYear(year: Int) {
+        selectedPixelYear.value = year
     }
 
     val uiState: StateFlow<StatisticsUiState> = combine(
