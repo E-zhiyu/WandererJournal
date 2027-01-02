@@ -52,7 +52,7 @@ private enum class ShortcutBuildInfo(
         },
     ),
     BATTERY_OPTIMIZATION(
-        shortLabelRes = R.string.shortcut_battery_optimization,
+        shortLabelRes = R.string.shortcut_battery_optimization_strategy,
         id = "battery_optimization",
         iconRes = R.drawable.shortcut_battery_optimization,
         intentBuilder = {

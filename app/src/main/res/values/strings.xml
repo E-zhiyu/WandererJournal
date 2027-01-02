@@ -66,7 +66,7 @@
     <string name="diary_jump_target">已跳转至目标日期</string>
     <string name="diary_skip_date_title">跳转到指定日期</string>
     <string name="diary_read_action">读日记</string>
-    <string name="shortcut_battery_optimization">电池优化</string>
+    <string name="shortcut_battery_optimization_strategy">电池优化策略</string>
     <string name="diary_toggle_read_mode">切换到读日记</string>
     <string name="diary_toggle_write_mode">切换到写日记</string>
     <string name="diary_use_send_date">使用发送日期</string>
