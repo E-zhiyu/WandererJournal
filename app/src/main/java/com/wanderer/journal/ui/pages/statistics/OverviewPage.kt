@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -14,11 +13,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -136,24 +137,29 @@ private fun Totals(history: JournalHistory) {
                             corner(i == 0, j == 0), corner(i == 0, single || j == 1),
                             corner(last, single || j == 1), corner(last, j == 0),
                         )
-                        Column(
-                            Modifier
+                        Card(
+                            modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-                                .padding(12.dp)
                                 .semantics(mergeDescendants = true) {},
-                            verticalArrangement = Arrangement.spacedBy(
-                                4.dp,
-                                Alignment.CenterVertically
-                            ),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            shape = shape,
                         ) {
-                            Text(
-                                entry.second, style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Caption(entry.first)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(
+                                    4.dp,
+                                    Alignment.CenterVertically
+                                ),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = entry.second,
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Caption(entry.first)
+                            }
                         }
                     }
                 }
@@ -258,8 +264,8 @@ private fun MonthlyTrend(report: YearStatistics) {
             ).joinToString(" · ")
         StatLink(
             name, info, onClick = if (current.days.isEmpty()) null else {
-            { actions.open(monthSheet(name, current, actions)) }
-        })
+                { actions.open(monthSheet(name, current, actions)) }
+            })
         ChartDetails(
             title,
             monthLabels,

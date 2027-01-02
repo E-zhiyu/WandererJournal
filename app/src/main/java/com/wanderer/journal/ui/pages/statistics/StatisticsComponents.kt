@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -115,6 +117,7 @@ internal fun percent(value: Double?): String {
 
 @Composable
 internal fun LocalDate.label(): String = format(LocalDateTimeFormats.current.date)
+
 @Composable
 internal fun yearLabel(year: Int = LocalYear.current) =
     stringResource(R.string.jstat_year, year.toString())
@@ -129,14 +132,19 @@ internal fun span(first: LocalDate, last: LocalDate) =
 
 @Composable
 internal fun chars(n: Number) = stringResource(R.string.jstat_chars, number(n))
+
 @Composable
 internal fun parts(n: Number) = stringResource(R.string.jstat_parts, number(n))
+
 @Composable
 internal fun days(n: Number) = stringResource(R.string.jstat_days, number(n))
+
 @Composable
 internal fun uses(n: Number) = stringResource(R.string.jstat_uses, number(n))
+
 @Composable
 internal fun media(n: Number) = stringResource(R.string.jstat_media, number(n))
+
 @Composable
 internal fun daySummary(day: JournalDay) =
     stringResource(R.string.jstat_day_summary, chars(day.length), parts(day.parts.size))
@@ -196,12 +204,17 @@ internal fun StatCard(
     val colors = MaterialTheme.colorScheme
     val alpha = LocalAnnualAlpha.current
     val annual = scope == null
+
+    val containerColor = if (emphasized) colors.primaryContainer else Color.Unspecified
+    val contentColor =
+        if (emphasized) colors.onPrimaryContainer else contentColorFor(containerColor)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = Radius.Single,
         colors = CardDefaults.cardColors(
-            containerColor = if (emphasized) colors.primaryContainer else colors.surfaceContainerLow,
-            contentColor = if (emphasized) colors.onPrimaryContainer else colors.onSurface,
+            containerColor = containerColor,
+            contentColor = contentColor
         ),
     ) {
         Column(
