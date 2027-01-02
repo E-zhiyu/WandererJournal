@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -75,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -1041,23 +1041,19 @@ private fun ShareImageBottomSheet(
             textAlign = TextAlign.Center
         )
 
-        // 图片预览
-        Column(
+        // 长图解码后可能比预览区窄。按宽度等比显示，将圆角固定在滚动视口上。
+        AsyncImage(
+            model = imageFile,
+            contentDescription = stringResource(R.string.a11y_share_image_preview),
+            contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 0.dp, max = 500.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            AsyncImage(
-                model = imageFile,
-                contentDescription = stringResource(R.string.a11y_share_image_preview),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 80.dp)
-                    .clip(RoundedCornerShape(Radius.Large)),
-                error = painterResource(R.drawable.outline_error_24),
-            )
-        }
+                .padding(horizontal = 80.dp)
+                .heightIn(max = 500.dp)
+                .clip(Radius.Single)
+                .verticalScroll(rememberScrollState()),
+            error = painterResource(R.drawable.outline_error_24)
+        )
 
         // 操作按钮
         Row(
