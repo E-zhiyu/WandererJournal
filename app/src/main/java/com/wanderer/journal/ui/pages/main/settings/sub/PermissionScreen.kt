@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -186,7 +187,7 @@ fun PermissionScreen(
                     )
                 },
                 onLongClick = { NotificationHelper.openSettings(context) },
-                icon = ImageVector.vectorResource(R.drawable.outline_notification_settings_24),
+                icon = Icons.Outlined.Notifications,
                 normalRadius = Radius.MiddleArray
             )
         }
