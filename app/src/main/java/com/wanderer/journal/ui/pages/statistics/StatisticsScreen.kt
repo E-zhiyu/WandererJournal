@@ -85,8 +85,14 @@ import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.auxiliary.classes.Size
+import com.wanderer.journal.auxiliary.classes.statistics.EmotionStatistics
+import com.wanderer.journal.auxiliary.classes.statistics.EmotionTagUsage
+import com.wanderer.journal.auxiliary.classes.statistics.EmotionTypeCount
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphEmotionTagStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
+import com.wanderer.journal.auxiliary.classes.statistics.RelationshipCount
+import com.wanderer.journal.auxiliary.classes.statistics.RoleStatistics
+import com.wanderer.journal.auxiliary.classes.statistics.RoleUsage
 import com.wanderer.journal.auxiliary.enums.types.EmotionType
 import com.wanderer.journal.auxiliary.enums.text.RoleRelationship
 import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel

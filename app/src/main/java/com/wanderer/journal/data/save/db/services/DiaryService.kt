@@ -6,7 +6,6 @@ import androidx.room.withTransaction
 import com.wanderer.journal.data.save.db.DiaryDb
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /**
  * 日记日期修改结果
@@ -35,11 +34,6 @@ internal class DiaryService(
     fun count() = dao.getDiaryCountFlow()
 
     fun earliestDate() = dao.getEarliestDiaryDateFlow()
-
-    fun lengths() = dao.getAllDiaryLengthFlow()
-
-    fun averageLength(start: LocalDateTime, end: LocalDateTime) =
-        dao.getAverageDiaryLengthFlow(start, end)
 
     /**
      * 获取指定日期的日记编号，若指定日期无日记则创建并返回新创建日记的编号

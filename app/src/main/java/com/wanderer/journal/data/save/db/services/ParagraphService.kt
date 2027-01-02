@@ -41,8 +41,6 @@ internal class ParagraphService(
 
     suspend fun countOn(date: LocalDate) = dao.getParagraphCountByDateRange(date, date.plusDays(1))
 
-    fun statistics() = dao.getParagraphStatisticsFlow()
-
     fun matchedIds(filter: ParagraphFilter): Flow<List<Long>> =
         if (filter.hasFilter) dao.getSearchMatchedParagraphIdsRawFlow(filter.toSearchQuery())
         else flowOf(emptyList())

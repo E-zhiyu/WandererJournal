@@ -18,10 +18,6 @@ internal class EmotionTagService(db: DiaryDb) {
 
     fun tags(keyword: String) = dao.getTagsWithUseCount(keyword.trim().escapeForLike())
 
-    fun usedTags() = dao.getUsedEmotionTagFlow()
-
-    fun paragraphStatistics() = dao.getParagraphEmotionTagStatisticsFlow()
-
     suspend fun load(id: Long) = dao.getEmotionTagById(id)
 
     /** 编辑时只更新原记录，标签已被删除时返回 false。 */
