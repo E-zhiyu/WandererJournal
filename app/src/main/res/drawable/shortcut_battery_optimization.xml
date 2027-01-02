@@ -4,13 +4,13 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="@color/shortcut_battery_background"
+        android:fillColor="@color/shortcut_background"
         android:pathData="M24,0 A24,24 0,1 1,24,48 A24,24 0,1 1,24,0 Z" />
     <path
-        android:fillColor="@color/shortcut_battery_foreground"
+        android:fillColor="@color/shortcut_foreground"
         android:pathData="M12,14 H32 Q36,14 36,18 V30 Q36,34 32,34 H12 Q8,34 8,30 V18 Q8,14 12,14 Z
             M38,20 H39 Q41,20 41,22 V26 Q41,28 39,28 H38 Z" />
     <path
-        android:fillColor="@color/shortcut_battery_background"
+        android:fillColor="@color/shortcut_background"
         android:pathData="M24,16 L16,25 H21 L20,32 L28,22.8 H23 Z" />
 </vector>

@@ -4,10 +4,10 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="@color/shortcut_write_background"
+        android:fillColor="@color/shortcut_background"
         android:pathData="M24,0 A24,24 0,1 1,24,48 A24,24 0,1 1,24,0 Z" />
     <path
-        android:fillColor="@color/shortcut_write_foreground"
+        android:fillColor="@color/shortcut_foreground"
         android:pathData="M21,18 L28,11 Q30,9 32,11 L36,15 Q38,17 36,19 L29,26 Z
             M19,19 L28,28 L25,33 L13,36 L19.2,29.8 A2.3,2.3 0,1 0,17.2,27.8 L11,34 L14,22 Z
             M27,34 H36 A1.5,1.5 0,0 1,36,37 H27 A1.5,1.5 0,0 1,27,34 Z" />

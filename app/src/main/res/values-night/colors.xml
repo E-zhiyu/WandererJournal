@@ -3,12 +3,8 @@
     <color name="md_theme_primary">#B4C5FF</color>
     <color name="md_theme_surface">#121318</color>
 
-    <color name="shortcut_write_background">#324478</color>
-    <color name="shortcut_write_foreground">#DBE1FF</color>
-    <color name="shortcut_read_background">#414659</color>
-    <color name="shortcut_read_foreground">#DDE1F9</color>
-    <color name="shortcut_battery_background">#5A3D58</color>
-    <color name="shortcut_battery_foreground">#FFD6F8</color>
+    <color name="shortcut_background">#414659</color>
+    <color name="shortcut_foreground">#DDE1F9</color>
 
     <!-- 记忆像素颜色 -->
     <color name="contribution_level_1">#033a16</color>
