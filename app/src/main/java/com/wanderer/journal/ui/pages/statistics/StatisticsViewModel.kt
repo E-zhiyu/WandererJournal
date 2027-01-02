@@ -8,105 +8,108 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.wanderer.journal.auxiliary.classes.statistics.EmotionStatistics
-import com.wanderer.journal.auxiliary.classes.statistics.MemoryPixels
-import com.wanderer.journal.auxiliary.classes.statistics.ParagraphStatistics
 import com.wanderer.journal.auxiliary.classes.statistics.RoleStatistics
 import com.wanderer.journal.data.save.db.DiaryDb
-import com.wanderer.journal.data.save.db.services.DiaryOverview
 import com.wanderer.journal.data.save.db.services.StatisticsService
+import com.wanderer.journal.data.save.db.services.YearStatistics
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * 数据统计界面状态。
- *
- * @param currentContinuousDays 当前连续记日记天数
- * @param maxContinuousDays 最大连续记日记天数
- * @param maxDiaryLength 最大日记长度，null 表示尚未加载
- * @param averageDiaryLength 平均日记长度，null 表示尚未加载
- * @param memoryPixels 可选年份和当前年份的记忆像素，null 表示尚未加载
- * @param roleStatistics 角色统计数据，null 表示不显示角色统计卡片
- * @param emotionStatistics 情绪标签统计数据，null 表示不显示情绪标签统计卡片
- * @param paragraphStatistics 段落统计数据，null 表示尚未加载
- * @param errorMessage 读取数据时发生的错误信息
- */
-data class StatisticsUiState(
-    val currentContinuousDays: Int = 0,
-    val maxContinuousDays: Int = 0,
-    val maxDiaryLength: Int? = null,
-    val averageDiaryLength: Int? = null,
-    val memoryPixels: MemoryPixels? = null,
-    val roleStatistics: RoleStatistics? = null,
-    val emotionStatistics: EmotionStatistics? = null,
-    val paragraphStatistics: ParagraphStatistics? = null,
-    val errorMessage: String? = null,
+internal data class StatisticsUiState(
+    val report: YearStatistics? = null,
+    val includePrivate: Boolean = false,
+    val failed: Boolean = false,
+    val yearRemoved: Boolean = false,
 )
 
-/** 组合统计数据流并管理界面状态。 */
+internal data class RolesState(val data: RoleStatistics? = null, val failed: Boolean = false)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModel(context: Context) : ViewModel() {
     private val service = StatisticsService(DiaryDb.getInstance(context))
-    private val selectedPixelYear = MutableStateFlow<Int?>(null)
-    private val _errorMessage = MutableStateFlow<String?>(null)
+    private val requestedYear = MutableStateFlow<Int?>(null)
+    private val today = MutableStateFlow(LocalDate.now())
+    private val retryCount = MutableStateFlow(0)
+    private val roleRetry = MutableStateFlow(0)
+    private val access = MutableStateFlow(false)
+    internal val includePrivate = access.asStateFlow()
 
-    /**
-     * 捕获数据流中的异常，把错误信息交给界面展示并回退到默认数据，
-     * 避免某一路查询失败导致整个界面状态流终止。
-     */
-    private fun <T> Flow<T>.catchError(fallback: T): Flow<T> = catch { e ->
-        _errorMessage.value = e.message ?: e.toString()
-        emit(fallback)
+    // 不持久化验证结果。界面停止收集时立即丢弃含隐私信息的统计快照。
+    private val subscription = SharingStarted.WhileSubscribed(0, 0)
+    internal val uiState =
+        combine(today, access, retryCount) { date, allowed, _ -> date to allowed }
+            .flatMapLatest { scope ->
+                val allowed = scope.second
+                combine(
+                    service.history(scope.first, allowed),
+                    requestedYear
+                ) { history, requested ->
+                    val report = history.select(requested)
+                    StatisticsUiState(
+                        report,
+                        allowed,
+                        yearRemoved = requested != null && requested != report.year
+                    )
+                }.onStart { emit(StatisticsUiState(includePrivate = allowed)) }
+                    .catch { emit(StatisticsUiState(includePrivate = allowed, failed = true)) }
+            }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, subscription, StatisticsUiState())
+
+    internal val roles = roleRetry.flatMapLatest {
+        service.roleStatistics().map { RolesState(it) }
+            .catch { emit(RolesState(failed = true)) }
+    }.stateIn(viewModelScope, subscription, RolesState())
+
+    fun selectYear(year: Int) {
+        requestedYear.value = year
     }
 
-    private val overviewFlow = combine(
-        service.diaryOverview(LocalDate.now()).catchError(DiaryOverview()),
-        selectedPixelYear,
-    ) { diary, year ->
-        StatisticsUiState(
-            currentContinuousDays = diary.currentContinuousDays,
-            maxContinuousDays = diary.maxContinuousDays,
-            maxDiaryLength = diary.maxLength,
-            averageDiaryLength = diary.averageLength,
-            memoryPixels = diary.calendar?.select(year),
-        )
-    }.flowOn(Dispatchers.Default)
-
-    fun selectPixelYear(year: Int) {
-        selectedPixelYear.value = year
+    fun retry() {
+        retryCount.value++
     }
 
-    val uiState: StateFlow<StatisticsUiState> = combine(
-        overviewFlow,
-        service.roleStatistics().catchError(null),
-        service.emotionStatistics().catchError(null),
-        service.paragraphStatistics().catchError(null),
-        _errorMessage,
-    ) { overview, roleStatistics, emotionStatistics, paragraphStatistics, errorMessage ->
-        overview.copy(
-            roleStatistics = roleStatistics,
-            emotionStatistics = emotionStatistics,
-            paragraphStatistics = paragraphStatistics,
-            errorMessage = errorMessage,
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = StatisticsUiState(),
-    )
+    fun retryRoles() {
+        roleRetry.value++
+    }
 
-    /**
-     * 消费并清除已展示过的错误信息。
-     */
-    fun consumeError() {
-        _errorMessage.value = null
+    fun refreshDate() {
+        today.value = LocalDate.now()
+    }
+
+    private var expiry: Job? = null
+
+    fun setPrivateAccess(allowed: Boolean) {
+        if (access.value == allowed) return
+        expiry?.cancel()
+        access.value = allowed
+        if (allowed) {
+            expiry = viewModelScope.launch {
+                delay(300_000.milliseconds)
+                setPrivateAccess(false)
+            }
+        } else {
+            requestedYear.value = null
+        }
+    }
+
+    internal suspend fun canRead(date: LocalDate): Boolean {
+        val allowed = access.value
+        return date <= LocalDate.now() && service.hasEntry(date, allowed) && allowed == access.value
     }
 }
 

@@ -13,6 +13,7 @@ import com.wanderer.journal.data.save.db.daos.LifeNoteDao
 import com.wanderer.journal.data.save.db.daos.MediaDao
 import com.wanderer.journal.data.save.db.daos.ParagraphDao
 import com.wanderer.journal.data.save.db.daos.RoleDao
+import com.wanderer.journal.data.save.db.daos.StatisticsDao
 import com.wanderer.journal.data.save.db.entities.DiaryEntity
 import com.wanderer.journal.data.save.db.entities.EmotionParagraphRefEntity
 import com.wanderer.journal.data.save.db.entities.EmotionTagEntity
@@ -52,6 +53,8 @@ abstract class DiaryDb : RoomDatabase() {
     abstract fun emotionTagDao(): EmotionTagDao
 
     abstract fun roleDao(): RoleDao
+
+    abstract fun statisticsDao(): StatisticsDao
 
     /**
      * 备份功能使用的原始数据库访问接口。
