@@ -220,6 +220,15 @@
     <string name="media_order_small_to_large">Ascending</string>
     <string name="media_order_large_to_small">Descending</string>
     <string name="media_compress_title">Compress</string>
+    <string name="media_view_in_diary">View in journal</string>
+    <string name="media_paragraph_not_found">Couldn\'t find the linked paragraph. Refresh the media list and try again.</string>
+    <string name="media_replace_title">Replace file</string>
+    <string name="media_replace_message">Replace “%1$s” with the image shown above?\n\nThe new file will be saved as “%2$s”. All paragraphs that use the original will be updated. This can\'t be undone.</string>
+    <string name="media_replace_confirm">Replace</string>
+    <string name="media_replacing">Replacing…</string>
+    <string name="media_replace_success">File replaced</string>
+    <string name="media_replace_preview_failed">Couldn\'t preview this image. Choose another one.</string>
+    <string name="media_replace_failed">Couldn\'t replace the file. The original is unchanged. Refresh the list and try again.</string>
     <string name="media_unlinked_label">Unlinked</string>
     <string name="media_list_summary">Media files: %1$d total, %2$d unlinked</string>
     <string name="media_file_size_short_kb">%1$s KB</string>

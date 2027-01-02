@@ -24,6 +24,7 @@ internal fun ActionMenuItem(
     icon: ImageVector,
     shape: Shape,
     colors: MenuItemColors = MenuDefaults.itemColors(),
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
@@ -31,6 +32,7 @@ internal fun ActionMenuItem(
         leadingIcon = { Icon(icon, contentDescription = null) },
         shape = shape,
         colors = colors,
+        enabled = enabled,
         onClick = onClick,
     )
 }

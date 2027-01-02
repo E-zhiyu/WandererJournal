@@ -220,6 +220,15 @@
     <string name="media_order_small_to_large">从小到大</string>
     <string name="media_order_large_to_small">从大到小</string>
     <string name="media_compress_title">压缩</string>
+    <string name="media_view_in_diary">在日记中查看</string>
+    <string name="media_paragraph_not_found">找不到这张图片关联的段落，请刷新媒体列表。</string>
+    <string name="media_replace_title">替换文件</string>
+    <string name="media_replace_message">确定用预览中的图片替换“%1$s”吗？\n\n新文件将保存为“%2$s”。所有引用原图的段落都会更新，此操作无法撤销。</string>
+    <string name="media_replace_confirm">确认替换</string>
+    <string name="media_replacing">正在替换…</string>
+    <string name="media_replace_success">文件已替换</string>
+    <string name="media_replace_preview_failed">无法预览所选图片，请重新选择。</string>
+    <string name="media_replace_failed">替换失败，已保留原图。请刷新列表后重试。</string>
     <string name="media_unlinked_label">未关联</string>
     <string name="media_list_summary">共 %1$d 个媒体文件，其中 %2$d 个未关联</string>
     <string name="media_file_size_short_kb">%1$sK</string>

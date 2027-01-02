@@ -1,13 +1,20 @@
 package com.wanderer.journal.ui.pages.main.settings.sub.media
 
 import android.app.Application
+import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.imageLoader
+import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.DiaryDb
+import com.wanderer.journal.data.save.db.daos.MediaReference
 import com.wanderer.journal.helpers.file.MediaFileInfo
 import com.wanderer.journal.helpers.file.deleteFile
 import com.wanderer.journal.helpers.file.readMediaDir
+import com.wanderer.journal.helpers.file.replaceMedia
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,11 +28,18 @@ import kotlinx.coroutines.withContext
  * 媒体列表项。
  *
  * @param info 扫描到的媒体文件信息
- * @param referencedMediaId 关联到数据库中的媒体编号
+ * @param reference 在日记中查看时优先定位的媒体引用，未关联时为空
  */
 data class MediaListItem(
     val info: MediaFileInfo,
-    val referencedMediaId: Long?
+    val reference: MediaReference?,
+)
+
+data class ReplacementState(
+    val originalName: String,
+    val preview: Uri? = null,
+    val outputName: String = "",
+    val saving: Boolean = false,
 )
 
 /**
@@ -37,6 +51,8 @@ data class MediaListUiState(
     val isAscending: Boolean = true,
     val isLoading: Boolean = true,
     val error: Throwable? = null,
+    val replacement: ReplacementState? = null,
+    @param:StringRes val message: Int? = null,
 )
 
 /**
@@ -52,6 +68,56 @@ class MediaListViewModel(application: Application) : AndroidViewModel(applicatio
     val uiState: StateFlow<MediaListUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var replaceJob: Job? = null
+    private var confirmation: CompletableDeferred<Unit>? = null
+
+    /** 在 ViewModel 中持有临时文件和确认状态，旋转屏幕不会重复复制或提交。 */
+    fun prepareReplacement(original: Uri, selected: Uri) {
+        if (_uiState.value.replacement != null) return
+        val pending = ReplacementState(original.lastPathSegment.orEmpty())
+        val decision = CompletableDeferred<Unit>()
+        confirmation = decision
+        _uiState.update { it.copy(replacement = pending) }
+        replaceJob = viewModelScope.launch {
+            val context = getApplication<Application>()
+            try {
+                val removed = replaceMedia(context, original, selected, DiaryDb.getInstance(context)) { uri, name ->
+                    val preview = pending.copy(preview = uri, outputName = name)
+                    _uiState.update { it.copy(replacement = preview) }
+                    decision.await()
+                }
+                context.imageLoader.memoryCache?.let { cache ->
+                    cache.keys.filter { it.key == original.toString() || it.key.startsWith("media-thumbnail:$original:") }
+                        .forEach { cache.remove(it) }
+                }
+                val message = if (removed) R.string.media_replace_success else R.string.media_compress_original_retained
+                _uiState.update { it.copy(message = message) }
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(message = R.string.media_replace_failed) }
+            } finally {
+                confirmation = null
+                _uiState.update { it.copy(replacement = null) }
+            }
+        }
+    }
+
+    fun confirmReplacement() {
+        val preview = _uiState.value.replacement ?: return
+        if (preview.preview == null || preview.saving) return
+        _uiState.update { it.copy(replacement = preview.copy(saving = true)) }
+        confirmation?.complete(Unit)
+    }
+
+    fun cancelReplacement() {
+        if (_uiState.value.replacement?.saving == false) replaceJob?.cancel()
+    }
+
+    fun clearMessage() {
+        _uiState.update { it.copy(message = null) }
+    }
 
     /**
      * 重新扫描媒体目录，并查询数据库中被引用的媒体文件。
@@ -70,20 +136,17 @@ class MediaListViewModel(application: Application) : AndroidViewModel(applicatio
                 // 查询数据库中所有被引用的媒体 Uri。
                 // 这里只取文件名进行比较：备份恢复后 fileUri 中的包名/路径可能变化，
                 // 但同一个媒体目录中的文件名是唯一的，因此按文件名比较更稳健。
-                val savedMedias = withContext(Dispatchers.IO) {
+                val references = withContext(Dispatchers.IO) {
                     DiaryDb.getInstance(context)
                         .mediaDao()
-                        .getAllMediaIdAndFileUris()
+                        .getMediaReferences()
+                        .associateBy { it.fileUri.lastPathSegment }
                 }
-                val idNameMap = savedMedias.associateBy(
-                    { it.fileUri.lastPathSegment },
-                    { it.mediaId }
-                )
 
                 val newItems = mediaFiles.map { info ->
                     MediaListItem(
                         info = info,
-                        referencedMediaId = if (info.name !in idNameMap.keys) null else idNameMap[info.name],
+                        reference = references[info.name],
                     )
                 }
 
@@ -163,7 +226,7 @@ class MediaListViewModel(application: Application) : AndroidViewModel(applicatio
             val uri = item.info.uri
             val context = getApplication<Application>()
             deleteFile(uri = uri, context = context)
-            item.referencedMediaId?.let {
+            item.reference?.mediaId?.let {
                 DiaryDb.getInstance(context).mediaDao().deleteMediaById(it)
             }
         }

@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.wanderer.journal.WandererJournal
 
+/** 段落附件与媒体替换使用相同的系统选图条件，单选或多选由 launcher 决定。 */
+fun imagePickerRequest() = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+
 /**
  * 获取打开 SAF 用于选择多个媒体文件的函数
  *

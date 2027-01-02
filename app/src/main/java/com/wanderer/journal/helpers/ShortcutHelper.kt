@@ -58,7 +58,7 @@ private enum class ShortcutBuildInfo(
         intentBuilder = {
             Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         },
-    );
+    );// TODO:图标配色和底色需要更改
 
     /**
      * 获取 [Intent] 对象

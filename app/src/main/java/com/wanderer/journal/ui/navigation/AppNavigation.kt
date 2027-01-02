@@ -262,6 +262,7 @@ private fun rememberScreenEntries(
             entry<ScreenNavKey.MediaList> {
                 MediaListScreen(
                     onNavigateBack = onNavigateBack,
+                    onSkipToRead = onNavigate,
                     // 带转场入栈：全屏大图从被点的那一格「长」出来，退场时缩回那一格
                     onSkipToFullScreenMedia = { route, transition ->
                         onNavigateShared(route, transition)
@@ -321,6 +322,7 @@ private fun rememberScreenEntries(
                         onNavigateShared(media, transition)
                     },
                     enterDate = route.date,
+                    enterTarget = route.target,
                     onAddEmotionTag = {
                         onNavigate(ScreenNavKey.EmotionTagInput())
                     },

@@ -1,8 +1,13 @@
 package com.wanderer.journal.ui.pages.main.settings.sub.media
 
 import android.content.res.Configuration
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,9 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -72,7 +79,10 @@ import coil3.request.ImageRequest
 import com.wanderer.journal.R
 import com.wanderer.journal.auxiliary.classes.Interval
 import com.wanderer.journal.auxiliary.classes.Radius
+import com.wanderer.journal.auxiliary.enums.types.ParagraphPrivacyType
+import com.wanderer.journal.data.save.db.daos.MediaReference
 import com.wanderer.journal.helpers.file.MediaFileInfo
+import com.wanderer.journal.helpers.file.imagePickerRequest
 import com.wanderer.journal.helpers.text.shortenFileSize
 import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
 import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
@@ -81,6 +91,8 @@ import com.wanderer.journal.ui.components.dropdown.ActionMenuItem
 import com.wanderer.journal.ui.components.dropdown.DeleteMenuItem
 import com.wanderer.journal.ui.components.dropdown.LargeRadiusDropdownMenu
 import com.wanderer.journal.ui.components.dropdown.SelectableMenuOption
+import com.wanderer.journal.ui.components.dropdown.TouchPositionDropdownMenu
+import com.wanderer.journal.ui.navigation.ParagraphTarget
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -91,10 +103,12 @@ import com.wanderer.journal.ui.theme.MaterialAppTheme
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
 fun MediaListScreen(
     onNavigateBack: () -> Unit,
+    onSkipToRead: (ScreenNavKey.Read) -> Unit,
     onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     viewModel: MediaListViewModel = viewModel(),
 ) {
@@ -108,6 +122,14 @@ fun MediaListScreen(
     var compressTarget by remember { mutableStateOf<MediaListItem?>(null) } // 需要压缩的目标
     var deleteTarget by remember { mutableStateOf<MediaListItem?>(null) }   // 需要删除的目标
     var errorMessage by remember { mutableStateOf<String?>(null) }          // 错误提示信息
+
+    // 系统选图期间网格可能重排或重建，按 URI 记住原文件，不能按下标替换。
+    var replaceTarget by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { selected ->
+        val original = replaceTarget
+        replaceTarget = null
+        if (original != null && selected != null) viewModel.prepareReplacement(original, selected)
+    }
 
     // 从详情退回大图时，列表会先作为隐藏的下层重建。等它真正回到栈顶再扫描目录。
     val isTop = LocalIsTopNavScreen.current
@@ -130,6 +152,14 @@ fun MediaListScreen(
 
     val tipCompressSuccess = stringResource(R.string.media_compress_success)
     val tipOriginalRetained = stringResource(R.string.media_compress_original_retained)
+
+    uiState.message?.let { id ->
+        val message = stringResource(id)
+        LaunchedEffect(message) {
+            snackHostState.showSnackbar(message)
+            viewModel.clearMessage()
+        }
+    }
 
     /**
      * 打开全屏媒体查看界面。
@@ -154,10 +184,29 @@ fun MediaListScreen(
         onSelectOrdering = viewModel::setOrdering,
         onSetAscending = viewModel::setAscending,
         onOpenMedia = openMedia,
+        onReplaceMedia = {
+            replaceTarget = it.info.uri
+            picker.launch(imagePickerRequest())
+        },
+        onViewInDiary = { reference ->
+            val target = ParagraphTarget(
+                id = reference.paragraphId,
+                hidden = reference.privacyType == ParagraphPrivacyType.HIDE_FROM_LIST.ordinal,
+            )
+            onSkipToRead(ScreenNavKey.Read(reference.diaryDate, target))
+        },
         onCompressMedia = { compressTarget = it },
         onDeleteMedia = { deleteTarget = it },
         snackHostState = snackHostState,
     )
+
+    uiState.replacement?.let { replacement ->
+        MediaReplacementDialog(
+            state = replacement,
+            onConfirm = viewModel::confirmReplacement,
+            onDismiss = viewModel::cancelReplacement,
+        )
+    }
 
     // 压缩对话框，包含压缩质量设置
     compressTarget?.let { target ->
@@ -215,6 +264,8 @@ private fun MediaListContent(
     onSelectOrdering: (Ordering) -> Unit,
     onSetAscending: (Boolean) -> Unit,
     onOpenMedia: (Int, List<MediaListItem>, SharedElementTransition) -> Unit,
+    onReplaceMedia: (MediaListItem) -> Unit,
+    onViewInDiary: (MediaReference) -> Unit,
     onCompressMedia: (MediaListItem) -> Unit,
     onDeleteMedia: (MediaListItem) -> Unit,
     snackHostState: SnackbarHostState,
@@ -228,13 +279,13 @@ private fun MediaListContent(
 
     val displayedItems = remember(uiState.items, showOnlyUnreferenced) {
         if (showOnlyUnreferenced) {
-            uiState.items.filter { it.referencedMediaId == null }
+            uiState.items.filter { it.reference == null }
         } else {
             uiState.items
         }
     }
     val unreferencedCount = remember(uiState.items) {
-        uiState.items.count { it.referencedMediaId == null }
+        uiState.items.count { it.reference == null }
     }
 
     // 网格几何：每格的位置由格子自己登记，点击时据此构造共享元素转场。
@@ -430,6 +481,8 @@ private fun MediaListContent(
                             )
                         },
                         onCompress = { onCompressMedia(item) },
+                        onReplace = { onReplaceMedia(item) },
+                        onViewInDiary = { item.reference?.let(onViewInDiary) },
                         onDelete = { onDeleteMedia(item) }
                     )
                 }
@@ -447,16 +500,19 @@ private fun MediaGridItem(
     geometry: MediaGridGeometry,
     onClick: () -> Unit,
     onCompress: () -> Unit,
+    onReplace: () -> Unit,
+    onViewInDiary: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var pressPosition by remember { mutableStateOf(Offset.Zero) }
 
     val uriString = item.info.uri.toString()
     val context = LocalContext.current
-    val thumbnail = remember(context, uriString, item.info.size) {
+    val thumbnail = remember(context, item.info) {
         ImageRequest.Builder(context)
             .data(item.info.uri)
-            .memoryCacheKey("media-thumbnail:$uriString:${item.info.size}")
+            .memoryCacheKey("media-thumbnail:$uriString:${item.info.size}:${item.info.modifiedTimeStamp}")
             .build()
     }
 
@@ -476,6 +532,12 @@ private fun MediaGridItem(
             .clip(RoundedCornerShape(Radius.Small))
             .onGloballyPositioned {
                 geometry.measure(uriString, it.boundsInRoot(), imageAspect)
+            }
+            // 只记录按下位置，不消费事件，点击、长按和无障碍操作继续由 combinedClickable 处理。
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    pressPosition = awaitFirstDown(requireUnconsumed = false).position
+                }
             }
             .combinedClickable(
                 role = Role.Button,
@@ -503,7 +565,7 @@ private fun MediaGridItem(
         )
 
         // 未被数据库引用的媒体文件标识
-        if (item.referencedMediaId == null) {
+        if (item.reference == null) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -539,15 +601,32 @@ private fun MediaGridItem(
         }
 
         // 长按菜单
-        LargeRadiusDropdownMenu(
-            modifier = Modifier.align(Alignment.TopEnd),
+        TouchPositionDropdownMenu(
+            touchPosition = pressPosition,
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
         ) {
             ActionMenuItem(
+                label = R.string.media_view_in_diary,
+                icon = ImageVector.vectorResource(R.drawable.baseline_menu_book_24),
+                shape = MenuDefaults.leadingItemShape,
+                enabled = item.reference != null,
+            ) {
+                menuExpanded = false
+                onViewInDiary()
+            }
+            ActionMenuItem(
+                label = R.string.media_replace_title,
+                icon = ImageVector.vectorResource(R.drawable.outline_autorenew_24),
+                shape = MenuDefaults.middleItemShape,
+            ) {
+                menuExpanded = false
+                onReplace()
+            }
+            ActionMenuItem(
                 label = R.string.media_compress_title,
                 icon = ImageVector.vectorResource(R.drawable.outline_compress_24),
-                shape = MenuDefaults.leadingItemShape,
+                shape = MenuDefaults.middleItemShape,
             ) {
                 menuExpanded = false
                 onCompress()
@@ -583,7 +662,7 @@ private fun MediaListScreenPreview() {
                     "preview_1.jpg",
                     0L,
                 ),
-                referencedMediaId = null,
+                reference = null,
             ),
             MediaListItem(
                 info = MediaFileInfo(
@@ -592,7 +671,7 @@ private fun MediaListScreenPreview() {
                     "preview_2.jpg",
                     1L,
                 ),
-                referencedMediaId = 1,
+                reference = MediaReference(1, "file:///preview_2.jpg".toUri(), 1, LocalDate.now(), 0),
             ),
         )
     }
@@ -610,6 +689,8 @@ private fun MediaListScreenPreview() {
             onSelectOrdering = {},
             onSetAscending = {},
             onOpenMedia = { _, _, _ -> },
+            onReplaceMedia = {},
+            onViewInDiary = {},
             onCompressMedia = {},
             onDeleteMedia = {},
             snackHostState = remember { SnackbarHostState() },

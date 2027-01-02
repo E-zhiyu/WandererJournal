@@ -5,7 +5,6 @@ import android.location.Location
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -128,6 +127,7 @@ import com.wanderer.journal.data.save.db.TypeConverter
 import com.wanderer.journal.data.save.db.entities.LocationEntity
 import com.wanderer.journal.data.save.db.entities.RoleEntity
 import com.wanderer.journal.helpers.LocationHelper
+import com.wanderer.journal.helpers.file.imagePickerRequest
 import com.wanderer.journal.helpers.file.rememberPickMultipleVisualMediaLauncher
 import com.wanderer.journal.helpers.file.rememberTakePictureLauncher
 import com.wanderer.journal.helpers.requestPermission
@@ -587,13 +587,7 @@ fun ParagraphAttachmentSheet(
                     permissions = listOf(PermissionLists.getCameraPermission())
                 )
             },
-            onPickFromAlbum = {
-                pickFromAlbum(
-                    PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        .build()
-                )
-            },
+            onPickFromAlbum = { pickFromAlbum(imagePickerRequest()) },
             onAddEmotionTag = onAddEmotionTag,
             onPickDate = { showDatePicker = true },
             onPickTime = { showTimePicker = true },

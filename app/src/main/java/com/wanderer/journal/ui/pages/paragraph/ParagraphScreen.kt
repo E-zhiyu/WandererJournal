@@ -128,6 +128,7 @@ import com.wanderer.journal.ui.components.dialogs.ExceptionDialog
 import com.wanderer.journal.ui.components.dialogs.MessageDialog
 import com.wanderer.journal.ui.components.dialogs.ProgressDialog
 import com.wanderer.journal.ui.components.immersiveSheetContentWindowInsets
+import com.wanderer.journal.ui.navigation.ParagraphTarget
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.SharedElementTransition
 import com.wanderer.journal.ui.navigation.back.LocalIsTopNavScreen
@@ -205,6 +206,7 @@ fun ParagraphRoute(
     onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit,
     enterDate: LocalDate,
     initialMode: ParagraphMode,
+    enterTarget: ParagraphTarget? = null,
     onAddEmotionTag: () -> Unit = {},
     viewModel: ParagraphViewModel = paragraphViewModel(),
 ) {
@@ -225,6 +227,7 @@ fun ParagraphRoute(
         },
         onSkipToFullScreenMedia = onSkipToFullScreenMedia,
         enterDate = enterDate,
+        enterTarget = enterTarget,
         initialMode = initialMode,
         paragraphs = paragraphs.orEmpty(),
         filterMatchedParagraphIds = filterMatchedParagraphIds,
@@ -268,6 +271,7 @@ fun ParagraphScreen(
     onSkipToFullScreenMedia: (ScreenNavKey.FullScreenMedia, SharedElementTransition) -> Unit = { _, _ -> },
     enterDate: LocalDate,
     initialMode: ParagraphMode = ParagraphMode.WRITE,
+    enterTarget: ParagraphTarget? = null,
     paragraphs: List<ParagraphUnionModel> = emptyList(),
     filterMatchedParagraphIds: List<Long> = emptyList(),
     isLoading: Boolean = false,
@@ -460,26 +464,20 @@ fun ParagraphScreen(
      * 保存段落是异步写数据库，Room 重新发射列表需要一点时间，
      * 因此这里等该段落真正出现在列表中后再滚动（带超时兜底，避免永远等待）。
      */
+    suspend fun awaitParagraph(targetId: Long): ParagraphMatch? =
+        withTimeoutOrNull(PENDING_SCROLL_TIMEOUT_MILLIS.milliseconds) {
+            snapshotFlow {
+                // 数据加载与排版之间有一帧间隔，等待日期头部和目标段落都已参与排版。
+                val target = latestEntries.paragraphMatches(listOf(targetId)).firstOrNull()
+                target?.takeIf { listState.layoutInfo.totalItemsCount > it.itemIndex }
+            }.filterNotNull().first()
+        }
+
     var pendingScrollParagraphId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(pendingScrollParagraphId) {
         val targetId = pendingScrollParagraphId ?: return@LaunchedEffect
-        val target = withTimeoutOrNull(PENDING_SCROLL_TIMEOUT_MILLIS.milliseconds) {
-            snapshotFlow {
-                latestEntries.paragraphMatches(listOf(targetId)).firstOrNull()
-            }.filterNotNull().first()
-        }
-        if (target != null) scrollToParagraph(target)
+        awaitParagraph(targetId)?.let { scrollToParagraph(it) }
         pendingScrollParagraphId = null
-    }
-
-    // 进入界面时的初始位置滚动
-    var didInitialScroll by rememberSaveable { mutableStateOf(false) }  // 是否已经做过一次初始滚动
-    LaunchedEffect(isLoading, entries.size) {
-        if (didInitialScroll || isLoading || entries.isEmpty()) return@LaunchedEffect
-
-        // 滚动并标记为已经滚动过
-        scrollByDate(enterDate, false)
-        didInitialScroll = true
     }
 
     // 有段落过滤条件时，下标随列表滚动更新。手动指定的跳转目标优先于视口中的其他匹配项。
@@ -684,6 +682,56 @@ fun ParagraphScreen(
     var lastAuthTime by rememberSaveable { mutableLongStateOf(0) }
     val authValidity = 300000   // 身份验证过期时间
 
+    // 媒体跳转和顶栏共用同一套隐私验证。验证通过后由 Room 重新发射列表。
+    fun toggleParagraphVisibility(show: Boolean) {
+        fun applyVisibility() {
+            paragraphViewModel.setFilter(filter.copy(showHiddenParagraph = show))
+            snackMessage = if (show) showPrivateParagraphMessage else hidePrivateParagraphMessage
+        }
+
+        if (!show || activity == null || System.currentTimeMillis() - lastAuthTime <= authValidity) {
+            applyVisibility()
+            return
+        }
+        BiometricHelper.showBiometricPrompt(
+            title = biometricTitle,
+            activity = activity,
+            callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    lastAuthTime = System.currentTimeMillis()
+                    applyVisibility()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
+                        errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+                    ) applyVisibility()
+                }
+            }
+        )
+    }
+
+    // 段落定位优先于日期定位。首次进入后保留用户自己的滚动位置。
+    var didInitialScroll by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isLoading, enterTarget, filter.showHiddenParagraph) {
+        if (didInitialScroll || isLoading) return@LaunchedEffect
+        if (enterTarget == null) {
+            if (entries.isNotEmpty()) scrollByDate(enterDate, false)
+        } else {
+            if (enterTarget.hidden && !filter.showHiddenParagraph) {
+                toggleParagraphVisibility(true)
+                return@LaunchedEffect
+            }
+            val target = awaitParagraph(enterTarget.id)
+            if (target == null) {
+                snackMessage = resources.getString(R.string.media_paragraph_not_found)
+            } else {
+                scrollToParagraph(target)
+            }
+        }
+        didInitialScroll = true
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackHostState) },
@@ -706,49 +754,7 @@ fun ParagraphScreen(
                 },
                 onShowDateSkipPickerDialog = { showDatePicker = true },
                 showHiddenParagraph = filter.showHiddenParagraph,
-                onToggleParagraphVisibility = {
-                    val toggleVisibility: (Boolean) -> Unit = { show ->
-                        paragraphViewModel.setFilter(
-                            filter.copy(
-                                showHiddenParagraph = show
-                            )
-                        )
-                        snackMessage = if (show) {
-                            showPrivateParagraphMessage
-                        } else {
-                            hidePrivateParagraphMessage
-                        }
-                    }
-
-                    if (!it) {
-                        // 隐藏隐私段落时，不用验证身份
-                        toggleVisibility(false)
-                    } else if (activity != null && System.currentTimeMillis() - lastAuthTime > authValidity) {
-                        // 显示隐藏段落并且身份验证过期，并且能够获取根 Activity，则需要进行身份验证
-                        BiometricHelper.showBiometricPrompt(
-                            title = biometricTitle,
-                            activity = activity,
-                            callback = object : BiometricPrompt.AuthenticationCallback() {
-                                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                    lastAuthTime = System.currentTimeMillis()
-                                    toggleVisibility(it)
-                                }
-
-                                override fun onAuthenticationError(
-                                    errorCode: Int,
-                                    errString: CharSequence
-                                ) {
-                                    if (errorCode == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE || errorCode == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
-                                        toggleVisibility(true)
-                                    }
-                                }
-                            }
-                        )
-                    } else {
-                        // 在有效期内或者无法获取根 Activity 时不需要身份验证
-                        toggleVisibility(true)
-                    }
-                }
+                onToggleParagraphVisibility = ::toggleParagraphVisibility
             )
         },
         // 将筛选和匹配导航作为整体交给 Scaffold，Snackbar 自动排在它们上方。

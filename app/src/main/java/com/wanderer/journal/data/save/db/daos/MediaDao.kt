@@ -6,6 +6,16 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.wanderer.journal.data.save.db.entities.MediaEntity
+import java.time.LocalDate
+
+/** 媒体列表只需要跳转位置，不读取段落正文。 */
+data class MediaReference(
+    val mediaId: Long,
+    val fileUri: Uri,
+    val paragraphId: Long,
+    val diaryDate: LocalDate,
+    val privacyType: Int,
+)
 
 @Dao
 interface MediaDao {
@@ -67,4 +77,16 @@ interface MediaDao {
      */
     @Query("SELECT * FROM medias WHERE fileUri IS NOT NULL")
     fun getAllMediaIdAndFileUris(): List<MediaEntity>
+
+    /** 同名引用按优先级从低到高排列，列表保留最后一条，即最近的可见段落。 */
+    @Query(
+        """
+        SELECT m.mediaId, m.fileUri, p.paragraphId, d.diaryDate, p.privacyType
+        FROM medias m
+        JOIN paragraphs p ON m.parentParagraphId = p.paragraphId
+        JOIN diaries d ON p.parentDiaryId = d.diaryId
+        ORDER BY (p.privacyType = 2) DESC, d.diaryDate, COALESCE(p.createTime, 0), p.paragraphId, m.mediaId
+        """
+    )
+    fun getMediaReferences(): List<MediaReference>
 }

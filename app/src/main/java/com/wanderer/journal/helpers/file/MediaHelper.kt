@@ -54,6 +54,8 @@ data class MediaFileInfo(
     val size: Long,
     val name: String,
     val createdTimeStamp: Long,
+    // 同名、同大小的替换也需要重新加载缩略图，与拍摄时间排序无关。
+    val modifiedTimeStamp: Long = 0L,
 )
 
 /**
@@ -281,7 +283,8 @@ suspend fun readMediaDir(context: Context): List<MediaFileInfo> =
                 uri = uri,
                 size = attrs.size(),
                 name = file.name,
-                createdTimeStamp = TypeConverter.fromLocalDateTime(dateTime) ?: -1L
+                createdTimeStamp = TypeConverter.fromLocalDateTime(dateTime) ?: -1L,
+                modifiedTimeStamp = attrs.lastModifiedTime().toMillis(),
             )
         }
     }

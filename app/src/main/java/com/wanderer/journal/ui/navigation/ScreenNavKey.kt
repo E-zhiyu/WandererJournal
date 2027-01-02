@@ -5,6 +5,10 @@ import com.wanderer.journal.data.backup.LocalDateMillisSerializer
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
+/** 从媒体进入阅读页时，需要定位的段落及其在列表中的可见性。 */
+@Serializable
+data class ParagraphTarget(val id: Long, val hidden: Boolean)
+
 /**
  * 应用内的所有页面路由。
  *
@@ -60,7 +64,8 @@ sealed interface ScreenNavKey : NavKey {
     @Serializable
     data class Read(
         @Serializable(with = LocalDateMillisSerializer::class)
-        val date: LocalDate = LocalDate.now()
+        val date: LocalDate = LocalDate.now(),
+        val target: ParagraphTarget? = null,
     ) : ScreenNavKey
 
     // 写日记
