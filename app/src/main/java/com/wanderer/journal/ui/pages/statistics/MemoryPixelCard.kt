@@ -67,6 +67,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.wanderer.journal.R
+import com.wanderer.journal.auxiliary.classes.Radius
 import com.wanderer.journal.data.save.db.entities.composite.DiaryLengthUnionModel
 import com.wanderer.journal.data.save.db.services.JournalDay
 import com.wanderer.journal.data.save.db.services.YearStatistics
@@ -320,10 +321,14 @@ private fun MemoryPixelSection(
                     ) {
                         val date = pixel.model.diaryDate
                         val day = report.byDate[date]
-                        ElevatedCard(Modifier.widthIn(max = 290.dp)) {
+                        ElevatedCard(
+                            modifier = Modifier.widthIn(max = 290.dp),
+                            shape = RoundedCornerShape(Radius.Large),
+                        ) {
                             Column(
                                 Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(date.label(), style = MaterialTheme.typography.titleMedium)
                                 Text(pixelDetails(day, mode))
