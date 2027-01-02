@@ -22,7 +22,7 @@ private enum class ShortcutBuildInfo(
     WRITE_DIARY(
         shortLabelRes = R.string.diary_write_action,
         id = "write_diary",
-        iconRes = R.drawable.outline_ink_pen_24,
+        iconRes = R.drawable.shortcut_write_diary,
         intentBuilder = { context ->
             Intent(context, MainActivity::class.java).apply {
                 action = IntentActions.ACTION_OPEN_WRITE_DIARY
@@ -38,7 +38,7 @@ private enum class ShortcutBuildInfo(
     READ_DIARY(
         shortLabelRes = R.string.diary_read_action,
         id = "read_diary",
-        iconRes = R.drawable.outline_undereye_24,
+        iconRes = R.drawable.shortcut_read_diary,
         intentBuilder = { context ->
             Intent(context, MainActivity::class.java).apply {
                 action = IntentActions.ACTION_OPEN_READ_DIARY
@@ -54,7 +54,7 @@ private enum class ShortcutBuildInfo(
     BATTERY_OPTIMIZATION(
         shortLabelRes = R.string.shortcut_battery_optimization,
         id = "battery_optimization",
-        iconRes = R.drawable.outline_battery_android_frame_3_24,
+        iconRes = R.drawable.shortcut_battery_optimization,
         intentBuilder = {
             Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         },

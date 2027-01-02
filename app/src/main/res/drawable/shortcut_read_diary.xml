@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/shortcut_read_background"
+        android:pathData="M24,0 A24,24 0,1 1,24,48 A24,24 0,1 1,24,0 Z" />
+    <path
+        android:fillColor="@color/shortcut_read_foreground"
+        android:pathData="M9,16 Q9,15 10,14.6 Q16,12.3 22.7,15.6 V35 Q16.5,31.8 10.5,33.6 Q9,34 9,32.5 Z
+            M25.3,15.6 Q32,12.3 38,14.6 Q39,15 39,16 V32.5 Q39,34 37.5,33.6 Q31.5,31.8 25.3,35 Z" />
+    <path
+        android:fillColor="@color/shortcut_read_background"
+        android:pathData="M30,12 H35 V24 L32.5,22 L30,24 Z
+            M12,19 Q16,18 20,19.6 V22 Q16,20.4 12,21.4 Z
+            M12,24 Q16,23 20,24.6 V27 Q16,25.4 12,26.4 Z" />
+</vector>
