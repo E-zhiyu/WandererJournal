@@ -50,26 +50,13 @@ internal fun LazyListScope.emotionCards(report: YearStatistics) {
     item("levels") {
         StatCard(stringResource(R.string.jstat_strength)) {
             Caption(stringResource(R.string.jstat_mood_count, number(data.count)))
-            Expandable(stringResource(R.string.jstat_levels)) {
-                for (level in 1..5) {
-                    val n = data.degrees[level] ?: 0
-                    RankBar(
-                        stringResource(R.string.jstat_level, number(level)),
-                        uses(n) + " · " + percent(n * 100.0 / data.count),
-                        n.toFloat() / data.count
-                    )
-                }
-            }
-            HorizontalDivider()
-            data.busiestSlot?.let { Fact(slotName(it.key), uses(it.value)) }
-            Expandable(stringResource(R.string.jstat_mood_time)) {
-                for (slot in 0..6) {
-                    val top = data.time[slot]
-                    Fact(
-                        timeLabel(slot),
-                        if (top != null) top.name + " · " + uses(top.count) else "—"
-                    )
-                }
+            for (level in 1..5) {
+                val n = data.degrees[level] ?: 0
+                RankBar(
+                    stringResource(R.string.jstat_level, number(level)),
+                    uses(n) + " · " + percent(n * 100.0 / data.count),
+                    n.toFloat() / data.count
+                )
             }
         }
     }
@@ -83,17 +70,15 @@ internal fun LazyListScope.emotionCards(report: YearStatistics) {
                 ),
                 percent(data.markedCount * 100.0 / report.parts.size)
             )
-            Expandable {
-                Caption(stringResource(R.string.jstat_tagged_only))
-                Fact(
-                    stringResource(R.string.jstat_mean_tags),
-                    number(data.count.toDouble() / data.markedCount, 1)
-                )
-                Fact(stringResource(R.string.jstat_max_tags), number(data.maxTags))
-                Fact(stringResource(R.string.jstat_mean_sum), number(data.meanDegree, 1))
-                Fact(stringResource(R.string.jstat_max_sum), number(data.maxDegree))
-                Fact(stringResource(R.string.jstat_above), parts(data.aboveMean))
-            }
+            Caption(stringResource(R.string.jstat_tagged_only))
+            Fact(
+                stringResource(R.string.jstat_mean_tags),
+                number(data.count.toDouble() / data.markedCount, 1)
+            )
+            Fact(stringResource(R.string.jstat_max_tags), number(data.maxTags))
+            Fact(stringResource(R.string.jstat_mean_sum), number(data.meanDegree, 1))
+            Fact(stringResource(R.string.jstat_max_sum), number(data.maxDegree))
+            Fact(stringResource(R.string.jstat_above), parts(data.aboveMean))
         }
     }
 }
@@ -157,7 +142,6 @@ private fun MonthlyMood(report: YearStatistics) {
                 number(current.paragraphs)
             )
         )
-        ChartDetails(title, names, details, index, { it < report.end.monthValue }) { index = it }
     }
 }
 

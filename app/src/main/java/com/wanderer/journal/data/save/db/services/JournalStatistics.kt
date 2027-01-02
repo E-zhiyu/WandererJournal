@@ -151,11 +151,11 @@ internal class YearStatistics(
     val pixels: MemoryPixels,
 ) {
     val year = pixels.selectedYear
-    val end = minOf(history.today, LocalDate.of(year, 12, 31))
+    val end: LocalDate = minOf(history.today, LocalDate.of(year, 12, 31))
     private val first = history.first ?: history.today.plusDays(1)
-    val start = maxOf(first, LocalDate.of(year, 1, 1))
-    val previousEnd = end.minusYears(1)
-    val previousStart = maxOf(first, LocalDate.of(year - 1, 1, 1))
+    val start: LocalDate = maxOf(first, LocalDate.of(year, 1, 1))
+    val previousEnd: LocalDate = end.minusYears(1)
+    val previousStart: LocalDate = maxOf(first, LocalDate.of(year - 1, 1, 1))
     val days = history.yearDays(year)
     val byDate = days.associateBy { it.date }
     val period = Period(days, countDays(start, end))

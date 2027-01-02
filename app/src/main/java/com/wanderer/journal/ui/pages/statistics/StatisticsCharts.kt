@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -84,6 +85,7 @@ internal fun Columns(
     stacks: List<List<Int>>? = null,
     asPercent: Boolean = false,
     enabled: (Int) -> Boolean = { true },
+    labelStyle: TextStyle? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = moodColors()
@@ -93,12 +95,13 @@ internal fun Columns(
     }
     val compact = LocalDensity.current.fontScale > 1.2f
     val measurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.primary)
+    val axisStyle = labelStyle ?: MaterialTheme.typography.labelSmall
+    val annotationStyle = axisStyle.copy(color = colors.primary)
     val value = values.getOrNull(selected)
     val annotation = if (!compact && stacks == null && value != null) {
         val text = if (asPercent) percent(value)
         else number(value.roundToLong())
-        remember(text, labelStyle, measurer) { measurer.measure(text, labelStyle) }
+        remember(text, annotationStyle, measurer) { measurer.measure(text, annotationStyle) }
     } else null
     val tap by rememberUpdatedState(onSelect)
     val isEnabled by rememberUpdatedState(enabled)
@@ -219,7 +222,7 @@ internal fun Columns(
                             selected == i -> colors.primary
                             else -> colors.onSurfaceVariant
                         },
-                        style = MaterialTheme.typography.labelSmall
+                        style = axisStyle
                     )
                 }
             }

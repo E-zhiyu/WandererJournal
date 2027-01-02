@@ -33,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -58,6 +60,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -76,9 +79,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.services.YearStatistics
 import com.wanderer.journal.helpers.BiometricHelper
+import com.wanderer.journal.ui.components.rememberBlurTopBarStyle
 import com.wanderer.journal.ui.components.screen.BlurLargeTopAppBar
 import com.wanderer.journal.ui.navigation.ScreenNavKey
 import com.wanderer.journal.ui.navigation.back.LocalScreenEntering
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import java.time.Duration
@@ -101,9 +107,12 @@ fun StatisticsScreen(
     val report = state.report?.takeIf { state.includePrivate == allowed }
     val pager = rememberPagerState { 4 }
     val lists = List(4) { rememberLazyListState() }
+    // 持有各页的可保存状态，页面因数据刷新暂时离开组合时仍能恢复图表与筛选状态。
+    val savedItems = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
     val haze = rememberHazeState()
+    val blurStyle = rememberBlurTopBarStyle()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val entering = LocalScreenEntering.current
     var appeared by rememberSaveable { mutableStateOf(false) }
@@ -208,14 +217,21 @@ fun StatisticsScreen(
                 PrimaryTabRow(
                     selectedTabIndex = pager.currentPage,
                     indicator = {},
-                    modifier = Modifier.drawWithContent {
-                        drawContent()
-                        val index = pager.currentPage + pager.currentPageOffsetFraction
-                        val fraction = (index + .5f) / tabs.size
-                        val center = size.width * if (layoutDirection == LayoutDirection.Ltr) fraction else 1 - fraction
-                        drawRoundRect(color, Offset(center - 16.dp.toPx(), size.height - 3.dp.toPx()),
-                            Size(32.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx()))
-                    },
+                    // 大标题模式下标签栏与顶栏共用同一毛玻璃效果，避免内容在标签栏下方直接消失。
+                    containerColor = if (compact) TabRowDefaults.primaryContainerColor else Color.Transparent,
+                    modifier = Modifier
+                        .then(
+                            if (compact) Modifier
+                            else Modifier.hazeBlur(input = HazeInput.Sources(haze), style = blurStyle)
+                        )
+                        .drawWithContent {
+                            drawContent()
+                            val index = pager.currentPage + pager.currentPageOffsetFraction
+                            val fraction = (index + .5f) / tabs.size
+                            val center = size.width * if (layoutDirection == LayoutDirection.Ltr) fraction else 1 - fraction
+                            drawRoundRect(color, Offset(center - 16.dp.toPx(), size.height - 3.dp.toPx()),
+                                Size(32.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx()))
+                        },
                 ) {
                     tabs.forEachIndexed { i, id ->
                         Tab(
@@ -256,7 +272,7 @@ fun StatisticsScreen(
                                 else -> StatisticsPage(index, list, report, allowed, viewModel, PaddingValues(
                                     start = side, end = side, top = padding.calculateTopPadding() + 12.dp,
                                     bottom = padding.calculateBottomPadding() + 16.dp,
-                                ))
+                                ), savedItems)
                             }
                         }
                     }
@@ -275,8 +291,8 @@ private fun StatisticsPage(
     allowed: Boolean,
     viewModel: StatisticsViewModel,
     padding: PaddingValues,
+    savedItems: SaveableStateHolder,
 ) {
-    val savedItems = rememberSaveableStateHolder()
     var ready by remember(report, page) { mutableStateOf(page != 1 && page != 2) }
     var lastYear by rememberSaveable { mutableIntStateOf(report.year) }
     val alpha = remember { Animatable(1f) }

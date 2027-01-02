@@ -29,8 +29,6 @@
     <color name="color_surface_night">#11131c</color>
     <color name="color_surface_container_night">#1d1f29</color>
     <color name="color_surface_container_low_night">#161a25</color>
-    <color name="black_translucent">#88000000</color>
-    <color name="gray_translucent">#88737685</color>
 
     <!-- 记忆像素颜色 -->
     <color name="contribution_level_1">#aceebb</color>

@@ -36,11 +36,16 @@ internal fun LazyListScope.memoryCards(report: YearStatistics, model: Statistics
         val roles by model.roles.collectAsStateWithLifecycle()
         if (roles.failed) LoadError(model::retryRoles)
         roles.data?.let { data ->
-            StatCard(stringResource(R.string.jstat_people), stringResource(R.string.jstat_all)) {
+            StatCard(stringResource(R.string.jstat_people), annual = false) {
                 data.commonRoles.forEach { role ->
                     Fact(roleDisplayName(role.name, role.displayName), uses(role.useCount))
                 }
-                Expandable(stringResource(R.string.jstat_relations)) {
+                if (data.relationshipCounts.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(
+                        stringResource(R.string.jstat_relations),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     data.relationshipCounts.forEach { group ->
                         Fact(stringResource(group.relationship.titleRes), number(group.count))
                     }
@@ -180,7 +185,7 @@ private fun Timeline(history: JournalHistory) {
             StatLink(entry.key.label(), text) { actions.read(entry.key) }
         }
     }
-    StatCard(stringResource(R.string.jstat_milestones), stringResource(R.string.jstat_all)) {
+    StatCard(stringResource(R.string.jstat_milestones), annual = false) {
         repeat(minOf(3, events.size)) { event(it) }
         if (events.size > 3) Expandable(stringResource(R.string.jstat_expand_all)) {
             for (i in 3 until events.size) event(i)

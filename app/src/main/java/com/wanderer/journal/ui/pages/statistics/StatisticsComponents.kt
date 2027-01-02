@@ -197,13 +197,12 @@ internal fun Modifier.keepHorizontalDrag() = nestedScroll(HorizontalBoundary)
 @Composable
 internal fun StatCard(
     title: String,
-    scope: String? = null,
     emphasized: Boolean = false,
+    annual: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val alpha = LocalAnnualAlpha.current
-    val annual = scope == null
 
     val containerColor = if (emphasized) colors.primaryContainer else Color.Unspecified
     val contentColor =
@@ -222,20 +221,11 @@ internal fun StatCard(
                 .fillMaxWidth()
                 .graphicsLayer { this.alpha = if (annual) alpha.value else 1f }
                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    title,
-                    Modifier
-                        .padding(end = 8.dp)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium
-                )
-                if (scope == null || scope.isNotEmpty()) Caption(scope ?: yearLabel())
-            }
+            Text(
+                title,
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium
+            )
             content()
         }
     }
@@ -397,7 +387,7 @@ internal fun SheetContent(sheet: StatSheet, close: () -> Unit) {
 
 @Composable
 internal fun LoadError(retry: () -> Unit) {
-    StatCard(stringResource(R.string.jstat_error), "") {
+    StatCard(stringResource(R.string.jstat_error)) {
         TextButton(onClick = retry) {
             Text(
                 stringResource(R.string.jstat_retry)

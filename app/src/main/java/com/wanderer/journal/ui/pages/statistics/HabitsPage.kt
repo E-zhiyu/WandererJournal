@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wanderer.journal.R
 import com.wanderer.journal.data.save.db.services.Metric
 import com.wanderer.journal.data.save.db.services.Period
@@ -192,12 +193,10 @@ private fun Hours(report: YearStatistics) {
                 selected,
                 { selected = it })
             Fact(labels[selected], parts(counts[selected]))
-            ChartDetails(title, labels, counts.map { parts(it) }, selected) { selected = it }
         }
-        Fact(stringResource(R.string.jstat_unknown), parts(report.hours[null] ?: 0))
-        Caption(stringResource(R.string.jstat_time_hint))
         Expandable(stringResource(R.string.jstat_slots)) {
             (0..5).forEach { Fact(timeLabel(it), parts(report.slots[it] ?: 0)) }
+            Fact(stringResource(R.string.jstat_unknown), parts(report.hours[null] ?: 0))
         }
     }
 }
@@ -209,19 +208,22 @@ private fun Distribution(report: YearStatistics) {
     val labels = listOf(1..100, 101..300, 301..600, 601..1000).map {
         stringResource(R.string.jstat_bin, number(it.first), number(it.last))
     } + stringResource(R.string.jstat_bin_over, number(1001))
+    // 横轴只保留数字区间，避免窄屏上单位与数字被拆行。
+    val axis = listOf(1..100, 101..300, 301..600, 601..1000).map {
+        stringResource(R.string.jstat_bin_axis, number(it.first), number(it.last))
+    } + stringResource(R.string.jstat_bin_axis_over, number(1001))
     var selected by rememberSaveable(report.year) { mutableIntStateOf(bins.indices.maxBy { bins[it].days.size }) }
     StatCard(stringResource(R.string.jstat_distribution)) {
         Caption(stringResource(R.string.jstat_median, chars(habits.median!!)))
-        bins.forEachIndexed { i, period ->
-            RankBar(
-                labels[i], stringResource(R.string.jstat_entries, number(period.days.size)),
-                period.days.size.toFloat() / report.days.size, selected == i
-            ) { selected = i }
-        }
+        val data = bins.map { it.days.size.toDouble() }
+        Columns(
+            axis, data, scaleLimit(data), selected, { selected = it },
+            labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+        )
         val current = bins[selected]
         Fact(
-            percent(current.rate),
-            stringResource(R.string.jstat_average) + " · " + Metric.AVERAGE.display(current.average)
+            labels[selected],
+            stringResource(R.string.jstat_entries, number(current.days.size)) + " · " + percent(current.rate)
         )
     }
 }

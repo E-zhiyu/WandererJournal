@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,12 +50,18 @@ class StatisticsViewModel(context: Context) : ViewModel() {
     private val access = MutableStateFlow(false)
     internal val includePrivate = access.asStateFlow()
 
+    // 最近一次发布的统计快照。界面停止收集后再次回到前台时，只要可见范围未变就沿用，
+    // 避免整页先退回占位再重新组合，导致图表动画重复播放。撤销隐私访问时立即清除。
+    @Volatile
+    private var snapshot: StatisticsUiState? = null
+
     // 不持久化验证结果。界面停止收集时立即丢弃含隐私信息的统计快照。
     private val subscription = SharingStarted.WhileSubscribed(0, 0)
     internal val uiState =
         combine(today, access, retryCount) { date, allowed, _ -> date to allowed }
             .flatMapLatest { scope ->
                 val allowed = scope.second
+                val retained = snapshot?.takeIf { it.includePrivate == allowed && it.report != null }
                 combine(
                     service.history(scope.first, allowed),
                     requestedYear
@@ -65,9 +72,11 @@ class StatisticsViewModel(context: Context) : ViewModel() {
                         allowed,
                         yearRemoved = requested != null && requested != report.year
                     )
-                }.onStart { emit(StatisticsUiState(includePrivate = allowed)) }
+                }.onStart { emit(retained ?: StatisticsUiState(includePrivate = allowed)) }
                     .catch { emit(StatisticsUiState(includePrivate = allowed, failed = true)) }
-            }.flowOn(Dispatchers.Default)
+            }
+            .onEach { snapshot = it }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, subscription, StatisticsUiState())
 
     internal val roles = roleRetry.flatMapLatest {
@@ -104,6 +113,7 @@ class StatisticsViewModel(context: Context) : ViewModel() {
             }
         } else {
             requestedYear.value = null
+            snapshot = null
         }
     }
 

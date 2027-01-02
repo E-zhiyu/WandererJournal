@@ -48,12 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -125,35 +125,23 @@ private data class SelectedPixel(
 )
 
 private data class PixelPalette(
-    val words: List<Color>,
-    val paragraphs: List<Color>,
+    val shades: List<Color>,
     val moods: List<Color>
 )
 
 @Composable
 internal fun MemoryCard(report: YearStatistics, list: LazyListState) {
-    val actions = LocalStats.current
     var mode by rememberSaveable { mutableIntStateOf(0) }
-    val title = stringResource(R.string.jstat_pixel)
     val colors = MaterialTheme.colorScheme
+    // 格子从卡片背景附近的中性色过渡到主题主色，与卡片底色保持协调。
+    val shades = remember(colors.surfaceContainerLow, colors.primary) {
+        (0..4).map { lerp(colors.surfaceContainerLow, colors.primary, it / 4f) }
+    }
     val palette = PixelPalette(
-        words = listOf(
-            colorResource(R.color.contribution_empty),
-            colorResource(R.color.contribution_level_1),
-            colorResource(R.color.contribution_level_2),
-            colorResource(R.color.contribution_level_3),
-            colorResource(R.color.contribution_level_4),
-        ),
-        paragraphs = (0..4).map {
-            androidx.compose.ui.graphics.lerp(
-                colors.surfaceContainerHighest,
-                colors.primary,
-                it / 4f
-            )
-        },
+        shades = shades,
         moods = moodColors() + listOf(colors.inverseSurface, colors.outline),
     )
-    StatCard(title) {
+    StatCard(stringResource(R.string.jstat_pixel)) {
         Choices(
             listOf(R.string.jstat_words, R.string.jstat_paragraph, R.string.jstat_emotions),
             mode
@@ -166,7 +154,7 @@ internal fun MemoryCard(report: YearStatistics, list: LazyListState) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Caption(stringResource(R.string.common_label_less))
-                (if (selected == 0) palette.words else palette.paragraphs).forEach {
+                palette.shades.forEach {
                     Box(
                         Modifier
                             .size(PixelCubeSize)
@@ -178,25 +166,6 @@ internal fun MemoryCard(report: YearStatistics, list: LazyListState) {
         }
         if (report.days.isEmpty()) Caption(stringResource(R.string.jstat_no_year))
         else Caption(stringResource(R.string.stats_memory_pixel_guide_tip))
-        TextButton(onClick = {
-            actions.open(StatSheet(title, report.end.monthValue) { i ->
-                val name = monthName(i + 1)
-                val start = LocalDate.of(report.year, i + 1, 1)
-                val last = minOf(report.end, start.withDayOfMonth(start.lengthOfMonth()))
-                StatLink(name, days(report.months[i].days.size)) {
-                    actions.open(StatSheet(name, last.dayOfMonth) { d ->
-                        val date = start.plusDays(d.toLong())
-                        val day = report.byDate[date]
-                        StatLink(
-                            date.label(),
-                            pixelDetails(day, mode),
-                            onClick = if (day == null) null else {
-                                { actions.read(date) }
-                            })
-                    })
-                }
-            })
-        }) { Text(stringResource(R.string.jstat_data)) }
     }
 }
 
@@ -215,12 +184,11 @@ private fun pixelColor(
     mode: Int,
     palette: PixelPalette
 ): Color {
-    val shades = if (mode == 0) palette.words else palette.paragraphs
-    val day = report.byDate[model.diaryDate] ?: return shades.first()
+    val day = report.byDate[model.diaryDate] ?: return palette.shades.first()
     if (mode == 2) return palette.moods[day.mood]
     val relative =
         if (mode == 0) day.length / report.period.average!! else day.parts.size / report.period.meanParts!!
-    return shades[when {
+    return palette.shades[when {
         relative < .5 -> 1
         relative < 1 -> 2
         relative < 1.5 -> 3

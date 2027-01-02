@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -71,8 +72,8 @@ private fun Creation(history: JournalHistory) {
     val first = history.first
     StatCard(
         stringResource(R.string.jstat_creation),
-        stringResource(R.string.jstat_as_of),
-        emphasized = true
+        emphasized = true,
+        annual = false,
     ) {
         if (first == null) {
             Text(stringResource(R.string.jstat_start_writing))
@@ -103,10 +104,6 @@ private fun Creation(history: JournalHistory) {
                 )
             }
         }, style = MaterialTheme.typography.bodyLarge)
-        Expandable {
-            Fact(stringResource(R.string.jstat_attachments), media(totals.attachments))
-            Fact(stringResource(R.string.jstat_daily_parts), number(totals.meanParts ?: 0, 1))
-        }
     }
 }
 
@@ -174,7 +171,6 @@ internal fun eligible(period: Period) =
 
 @Composable
 private fun MonthlyTrend(report: YearStatistics) {
-    val actions = LocalStats.current
     var metricIndex by rememberSaveable { mutableIntStateOf(0) }
     var chosen by rememberSaveable(report.year) { mutableIntStateOf(-1) }
     val metric = Metric.entries[metricIndex]
@@ -186,23 +182,13 @@ private fun MonthlyTrend(report: YearStatistics) {
     val leaders = values.indices.filter { values[it] == peak }
     val best = leaders.lastOrNull() ?: 0
     val selected = chosen.takeIf { it in 0 until report.end.monthValue } ?: best
-    val current = months[selected]
-    val title = stringResource(R.string.jstat_trend)
     val monthLabels = (1..12).map { monthName(it) }
-    val details = values.indices.map { i ->
-        when {
-            i >= report.end.monthValue -> stringResource(R.string.jstat_future)
-            values[i] == null -> stringResource(R.string.jstat_no_base)
-            else -> metric.display(values[i])
-        }
-    }
-    StatCard(title) {
+    StatCard(stringResource(R.string.jstat_trend)) {
         Choices(Metric.entries.map { it.labelId }, metricIndex) { metricIndex = it }
         if (report.days.isEmpty()) {
             Text(stringResource(R.string.jstat_no_year))
             return@StatCard
         }
-        Fact(monthLabels[selected], details[selected])
         AnimatedContent(metric, transitionSpec = {
             fadeIn(tween(220, 90)) togetherWith fadeOut(tween(90))
         }, label = "Month metric") { mode ->
@@ -255,46 +241,8 @@ private fun MonthlyTrend(report: YearStatistics) {
             )
         }
         Crossfade(summary, animationSpec = tween(140), label = "Peak") { Caption(it) }
-        val name = monthLabels[selected]
-        val info = if (current.days.isEmpty()) stringResource(R.string.jstat_month_empty) else
-            listOf(
-                stringResource(R.string.jstat_entries, number(current.days.size)),
-                chars(current.characters),
-                parts(current.paragraphs)
-            ).joinToString(" · ")
-        StatLink(
-            name, info, onClick = if (current.days.isEmpty()) null else {
-                { actions.open(monthSheet(name, current, actions)) }
-            })
-        ChartDetails(
-            title,
-            monthLabels,
-            details,
-            selected,
-            { it < report.end.monthValue }) { chosen = it }
     }
 }
-
-private fun monthSheet(name: String, period: Period, actions: StatActions) =
-    StatSheet(name, period.days.size + 1) { i ->
-        if (i == 0) {
-            Column(
-                Modifier.padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Metric.entries.forEach {
-                    Fact(
-                        stringResource(it.labelId),
-                        it.display(period.value(it))
-                    )
-                }
-                Caption(eligible(period))
-            }
-        } else {
-            val day = period.days[period.days.size - i]
-            StatLink(day.date.label(), daySummary(day)) { actions.read(day.date) }
-        }
-    }
 
 @Composable
 internal fun difference(metric: Metric, current: Double?, before: Double?): String {
@@ -324,23 +272,35 @@ private fun Comparison(report: YearStatistics) {
         fun row(metric: Metric) {
             val current = now.value(metric)
             val before = previous.value(metric).takeIf { previous.days.isNotEmpty() }
-            Fact(
-                stringResource(metric.labelId),
-                stringResource(
-                    R.string.jstat_compare_row,
-                    metric.display(before),
-                    metric.display(current)
-                )
-            )
-            if (before != null && current != null) Caption(difference(metric, current, before))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(stringResource(metric.labelId), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(
+                            R.string.jstat_compare_row,
+                            metric.display(before),
+                            metric.display(current)
+                        ),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                if (before != null && current != null) Caption(difference(metric, current, before))
+            }
         }
         row(Metric.ENTRIES)
         row(Metric.CHARACTERS)
-        Expandable {
-            row(Metric.AVERAGE)
-            row(Metric.PARAGRAPHS)
-            row(Metric.RATE)
-        }
+        row(Metric.AVERAGE)
+        row(Metric.PARAGRAPHS)
+        row(Metric.RATE)
     }
 }
 
@@ -365,7 +325,7 @@ private fun Records(history: JournalHistory) {
         R.drawable.outline_text_ad_24, R.drawable.outline_checklist_24,
         R.drawable.outline_photo_camera_24, R.drawable.outline_mood_24
     )
-    StatCard(stringResource(R.string.jstat_bests), stringResource(R.string.jstat_all)) {
+    StatCard(stringResource(R.string.jstat_bests), annual = false) {
         history.records.forEachIndexed { i, leaders ->
             val title = stringResource(labels[i])
             val day = leaders.firstOrNull()
