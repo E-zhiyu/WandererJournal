@@ -11,6 +11,7 @@ android {
     compileSdk = 37
 
     // 从 App Bundle 安装后也能离线切换全部应用语言。
+    @Suppress("UnstableApiUsage")
     bundle.language.enableSplit = false
 
     // 配置构建分包 (ABI Split)
@@ -87,6 +88,7 @@ androidComponents.onVariants { variant ->
     val task = tasks.register<GenerateChineseResources>(
         "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}ChineseResources"
     ) {
+        description = "generateChineseResources"
         strings.set(source)
     }
     variant.sources.res?.addGeneratedSourceDirectory(task, GenerateChineseResources::outputDirectory)
