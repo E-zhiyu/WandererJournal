@@ -4,12 +4,8 @@
     <color name="md_theme_surface">#FAF8FF</color>
 
     <!-- 快捷方式使用 Color.kt 中标准对比度的容器色与对应前景色。 -->
-    <color name="shortcut_write_background">#DBE1FF</color>
-    <color name="shortcut_write_foreground">#324478</color>
-    <color name="shortcut_read_background">#DDE1F9</color>
-    <color name="shortcut_read_foreground">#414659</color>
-    <color name="shortcut_battery_background">#FFD6F8</color>
-    <color name="shortcut_battery_foreground">#5A3D58</color>
+    <color name="shortcut_background">#DDE1F9</color>
+    <color name="shortcut_foreground">#414659</color>
 
     <color name="color_primary">#0050e1</color>
     <color name="color_primary_container">#dce1ff</color>
