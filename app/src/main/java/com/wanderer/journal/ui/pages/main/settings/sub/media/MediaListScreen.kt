@@ -619,6 +619,7 @@ private fun MediaGridItem(
                 label = R.string.media_replace_title,
                 icon = ImageVector.vectorResource(R.drawable.outline_autorenew_24),
                 shape = MenuDefaults.middleItemShape,
+                enabled = item.reference != null,
             ) {
                 menuExpanded = false
                 onReplace()
@@ -627,6 +628,7 @@ private fun MediaGridItem(
                 label = R.string.media_compress_title,
                 icon = ImageVector.vectorResource(R.drawable.outline_compress_24),
                 shape = MenuDefaults.middleItemShape,
+                enabled = item.reference != null,
             ) {
                 menuExpanded = false
                 onCompress()
